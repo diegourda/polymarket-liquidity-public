@@ -6,7 +6,7 @@
 
 ## Scope and decision boundary
 
-This record compares collecting a short live sample with waiting for Phase 2 evidence. It does not authorize cloud setup, API access, collection, or downloads. Setup and collection require separate explicit user approvals. No go, no-go, or defer option is selected here; the user will choose at the checkpoint.
+This record compares preparing a short live-sample pilot with waiting for Phase 2 evidence. The user selected **Go: prepare only** on 2026-11-16. This choice authorizes preparation of the pilot assessment only. It does not authorize cloud setup, API access, subscriptions, collection, or downloads. Setup and collection each require separate explicit user approval.
 
 The research purpose would be to test whether live public book events can support a narrowly scoped measure of displayed depth and hypothetical cost to walk the book, and whether quotes remain displayed across observed events. These are not actual fills. The capture would not establish the fill probability of an arbitrary passive order.
 
@@ -47,16 +47,17 @@ Storage would be limited to a short-lived pilot copy until a retention and repli
 | **No-go** | Close this pilot assessment for now. | Avoids setup and collection work; any live history missed while waiting may be unrecoverable. |
 | **Defer** | Continue Phase 1 and revisit on a stated trigger, such as Phase 2 evidence about historical books or a written data-use answer. | Buys time for evidence, but live events during the delay may be lost. |
 
-**User-selected option:** pending.  
+**User-selected option:** Go: prepare only (2026-11-16). Prepare the feasibility assessment for a potential pilot, while keeping setup and collection out of scope until separately approved.
 **Owner:** project owner/user.  
-**Revisit trigger if deferred:** user to specify; suggested evidence triggers are a Phase 2 finding on historical book availability, written clarification of permitted collection/retention, or a revised cost/coverage estimate. These are suggestions, not a chosen disposition.
+**Preparation conditions:** Before any setup request, resolve the applicable data-use, retention, and replication terms; check whether historical order-book data exist; and update the coverage, event-rate, storage, and cost estimates with evidence where available. Unknowns and estimates in this record remain explicitly unverified until then. Any setup or collection requires separate explicit approval.
+**Revisit trigger:** Reassess the preparation decision if Phase 2 establishes material historical-book availability, written clarification of permitted collection/retention, or materially changes the expected coverage or cost. None of these findings grants setup or collection approval.
 
 ## Separate approvals still required
 
 1. **Setup approval:** explicit approval of a named provider, budget ceiling, access method, security settings, and short retention plan before provisioning any service.
 2. **Collection approval:** separate explicit approval of the market scope, dates, event fields, collection duration, rate/reconnect rules, and data-rights basis before subscribing or saving market events.
 
-Neither approval is granted by this assessment or by selecting “go” above.
+Neither approval is granted by this assessment or by selecting “Go: prepare only” above. The decision is not permission to create an account, provision infrastructure, subscribe to an API or stream, collect or download data, or incur a charge.
 
 ## Unresolved points
 
@@ -65,7 +66,7 @@ Neither approval is granted by this assessment or by selecting “go” above.
 - Does the current Terms of Use permit this research collection and the intended retention/replication under the project's circumstances, or is written permission needed? **UNKNOWN; resolve before setup or collection.**
 - Can the public stream provide sufficient timing and resynchronization evidence to validate reconstructed states across reconnects? **UNKNOWN.**
 - Which infrastructure provider and maximum spend, if any, will the user approve? **No provider selected; no spend approved.**
-- User's go/no-go/defer choice and, for defer, the revisit trigger: **pending checkpoint.**
+- User's choice: **Go: prepare only**, recorded 2026-11-16. The preparation conditions and revisit trigger are stated above. Setup and collection approval remain **not granted**.
 
 ## Sources checked
 
