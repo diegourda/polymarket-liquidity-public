@@ -1,0 +1,80 @@
+﻿# Literature search log
+
+Date: 2026-11-15 UTC  
+Task: Step 4 literature review  
+Status: Draft research record
+
+## Search scope and method
+
+I searched recent Polymarket and prediction-market work first. I then searched DeFi reward programs, maker-taker fees, designated market-maker programs, quote duration and bunching methods.
+
+I used web search, then opened author, publisher, arXiv, Dune, Edge or Myth, POLBOTS and Chaos Labs pages. I also checked Crossref and RePEc records. I did not cite papers from memory.
+
+The earlier search pass screened about 300 displayed result records across ten batches. This continuation used four focused query batches and screened about 70 more displayed records. These counts include duplicates and irrelevant cards. They are not counts of unique papers. The search service did not give stable hit totals for each query.
+
+## Queries used
+
+### Earlier search pass
+
+The first pass searched these groups:
+
+1. Polymarket rewards, rebates, fees, market makers, wallets, wash trading and prediction-market liquidity from 2023 to 2026.
+2. The *Polymarket-v1 Database*, staggered taker fees and market quality.
+3. Wallet reward receipts, maker volume and five-minute BTC markets.
+4. Polymarket book data, quote and fill measurement, price discovery and settlement risk.
+5. Maker-taker fees, liquidity rebates and designated market-maker contracts.
+6. DeFi liquidity mining, dYdX reward design, AMM fees and address-level reward measurement.
+7. Fleeting orders, cancellations, quote stuffing and data resolution.
+8. Bunching methods and incentive thresholds.
+9. Exact-title and author checks for Akey, Yang, Black, Bessembinder and related work.
+10. DOI, journal, working-paper and publisher checks for fee, DMM and microstructure studies.
+
+### Continuation search pass
+
+I ran four more focused query batches:
+
+1. `site:papers.ssrn.com/sol3/papers.cfm 6396698 Yang Skilled Liquidity Provision Prediction Markets`; the exact title with `150 Million Trades`; and SSRN 6191618 / *Who Profits from Prediction Markets?*.
+2. Exact searches for *The Friction Ledger* and for Edge or Myth's report on 82,647 Polymarket maker fills.
+3. Exact SSRN 7453738 searches for *The Friction Ledger* and its author.
+4. Exact searches for Dune's *Who Actually Trades Polymarket?*, arXiv 2307.03935 and Bellia et al.'s DMM paper. I opened the Dune page, arXiv page and INFORMS publisher page.
+
+I also opened the Edge or Myth report and two POLBOTS reports: *Polymarket Rebates and Rewards: Who Gets Paid and How Much* and *How Much Do Polymarket Market Makers Make? 51 Bots Measured*.
+
+## Sources searched and coverage
+
+| Source group | Result |
+|---|---|
+| arXiv | Opened abstract pages for recent Polymarket and DeFi order-book work. The arXiv record corrected L21's title and author to Colin Chan. |
+| SSRN | Search records exposed abstracts and metadata for recent Polymarket work. Direct fetches of SSRN pages for L26, L27 and L29 returned 403 errors. I read the abstracts shown in the indexed SSRN records. I did not read their full papers. |
+| NBER | One site-limited query group. No directly relevant Polymarket or liquidity-incentive study was retained. |
+| Journals and publisher pages | Opened publisher or RePEc pages for fee, rebate, DMM, fleeting-quote and bunching studies. The INFORMS page confirmed L16's online date, issue, pages and DOI. |
+| Dune | Opened the report page for L09. It confirms the title, date, author Filippo Armani and permanent article URL. |
+| Edge or Myth | Opened the full 13 Nov 2026 maker-fill report. |
+| POLBOTS | Opened two address-level practitioner reports. They describe public Data API payouts and wallet-role rules. |
+| Chaos Labs | Opened the dYdX maker-reward distribution report. |
+
+## Matrix status
+
+The matrix contains 31 papers and reports: 26 academic or working-paper records and 5 practitioner reports. All entries have an abstract or report page, or an indexed abstract, that was read. The `verification_status` field is `abstract_read` or `full_text_read`. Direct SSRN page access failed for L26, L27 and L29. Their abstracts and citation details were visible in SSRN search records. Full-text review is still needed before relying on details that appear only in the body of those papers.
+
+I read full text or substantial full-text sections for L01, L02, L04, L05, L06, L09, L21, L22, L23, L28, L30 and L31. This does not mean that every page of every paper was read.
+
+## Citation checks and corrections
+
+- L02: the author paper and publisher record support the reported 16,128 wallets, reward records, maker-volume allocation and the statement that payouts are not published by market.
+- L07 and L08: the Polymarket SSRN papers were found and their abstracts and author records checked. The accented spelling is restored in the matrix.
+- L09: the Dune report page confirms its title, date, author Filippo Armani and permanent URL.
+- L16: the INFORMS publisher page confirms that the paper appeared online on 29 Mar 2024 and in *Management Science* 71(1), 184-201, January 2025.
+- L21: the arXiv page confirms the title *dYdX: Liquidity Providers' Incentive Programme Review* and author Colin Chan. The earlier matrix used a descriptive title and pseudonym; both are corrected.
+- L26: the SSRN search record exposed Ailin Sun's title, date and abstract. The direct SSRN fetch returned 403.
+- L27: the SSRN search record exposed Joshua Della Vedova's title, date and abstract. The direct SSRN fetch returned 403.
+- L28: the full Edge or Myth page reports the sample, rebate comparison, uncertainty and exclusions.
+- L29: the SSRN search record exposed Hsiang-Chieh (Alex) Yang's title, author and abstract. The direct SSRN fetch returned 403.
+- L30 and L31: the POLBOTS pages describe their samples, payout fields, role rules and limits. Both are practitioner reports, not peer-reviewed papers.
+
+## To verify
+
+- L26, L27 and L29: open a direct SSRN version or author-hosted full text before using findings that are not in the abstract. The SSRN fetches returned 403 during this search.
+- Broader search completeness: SSRN, arXiv and NBER results do not cover every conference paper, new working paper or industry report. No absence claim proves novelty.
+
+No retained entry comes from memory alone. Search coverage remains broad but not exhaustive.
