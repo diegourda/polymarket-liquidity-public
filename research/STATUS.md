@@ -54,7 +54,7 @@ Gate 0 and the data test must verify or disprove each hypothesis.
 | H6 | Quote-reward payments are visible on-chain and can be connected to maker addresses. | Data test (Step 3) |
 | H7 | The Polymarket API supplies only the current order book, not historical order books. | Data test (Step 3) |
 | H8 | Polymarket data and Polygon blockchain data are free to download. | Data test (Step 3) |
-| H9 | The connection between quote-reward money and fills, at the address level, is a new contribution. | Literature review (Step 4) |
+| H9 | The broad wallet-level connection between quote-reward receipts and fills is not novel (L02, L30, L31). A direct payment-to-fill match by recipient, market ID, reward type, and earning period remains an unverified data-feasibility question. | Data test (Step 3); independent review before Gate 0 |
 
 ## 4. Unknowns
 
@@ -82,7 +82,7 @@ If a criterion occurs, stop. Tell the user. Select a new direction together.
 | S1 | Polymarket did not apply fees or rebates to some markets and not to others. Thus, there is no comparison group in Polymarket. |
 | S1 | The change to the maker rebates cannot be separated from the change to the taker fees. Then, S1 can study the bundled policy only. It cannot make a claim about maker rebates alone. |
 | S1 | On-chain fills do not show the fee or the maker and taker roles. |
-| S2 | Reward payments cannot be connected to maker addresses. |
+| S2 | If records do not jointly identify recipient, market ID, reward type, and earning period, drop the direct payment-to-fill claim or narrow S2 to a clearly labelled wallet-level description. Maker-volume-share allocation is not a substitute for these fields. |
 | S3 | No order-book data is available (no archive, and no approved collector). |
 | All | The kill criteria in `CLAUDE.md` section 11. |
 
