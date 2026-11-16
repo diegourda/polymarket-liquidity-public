@@ -78,3 +78,15 @@ I read full text or substantial full-text sections for L01, L02, L04, L05, L06, 
 - Broader search completeness: SSRN, arXiv and NBER results do not cover every conference paper, new working paper or industry report. No absence claim proves novelty.
 
 No retained entry comes from memory alone. Search coverage remains broad but not exhaustive.
+
+## Phase 1 L02 evidence check
+
+**Original work and access.** L02 is Guangzhe Wang, “Does a time-weighted average price deter settlement manipulation? Evidence from Polymarket's five-minute bitcoin markets,” *Economics Letters* 269 (2026), article 113297, DOI [10.1016/j.econlet.2026.113297](https://doi.org/10.1016/j.econlet.2026.113297). The publisher page reports online publication on 2026-10-16. The author's PDF was reopened on 2026-11-16. The paper states that supplementary material is available on request; that material was not obtained.
+
+**Fields and method.** The paper identifies a set of 16,128 wallets that traded Polymarket's five-minute BTC contract from 7 through 31 August 2026. It reads reward receipts from each wallet's public activity record. Those receipts sum to $324,000 across all Polymarket markets. The paper then allocates $160,000 to the BTC contract according to each wallet's share of maker volume in that contract. It reports that 71% of rewards went to wallets classified as makers. The paper says Polymarket does not publish payouts by market.
+
+**What can be linked.** A wallet identity can connect an observed all-market reward receipt to that wallet's BTC-contract maker activity over the study period. The period-level maker-volume share supports an allocation to the BTC contract. The paper states that payouts are not published by market and does not report a BTC-specific earning-period field. The allocated $160,000 is therefore not a direct same-wallet, same-market, same-period payment-to-fill match. The paper evaluates a settlement-rule change with no untreated market; liquidity rewards began at the same time, so their separate effect is not identified.
+
+**Reading-status reconciliation.** The earlier matrix labeled L02 `abstract_read`, while the earlier search log grouped it among papers with “full text or substantial sections” read. The author PDF was reopened and its data, methods, reward measurement, and identification discussion reviewed. The matrix now records `substantial_text_read`; the supplementary material and every page of the full paper were not independently checked in this pass.
+
+**Comparison result.** L02 preempts the broad claim that public wallet reward receipts can be compared with maker activity or allocated using maker volume. It does not establish a direct market-tagged reward payment, or a causal quote-reward effect on liquidity. Direct market-date payment-to-fill attribution remains an open data question, not an established novelty claim.

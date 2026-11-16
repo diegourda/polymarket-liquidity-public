@@ -59,7 +59,7 @@ The broad S1 claim is **weak**. L01 already studies Polymarket fee activation. T
 
 ### 1. What is already known?
 
-L02 is direct overlap. It collects reward records for 16,128 wallets active in Polymarket five-minute BTC markets. It allocates all-market rewards to that market using each wallet's maker-volume share. It reports that 71% of its allocated amount went to wallets classified as makers. This is not a market-tagged reward payment.
+L02 is direct wallet-level overlap, but not a direct market-payment match. It collects reward receipts for 16,128 wallets that traded Polymarket five-minute BTC markets from 7 to 31 August 2026. The observed $324,000 is the wallets' total rewards across all Polymarket markets. The paper allocates $160,000 to the BTC contract using each wallet's maker-volume share and reports that 71% of rewards went to wallets classified as makers. The paper states that Polymarket does not publish payouts by market.
 
 L30 reports actual maker-rebate, liquidity-reward and taker-rebate payments for 521 selected wallets. It compares payout totals with wallet profit and role labels. L31 links payout totals to a rule-based maker-wallet classification and trading outcomes for a selected set of wallets. Both reports use public wallet activity. Neither assigns each quote-reward payment to the market that generated it. L09 also classifies Polymarket wallets by maker and taker activity, but it does not study rewards.
 
