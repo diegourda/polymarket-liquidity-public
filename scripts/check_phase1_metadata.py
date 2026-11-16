@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
@@ -25,8 +25,15 @@ HISTORICAL_FIELDS = (
     "fee_exponent",
     "taker_only",
     "rebate_rate",
+    "quote_reward_allocation",
+    "quote_reward_min_size",
+    "quote_reward_max_spread",
+    "quote_reward_start_date",
+    "quote_reward_end_date",
 )
 CURRENT_FIELDS = HISTORICAL_FIELDS
+BOOLEAN_FIELDS = {"fee_enabled", "taker_only"}
+DATE_FIELDS = {"quote_reward_start_date", "quote_reward_end_date"}
 REQUIRED_MANIFEST_KEYS = (
     "schema_version",
     "run_id",
@@ -47,10 +54,16 @@ REQUIRED_MANIFEST_KEYS = (
 REQUIRED_CROSSWALK_COLUMNS = {
     "run_id",
     "market_id",
+    "venue",
+    "market_group",
     "event_id",
     "condition_id",
     "outcome_id",
     "protocol_version",
+    "start_date_utc",
+    "end_date_utc",
+    "lifecycle_status",
+    "retrieved_at_utc",
     "source_ids",
     "receipt_ids",
     "evidence_basis",
@@ -122,9 +135,17 @@ def _check_decimal(value: str, label: str, errors: list[str]) -> None:
 
 
 def _check_market_value(field: str, value: str, label: str, errors: list[str]) -> None:
-    if field in {"fee_enabled", "taker_only"}:
+    if field in BOOLEAN_FIELDS:
         if value.lower() not in {"true", "false"}:
             errors.append(f"{label}: expected true or false")
+    elif field in DATE_FIELDS:
+        try:
+            datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            try:
+                date.fromisoformat(value)
+            except ValueError:
+                errors.append(f"{label}: expected an ISO date or timestamp")
     else:
         _check_decimal(value, label, errors)
 
@@ -375,6 +396,17 @@ def validate_run(manifest_path: str | Path, crosswalk_path: str | Path) -> list[
         market_id = row.get("market_id", "").strip()
         if not market_id:
             errors.append(f"{label}.market_id: required")
+        for key in ("venue", "market_group", "lifecycle_status"):
+            if not row.get(key, "").strip():
+                errors.append(f"{label}.{key}: required; use UNKNOWN when the source does not provide it")
+        start_date = row.get("start_date_utc", "").strip()
+        if start_date != "UNKNOWN" and not _is_utc_datetime(start_date):
+            errors.append(f"{label}.start_date_utc: expected a timezone-aware timestamp or UNKNOWN")
+        end_date = row.get("end_date_utc", "").strip()
+        if end_date not in {"", "UNKNOWN"} and not _is_utc_datetime(end_date):
+            errors.append(f"{label}.end_date_utc: expected a timezone-aware timestamp, blank, or UNKNOWN")
+        if not _is_utc_datetime(row.get("retrieved_at_utc", "")):
+            errors.append(f"{label}.retrieved_at_utc: expected a timezone-aware timestamp")
         row_key = (row.get("run_id", ""), market_id, row.get("valid_from_utc", ""), row.get("valid_to_utc", ""))
         if row_key in seen_rows:
             errors.append(f"{label}: duplicate market interval row")

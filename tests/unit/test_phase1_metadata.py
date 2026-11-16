@@ -139,10 +139,16 @@ class Phase1MetadataCheckerTests(unittest.TestCase):
             {
                 "run_id": self.manifest["run_id"],
                 "market_id": "synthetic-market-001",
+                "venue": "Polymarket International CLOB",
+                "market_group": "synthetic-group",
                 "event_id": "synthetic-event-001",
                 "condition_id": "synthetic-condition-001",
                 "outcome_id": "synthetic-outcome-001",
                 "protocol_version": "synthetic-v1",
+                "start_date_utc": "2026-02-18T12:00:00Z",
+                "end_date_utc": "UNKNOWN",
+                "lifecycle_status": "unknown",
+                "retrieved_at_utc": "2026-11-16T12:01:00Z",
                 "source_ids": "SRC-008",
                 "receipt_ids": "receipt-001",
                 "evidence_basis": "retrieval_only",
@@ -153,7 +159,18 @@ class Phase1MetadataCheckerTests(unittest.TestCase):
                 "interval_source_id": "",
             }
         )
-        for field in ("fee_enabled", "fee_rate", "fee_exponent", "taker_only", "rebate_rate"):
+        for field in (
+            "fee_enabled",
+            "fee_rate",
+            "fee_exponent",
+            "taker_only",
+            "rebate_rate",
+            "quote_reward_allocation",
+            "quote_reward_min_size",
+            "quote_reward_max_spread",
+            "quote_reward_start_date",
+            "quote_reward_end_date",
+        ):
             row[f"{field}_current"] = ""
             row[f"{field}_current_status"] = "unknown"
             row[f"{field}_historical"] = ""
@@ -210,6 +227,8 @@ class Phase1MetadataCheckerTests(unittest.TestCase):
         row = self.crosswalk_row()
         row["fee_rate_current"] = "0"
         row["fee_rate_current_status"] = "reported"
+        row["quote_reward_allocation_current"] = "0"
+        row["quote_reward_allocation_current_status"] = "reported"
         self.write_crosswalk([row])
         self.assertEqual([], self.errors())
 
