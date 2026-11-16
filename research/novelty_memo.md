@@ -11,7 +11,7 @@ The Gate 0 audit confirms that quote rewards, taker fees and maker rebates exist
 
 The audit says quote rewards use a random book sample once per minute. This sample does not show that a quote stayed live for the full minute. It does not show passive fill probability. Public fills also do not show the full quote lifecycle [L04-L07].
 
-The literature matrix now has 31 papers and reports [L01-L31]. SSRN pages for L26, L27 and L29 returned 403 errors. Their citation details and abstracts were visible in SSRN search records. The full papers were not read. L28, L30 and L31 are practitioner reports. Treat their results as useful evidence, not peer-reviewed estimates.
+The literature matrix now has 35 papers and reports [L01-L35]. Four records were added after focused searches on 2026-11-16. L02's author PDF was reopened and its reward-measurement method checked; it observes wallet-level reward receipts but allocates a contract-level amount by maker-volume share. SSRN pages for L26, L27, L29 and the related L06 version record returned 403 errors. Their accessible abstracts or metadata are not full-text evidence. L28, L30 and L31 are practitioner reports. Treat their results as useful evidence, not peer-reviewed estimates.
 
 Step 2 and Step 4 used separate AI instances in the same project. This is not fully independent review. A coauthor or an independent reviewer must review the work before Gate 0 can pass [D13].
 
@@ -134,3 +134,23 @@ The current S3 claim is **weak**. No direct Polymarket result was found, but a s
 S2 is the contribution most at risk. L02, L30 and L31 overlap with the broad claim that reward recipients can be linked to maker activity or wallet outcomes. L01 and L28 create high risk for a broad S1 claim. No direct Polymarket bunching paper was found, but S3 has a major data risk.
 
 Gate 0 remains **not passed**. The next step is independent review of the policy audit and literature overlap, followed by a data test only if the user approves it. This memo remains a draft.
+
+## Phase 1 overlap and open evidence
+
+**Search update — 2026-11-16.** The focused search pass ran 16 exact queries across arXiv, SSRN, NBER, conference proceedings, and original practitioner sources. It added four records: prediction-market market-making theory [L32], a Polymarket market-making simulation [L33], a Polymarket attention and information-quality study [L34], and a general liquidity-provider model [L35]. The matrix and search log record each work's data, methods, outcomes, mechanisms, limitations, and reading status. No newly retained work estimates a separate Polymarket quote-reward effect on executable liquidity.
+
+The new studies change context but do not settle the incentive question. L32 studies optimal quotes under binary settlement risk but has no venue incentive or empirical policy change. L33 simulates Polymarket quoting and tests internal reinforcement-learning rewards; those algorithm rewards are not payments from the venue. L34 shows that market attention and information quality vary together in the most traded markets, which supports treating popularity and sample composition as possible confounders. L35 models competition between liquidity providers in equity markets but does not study a subsidy. L21-L25 remain adjacent DeFi evidence; in particular, L25 studies LP-side responses to an AMM protocol-fee change, not a Polymarket CLOB reward.
+
+### Strict S2 comparison
+
+| Work | Observed payment | Maker activity | Same wallet, market, and earning period? | What it establishes |
+|---|---|---|---|---|
+| L02 | Yes, wallet-level reward receipts across all Polymarket markets for the study period | Yes, BTC-contract maker volume for wallets in the sample | Same wallet and broad study window can be compared. The paper reports no payout field naming the BTC market or a BTC-specific earning period; the $160,000 BTC amount is allocated by maker-volume share. | Broad reward-to-wallet/maker overlap exists. Direct market-date payment-to-fill attribution and a separate causal reward effect do not follow. |
+| L30 | Address-level maker rebates, liquidity rewards, and taker rebates in public payout rows | Wallet-role labels and profit records in a selected top-100 sample | No market ID in payout rows; no exact market-and-earning-period match to fills. | Wallet-level payment accounting exists, but does not test market-level liquidity effects. |
+| L31 | Address-level payout totals in a selected wallet sample | Maker classification from fills and two-sided activity | No market-tagged quote-reward payment or exact earning-period match. | Wallet payouts and maker labels can be related; direct quote-reward-to-fill attribution is not shown. |
+
+**Open data test.** A strict S2 match requires an observed quote-reward payment with recipient wallet, market ID, reward type, and earning period that can be joined to maker-side fills for that wallet in the same market and period. A payout date alone may not identify the earning period. If the available records lack those fields, an allocation by maker-volume share cannot answer the direct-match question, and the main S2 novelty claim should be dropped or narrowed to a clearly labeled wallet-level descriptive analysis. A wallet's maker fills also do not establish continuous quoting or improved liquidity [L06].
+
+The search did not locate a direct market-tagged Polymarket quote-reward payment-to-fill study. This is a documented search result, not proof of novelty or proof that such data do not exist. SSRN full-text fetches for L26, L27, L29, and the related L06 version record returned 403; L34's SSRN PDF also returned 403, while its arXiv abstract and conference record were accessible. These are open leads for a later review.
+
+**Status and falsification.** The broad S2 claim remains preempted by L02, L30, and L31. The narrower direct match remains a data-feasibility question and is not yet a contribution claim. It fails if the payment records cannot identify recipient, market, reward type, and earning period, or if the same-wallet link cannot be validated. If the link is feasible and coverage is adequate, an accurately measured low overlap could be informative, but it would not by itself show that quote rewards failed to improve liquidity. This memo remains provisional; Phase 3 should revisit it after identification cards and Gate 0 evidence.

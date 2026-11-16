@@ -1,6 +1,7 @@
 ﻿# Literature search log
 
-Date: 2026-11-15 UTC  
+Date: 2026-11-15 UTC (initial pass)
+Last updated: 2026-11-16 UTC
 Task: Step 4 literature review  
 Status: Draft research record
 
@@ -46,7 +47,7 @@ I also opened the Edge or Myth report and two POLBOTS reports: *Polymarket Rebat
 |---|---|
 | arXiv | Opened abstract pages for recent Polymarket and DeFi order-book work. The arXiv record corrected L21's title and author to Colin Chan. |
 | SSRN | Search records exposed abstracts and metadata for recent Polymarket work. Direct fetches of SSRN pages for L26, L27 and L29 returned 403 errors. I read the abstracts shown in the indexed SSRN records. I did not read their full papers. |
-| NBER | One site-limited query group. No directly relevant Polymarket or liquidity-incentive study was retained. |
+| NBER | Site-limited queries surfaced the adjacent HFT/execution-algorithm model L35, but no directly relevant Polymarket or liquidity-incentive study. The NBER page returned 403 on open; indexed official metadata and abstract were available. |
 | Journals and publisher pages | Opened publisher or RePEc pages for fee, rebate, DMM, fleeting-quote and bunching studies. The INFORMS page confirmed L16's online date, issue, pages and DOI. |
 | Dune | Opened the report page for L09. It confirms the title, date, author Filippo Armani and permanent article URL. |
 | Edge or Myth | Opened the full 13 Nov 2026 maker-fill report. |
@@ -55,13 +56,13 @@ I also opened the Edge or Myth report and two POLBOTS reports: *Polymarket Rebat
 
 ## Matrix status
 
-The matrix contains 31 papers and reports: 26 academic or working-paper records and 5 practitioner reports. All entries have an abstract or report page, or an indexed abstract, that was read. The `verification_status` field is `abstract_read` or `full_text_read`. Direct SSRN page access failed for L26, L27 and L29. Their abstracts and citation details were visible in SSRN search records. Full-text review is still needed before relying on details that appear only in the body of those papers.
+The matrix now contains 35 papers and reports: 30 academic or working-paper records and 5 practitioner reports. All entries have an abstract or report page, or an indexed abstract, that was read. The `verification_status` field distinguishes `abstract_read`, `substantial_text_read`, and `full_text_read`. Direct SSRN page access failed for L26, L27 and L29; their citation details and abstracts were visible in SSRN search records. Full-text review is still needed before relying on details that appear only in the body of those papers.
 
-I read full text or substantial full-text sections for L01, L02, L04, L05, L06, L09, L21, L22, L23, L28, L30 and L31. This does not mean that every page of every paper was read.
+I read substantial sections for L01, L02, L04, L05, L06, L21, L22 and L23. I read the full accessible report/article text for L09, L28, L30 and L31. `substantial_text_read` means key methods/results sections were reviewed but the complete work was not read; it is not a synonym for full-text review.
 
 ## Citation checks and corrections
 
-- L02: the author paper and publisher record support the reported 16,128 wallets, reward records, maker-volume allocation and the statement that payouts are not published by market.
+- L02: the author PDF was reopened and methods/results checked on 2026-11-16. Wallet-level reward receipts are observed, but the $160,000 contract amount is allocated using maker-volume share; see the Phase 1 L02 evidence check below.
 - L07 and L08: the Polymarket SSRN papers were found and their abstracts and author records checked. The accented spelling is restored in the matrix.
 - L09: the Dune report page confirms its title, date, author Filippo Armani and permanent URL.
 - L16: the INFORMS publisher page confirms that the paper appeared online on 29 Mar 2024 and in *Management Science* 71(1), 184-201, January 2025.
@@ -72,7 +73,7 @@ I read full text or substantial full-text sections for L01, L02, L04, L05, L06, 
 - L29: the SSRN search record exposed Hsiang-Chieh (Alex) Yang's title, author and abstract. The direct SSRN fetch returned 403.
 - L30 and L31: the POLBOTS pages describe their samples, payout fields, role rules and limits. Both are practitioner reports, not peer-reviewed papers.
 
-## To verify
+## Initial-pass verification leads
 
 - L26, L27 and L29: open a direct SSRN version or author-hosted full text before using findings that are not in the abstract. The SSRN fetches returned 403 during this search.
 - Broader search completeness: SSRN, arXiv and NBER results do not cover every conference paper, new working paper or industry report. No absence claim proves novelty.
@@ -90,3 +91,43 @@ No retained entry comes from memory alone. Search coverage remains broad but not
 **Reading-status reconciliation.** The earlier matrix labeled L02 `abstract_read`, while the earlier search log grouped it among papers with “full text or substantial sections” read. The author PDF was reopened and its data, methods, reward measurement, and identification discussion reviewed. The matrix now records `substantial_text_read`; the supplementary material and every page of the full paper were not independently checked in this pass.
 
 **Comparison result.** L02 preempts the broad claim that public wallet reward receipts can be compared with maker activity or allocated using maker volume. It does not establish a direct market-tagged reward payment, or a causal quote-reward effect on liquidity. Direct market-date payment-to-fill attribution remains an open data question, not an established novelty claim.
+
+## Phase 1 focused search update
+
+Searches were run on 2026-11-16 UTC across arXiv, SSRN, NBER, a conference-proceedings query, and original practitioner sources. The search service did not return stable result totals, so no search-hit count is reported.
+
+### Exact queries
+
+| Date (UTC) | Query |
+|---|---|
+| 2026-11-16 | `"Does a time-weighted average price deter settlement manipulation" Polymarket 7445139` |
+| 2026-11-16 | `Polymarket quote rewards maker fills wallet market rewards empirical paper payout market id 2026` |
+| 2026-11-16 | `DeFi liquidity mining order book maker rebates incentive liquidity provider fills empirical paper` |
+| 2026-11-16 | `prediction markets liquidity incentives maker rebates quote rewards market quality research` |
+| 2026-11-16 | `Polymarket five-minute Bitcoin reward records 16,128 maker-volume share reward allocation 324000 Wang pdf` |
+| 2026-11-16 | `site:arxiv.org Polymarket liquidity market maker rewards rebate maker fills 2026` |
+| 2026-11-16 | `site:ssrn.com Polymarket maker rebate reward liquidity payment fills 2025 2026 working paper` |
+| 2026-11-16 | `site:nber.org liquidity rebates maker taker fees order book market quality empirical` |
+| 2026-11-16 | `site:arxiv.org Polymarket market making liquidity provision incentive order book 2026` |
+| 2026-11-16 | `site:papers.ssrn.com Polymarket quote rewards maker fills liquidity incentives market quality 2026` |
+| 2026-11-16 | `site:nber.org maker rebate liquidity incentive market quality liquidity provider response` |
+| 2026-11-16 | `prediction market liquidity provision maker incentives conference proceedings CLOB market making` |
+| 2026-11-16 | `"Market Attention and Information Quality in On-Chain Prediction Markets" findings attention quality Polymarket` |
+| 2026-11-16 | `"Market Attention and Information Quality" 7540819 abstract` |
+| 2026-11-16 | `NBER Working Paper 25972 "Who Provides Liquidity, and When" authors` |
+| 2026-11-16 | `NBER w25972 Who Provides Liquidity, and When working paper authors year` |
+
+### Search results and coverage
+
+- Added L32-L35 after screening recent prediction-market market-making theory, a Polymarket order-book simulation, a Polymarket attention study, and a general liquidity-provider model. They add context on quoting risk, internal agent reward shaping, contract popularity, and competition between liquidity providers. None tests a Polymarket quote-reward payment against maker fills or estimates a separate quote-reward effect.
+- L34 was also listed in the BRAINS 2026 program and an institutional repository record as an accepted/in-press conference paper. The accessible arXiv version supports the recorded abstract and methods. It finds that high-attention/low-information contracts are a limited but concentrated portion of its top-volume sample; this is relevant to market selection, not an incentive effect.
+- The DeFi search was checked against L21-L25, including the arXiv preprint L25 on Uniswap v3 protocol-fee changes. That study estimates an LP-side response in an AMM setting and reports no large short-run response at its design's resolution. It is adjacent evidence, not a Polymarket CLOB estimate.
+- The maker-taker and liquidity-incentive searches were compared with L10-L20 and L22-L24. The NBER result L35 is a theoretical model of HFT and slower execution-algorithm liquidity supply, not a subsidy evaluation. The NBER page itself returned 403 during this pass; the indexed official record exposed the abstract and published-version details.
+- A current SSRN record by Maksym Nechepurenko, SSRN 6751284, surfaced with a different title but the same author and sample as L06. Its direct PDF returned 403. It is retained as an unresolved version lead in L06 rather than counted as a second unique paper. The SSRN PDF for the L34 paper also returned 403; its abstract was available from the matching arXiv record and its conference status from the institutional repository.
+- No focused search result established a direct market-tagged Polymarket quote-reward payment joined to maker fills in the same market and earning period. This is a search result and open lead, not proof of novelty or proof that the link cannot exist.
+
+## To verify after Phase 1
+
+- L26, L27, L29, and the related SSRN 6751284 record: open an author-hosted full text or a direct SSRN version before relying on findings outside indexed abstracts. SSRN fetches returned 403 in this pass.
+- L02: obtain or reproduce the supplementary wallet/payment data and confirm whether any payout field contains a market ID or earning-period field; the article's stated market-level allocation is not a substitute.
+- Broader search completeness: conference proceedings, SSRN, arXiv, and practitioner reports do not cover every new work. Search absence does not establish novelty.
