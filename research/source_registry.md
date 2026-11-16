@@ -1,6 +1,6 @@
 # Source registry
 
-Access date for all sources below: 2026-11-15 UTC. We opened each live source or its archived copy. We used the Internet Archive CDX index to find capture times. A capture time is not a policy start date.
+Baseline access date for this source review: 2026-11-15 UTC. SRC-009 through SRC-012 live pages were re-opened on 2026-11-16; their entries note printed dates and retained archive capture times. We used the Internet Archive CDX index to find capture times. A capture/publication time is not a policy effective date.
 
 ## SRC-001 — Liquidity Mining & Trading Rewards
 
@@ -78,10 +78,10 @@ Access date for all sources below: 2026-11-15 UTC. We opened each live source or
 
 - Publisher: Polymarket Help Center.
 - URL: [Exchange upgrade article](https://help.polymarket.com/en/articles/14762452-polymarket-exchange-upgrade-april-28-2026).
-- Archived URL: [2026-04-28 11:13:46 UTC](https://web.archive.org/web/20260428111346/https://help.polymarket.com/en/articles/14762452-polymarket-exchange-upgrade-april-28-2026).
+- Published date shown on the live article: 2026-07-17. Live page re-opened: 2026-11-16. Archived capture: [2026-04-28 11:13:46 UTC](https://web.archive.org/web/20260428111346/https://help.polymarket.com/en/articles/14762452-polymarket-exchange-upgrade-april-28-2026).
 - Type: Primary.
-- Supports: The April 28 upgrade changed the contracts, order book, collateral token, API version, and fee handling. The article says fees moved to match time and were charged in USDC instead of shares.
-- Evidence excerpt: “New smart contracts, a rewritten order book, and a new collateral token.”
+- Supports: The article states a planned April 28, 2026 cutover at about 11:00 UTC, a roughly one-hour pause and order-book clearing, new contracts and order-book architecture, pUSD collateral, API migration, and fee calculation at match time. It says fees are charged in USDC rather than shares. The cited archive was captured after the stated cutover began; this source alone does not verify actual completion or reopen time.
+- Evidence excerpt: “On April 28, 2026 at ~11:00 UTC” (planned start); “All existing order books will be cleared during the maintenance window.”
 
 ## SRC-010 — Sponsor Market Rewards
 
@@ -89,7 +89,7 @@ Access date for all sources below: 2026-11-15 UTC. We opened each live source or
 - URL: [Sponsor Market Rewards](https://help.polymarket.com/en/articles/13755867-sponsor-market-rewards).
 - Archived URLs: [2026-02-18 15:03:00 UTC](https://web.archive.org/web/20260218150300/https://help.polymarket.com/en/articles/13755867-sponsor-market-rewards); [2026-11-07 21:22:10 UTC](https://web.archive.org/web/20261107212210/https://help.polymarket.com/en/articles/13755867-sponsor-market-rewards).
 - Type: Primary.
-- Supports: A sponsor deposits USDC to fund quote rewards for a chosen market. The current article says the minimum is $0.10 per day and rewards use the native liquidity score. The page now allows cancellation from the next UTC day. The earlier archive says funds were locked until the end or resolution.
+- Supports: A sponsor deposits USDC to fund quote rewards for a chosen market. The live article is printed March 12, 2026 and was re-opened 2026-11-16; the February 18 capture predates that printed date. Current terms include a $0.10 per-day minimum and next-00:00-UTC cancellation/refund boundary. The February archive says funds were locked until the end or resolution. Neither the printed date nor earliest capture establishes the first sponsorship or effective start of the program.
 - Evidence excerpt: “Your USDC is deposited into the Rewards smart contract.”
 
 ## SRC-011 — Holding Rewards
@@ -98,7 +98,7 @@ Access date for all sources below: 2026-11-15 UTC. We opened each live source or
 - URL: [Holding Rewards](https://help.polymarket.com/en/articles/13364459-holding-rewards).
 - Archived URLs: [2026-02-21 20:55:59 UTC](https://web.archive.org/web/20260221205559/https://help.polymarket.com/en/articles/13364459-holding-rewards); [2026-06-13 09:02:37 UTC](https://web.archive.org/web/20260613090237/https://help.polymarket.com/en/articles/13364459-holding-rewards).
 - Type: Primary.
-- Supports: The February version says 4.00% annualized. The current article says 3.25%. Eligible positions are sampled once each hour and paid daily. The source names the Polymarket Treasury as the funding source.
+- Live article printed date: 2026-06-01; re-opened 2026-11-16. The February archive states `4.00%` annualized; the June archive/live text states `3.25%`. Eligible positions are randomly sampled once each hour and paid daily. The source names the Polymarket Treasury as the funding source. The effective date/time and timezone of the change from `4.00%` to `3.25%` are UNKNOWN; no position or payment was checked.
 - Evidence excerpt: “This iteration of rewards is funded through the Polymarket Treasury.”
 
 ## SRC-012 — Taker Rebate Program
@@ -107,7 +107,7 @@ Access date for all sources below: 2026-11-15 UTC. We opened each live source or
 - URL: [Taker Rebate Program](https://docs.polymarket.com/programs/taker-rebates).
 - Archived URL: [2026-08-07 18:31:39 UTC](https://web.archive.org/web/20260807183139/https://docs.polymarket.com/programs/taker-rebates).
 - Type: Primary.
-- Supports: The program page gives a May 28, 2026 start date. Only taker trades that pay fees earn weighted volume. It lists category weights, tier thresholds, 3% to 50% fee rebates, and one-time tier bonuses.
+- Live page re-opened: 2026-11-16. Supports: The program page states “goes live on Thursday, May 28, 2026.” Only taker trades earn weighted volume under the listed program rules. It lists category weights, tier thresholds, rebate percentages from `3%` through `50%`, and one-time tier bonuses. The page does not state the launch time/timezone or provide evidence of the first actual payout. Funding source is not stated.
 - Evidence excerpt: “The Taker Rebate Program goes live on Thursday, May 28, 2026.”
 
 ## SRC-013 — Fees page
