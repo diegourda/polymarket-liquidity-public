@@ -1,2 +1,6 @@
-.planning/
+/.planning/*
+!/.planning/PROJECT.md
+!/.planning/ROADMAP.md
+!/.planning/REQUIREMENTS.md
+!/.planning/STATE.md
 /data/raw/

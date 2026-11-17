@@ -73,7 +73,7 @@ The POLBOTS reports state that public payout activity rows have no market ID [L3
 
 ### 3. What observation could falsify the proposed mechanism?
 
-The targeting claim fails if reward recipients do not supply maker-side fills in the relevant markets. It also fails if the payment cannot be assigned to a market and date, or if the match depends on an unvalidated allocation. A wallet with maker fills is not proof of continuous market making [L06].
+The direct link is feasible only if observed quote-reward payments identify the recipient, market, and earning period and can be joined to maker-side fills. An unvalidated allocation cannot answer this question. If coverage is sufficient, the matched records can test whether recipients also supply maker-side fills in the same market and earning period. A wallet with maker fills does not establish continuous market making [L06].
 
 ### 4. What new evidence or measure could this paper add?
 
@@ -81,7 +81,7 @@ A useful contribution would separate quote rewards from maker rebates and taker-
 
 ### 5. Would the study matter if the main effect were zero?
 
-Yes. A low match rate would show that quote rewards do not mainly reach wallets that supply maker fills in eligible markets. This would inform program targeting, even without a causal effect on market quality.
+With reliable links and adequate coverage, a low match rate would indicate limited overlap between observed quote-reward recipients and observed maker-side fills in the same market and earning period. Missing links, address fragmentation, and differences between earning and payment dates can also lower the measured rate. Quotes can offer useful execution opportunities without receiving a fill, so the overlap alone cannot establish reward effectiveness or a change in liquidity.
 
 ### 6. Would the result generalize beyond one platform and one window?
 

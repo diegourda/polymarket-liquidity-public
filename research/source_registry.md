@@ -1,6 +1,6 @@
 # Source registry
 
-Baseline access date for this source review: 2026-11-15 UTC. SRC-009 through SRC-012 live pages were re-opened on 2026-11-16; their entries note printed dates and retained archive capture times. We used the Internet Archive CDX index to find capture times. A capture/publication time is not a policy effective date.
+Baseline access date for this source review: 2026-11-15 UTC. SRC-016 to SRC-018 and the additional captures at the end were added on 2026-11-17. SRC-009 through SRC-012 live pages were re-opened on 2026-11-16; their entries note printed dates and retained archive capture times. We used the Internet Archive CDX index to find capture times. A capture/publication time is not a policy effective date.
 
 ## SRC-001 — Liquidity Mining & Trading Rewards
 
@@ -135,3 +135,53 @@ Baseline access date for this source review: 2026-11-15 UTC. SRC-009 through SRC
 - Effective date shown: 2026-08-11. Live page re-opened: 2026-11-17 UTC.
 - Type: Primary.
 - Supports: The Terms list automated scraping or removal with data-mining tools, robots, crawlers, or similar tools among prohibited conduct for the Site, other Interfaces, or Features. A separate clause restricts access to Data directly or through an API for Capital Market Clients and market-data distributors unless Polymarket agrees in writing. The project has no written clarification for this proposed research use. These clauses are recorded as a data-rights blocker; this entry does not make a legal determination about how Polymarket classifies this project or endpoint.
+- 2026-11-17 re-read (section on prohibited conduct): "Features" includes the smart-contract Protocol. The "Data" definition explicitly includes data obtained "on-chain, whether in raw, derived, aggregated, or anonymized form". The Data-access restriction applies to (i) Capital Market Clients, defined as non-retail professional entities in capital-markets activity (examples include market making, proprietary trading, hedge funds, financial technology companies, and their affiliates), and (ii) market-data distributors. A separate clause prohibits redistribution of Data to those parties. Another clause prohibits "any manual process to monitor or copy any of the material" without prior written consent "for any other unauthorized purpose". Whether a project member's affiliation makes the project a Capital Market Client affiliate is a fact only the user can supply. No legal determination is made here.
+
+## SRC-016 — Predictions Changelog
+
+- Publisher: Polymarket Documentation.
+- URL: [Current changelog](https://docs.polymarket.com/changelog) (redirects to `/changelog/predictions`).
+- Archived URLs (CDX digest in brackets): [2026-02-20 04:59:29 UTC](https://web.archive.org/web/20260220045929/https://docs.polymarket.com/changelog) [V7CMOQHOZZKF3665S4W4U4EB3QPA5NHI]; [2026-05-15 17:22:52 UTC](https://web.archive.org/web/20260515172252/https://docs.polymarket.com/changelog) [RIEM4FACOI4BIGWG3ZVGD3R72OCUR2SK]; [2026-11-17 11:21:46 UTC](https://web.archive.org/web/20261117112146/https://docs.polymarket.com/changelog/predictions) (capture requested by this project).
+- Type: Primary. Dated developer-facing release notes.
+- Supports, with the first capture that contains each entry:
+  - 2026-01-05: taker fees enabled on 15-minute crypto markets; maker rebates in USDC funded by taker fees (2026-02-20 capture).
+  - 2026-02-11: taker fees "to be enabled on NCAAB ... and Serie A markets on February 18, 2026"; per-market rebate calculation (2026-02-20 capture).
+  - 2026-02-12: 5-minute crypto markets "launched with taker fees enabled" (2026-02-20 capture).
+  - 2026-03-01: from March 6, 2026, fees and maker rebates extend to all crypto markets; "Only new markets created after March 6 are affected" (2026-05-15 capture).
+  - 2026-03-17: March Madness quote-reward pool above $2M; orders must rest at least 3.5 seconds to be eligible (2026-05-15 capture).
+  - 2026-03-30: "Fee Structure V2": fees apply to ten listed categories; geopolitical and world events stay fee-free (2026-05-15 capture).
+  - 2026-03-31: fees should be calculated from the market `feeSchedule` object (2026-05-15 capture).
+  - 2026-04-17: CLOB V2 cutover planned for 2026-04-28 at about 11:00 UTC; new exchange contracts; pUSD replaces USDC.e as collateral; fees set at match time (2026-05-15 capture).
+  - 2026-04-28: "CLOB V2 is live on production"; resting orders from before the cutover did not migrate (2026-05-15 capture).
+  - 2026-07-02: World Cup markets moved to a 0.0025 tick (2026-11-17 capture only).
+  - 2026-07-10: Sports taker fee rate 0.03 to 0.05 "at midnight UTC"; Sports maker rebate 25% to 15% (2026-11-17 capture only; corroborated by the SRC-007 2026-07-14 capture).
+  - 2026-07-24 04:00 UTC: matching-latency change (2026-11-17 capture only).
+  - 2026-08-07 and 2026-08-14 00:00 UTC: crypto up/down markets resolve on Chainlink TWAP; 5-minute window changed from 30 to 60 seconds (2026-11-17 capture only).
+  - 2026-08-17 11:00 UTC: crypto taker delay 250 ms to 50 ms; 2026-09-04 14:00 UTC: 50 ms to 150 ms (2026-11-17 capture only).
+- Limits: A changelog date is a publication or stated effective date. It is not proof of first market-level activation. No capture exists between 2026-06-18 and 2026-11-17, so entries dated in that period were first archived by this project and could have been edited after publication.
+- Evidence excerpt: "Only new markets created after March 6 are affected."
+
+## SRC-017 — Migrate to Polymarket Protocol V2
+
+- Publisher: Polymarket Documentation.
+- URL: [Protocol V2 overview](https://docs.polymarket.com/migrate/polymarket-v2/overview).
+- Archived URL: [2026-11-17 11:22:04 UTC](https://web.archive.org/web/20261117112204/https://docs.polymarket.com/migrate/polymarket-v2/overview) (capture requested by this project).
+- Type: Primary.
+- Supports: New markets move to a new position system (PositionManager) and exchange (ExchangeV3) in three planned phases: 2026-11-23 08:30 ET (crypto up/down for six assets and three weather markets), 2026-11-24 (BTC and ETH up/down, other crypto, weather, commodities, finance, minor sports), and 2026-12-01 (major sports and others). Existing CTF markets keep their contracts. Later phases depend on "correct reward scoring" and liquidity in earlier phases.
+- Limits: Planned dates for a future event. A secondary source (polynode documentation) reports test markets from 2026-10-05 to 2026-10-30; this is not verified from a primary source.
+- Evidence excerpt: "Existing CTF markets keep their current contracts for trading, settlement, and redemption."
+
+## SRC-018 — Contract addresses
+
+- Publisher: Polymarket Documentation.
+- URLs: [Pre-upgrade Contract Addresses page](https://docs.polymarket.com/resources/contract-addresses); [current Contracts page](https://docs.polymarket.com/resources/contracts).
+- Archived URLs: [2026-03-29 23:36:02 UTC](https://web.archive.org/web/20260329233602/https://docs.polymarket.com/resources/contract-addresses) [UCYP2WNA3DFSLVE7HMEGDASRBI66O2DC]; [2026-11-17 11:24:53 UTC](https://web.archive.org/web/20261117112453/https://docs.polymarket.com/resources/contracts).
+- Type: Primary.
+- Supports: Pre-upgrade CTF Exchange `0x4bFb41d5B3570DeFd03C39a9A4D8dE6Bd8B8982E`, Neg Risk CTF Exchange `0xC5d563A36AE78145C45a50134d48A1215220f80a`, collateral USDC.e `0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174`. Current CTF Exchange (V2) `0xE111180000d2663C0091e4f400237545B87B996B`, Neg Risk CTF Exchange (V2) `0xe2222d279d744050d28e00520010520000310F59`, pUSD `0xC011a7E12a19f7B1f670d46F03B03f3342E82DFB`, Protocol V2 ExchangeV3 `0xe3333700cA9d93003F00f0F71f8515005F6c00Aa`. Conditional Tokens `0x4D97DCd97eC945f40cF65F87097ACe5EA0476045` is unchanged.
+- Limits: Documentation addresses are not proof of the emitter of a specific fill. Deployment blocks and ABIs are not verified here.
+
+## Additional captures for existing entries (added 2026-11-17)
+
+- SRC-005: [2026-07-14 20:39:27 UTC](https://web.archive.org/web/20260714203927/https://help.polymarket.com/en/articles/13364471-maker-rebates-program) shows Sports 25% rebate with a 0.03 fee rate ("Updated over 2 weeks ago"); [2026-11-17 11:24:38 UTC](https://web.archive.org/web/20261117112438/https://help.polymarket.com/en/articles/13364471-maker-rebates-program) is dated July 21, 2026 and shows Sports 20% rebate with a 0.05 fee rate, payout in USDC.
+- SRC-006: [2026-11-17 11:23:20 UTC](https://web.archive.org/web/20261117112320/https://docs.polymarket.com/programs/maker-rebates) shows Sports 15%, payout in pUSD, a fee-holiday rule (0% fee means no rebate), and a public `GET /rebates/current` read that returns `date`, `condition_id`, `asset_address`, `maker_address`, and `rebated_fees_usdc`.
+- SRC-007: [2026-06-10 16:58:40 UTC](https://web.archive.org/web/20260610165840/https://help.polymarket.com/en/articles/13364478-trading-fees) shows Sports fee rate 0.03 for Sports markets created on or after March 30, 2026, and says other categories are future expansions; [2026-07-14 20:39:27 UTC](https://web.archive.org/web/20260714203927/https://help.polymarket.com/en/articles/13364478-trading-fees) shows all ten categories, Sports 0.05 fee rate and 15% rebate.
