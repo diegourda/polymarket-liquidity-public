@@ -127,3 +127,11 @@ Baseline access date for this source review: 2026-11-15 UTC. SRC-009 through SRC
 - Type: Secondary.
 - Supports: This report was published on January 6, 2026. It reports a taker fee for 15-minute crypto markets and says the fee funded maker rebates. It is a lead only. It does not prove the effective date or an official announcement date.
 - Evidence excerpt: “Polymarket has added a taker-only fee on its 15-minute crypto markets.”
+
+## SRC-015 — Terms of Use
+
+- Publisher: Polymarket.
+- URL: [Terms of Use](https://polymarket.com/tos).
+- Effective date shown: 2026-08-11. Live page re-opened: 2026-11-17 UTC.
+- Type: Primary.
+- Supports: The Terms list automated scraping or removal with data-mining tools, robots, crawlers, or similar tools among prohibited conduct for the Site, other Interfaces, or Features. A separate clause restricts access to Data directly or through an API for Capital Market Clients and market-data distributors unless Polymarket agrees in writing. The project has no written clarification for this proposed research use. These clauses are recorded as a data-rights blocker; this entry does not make a legal determination about how Polymarket classifies this project or endpoint.
