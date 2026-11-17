@@ -98,21 +98,22 @@ If a criterion occurs, stop. Tell the user. Select a new direction together.
 
 ## 8. Next decision
 
-The Phase 1 metadata pull did not occur. The user decided on 2026-11-16 to carry market-metadata coverage as UNKNOWN to Gate 0 (`research/decisions/2026-11-16-phase1-metadata-coverage-unknown.md`). The Gate 0 packet and OPEN decision are prepared for user review. D13 review remains pending. The separate Phase 2 scope is still a draft and is not executable. No Phase 2 data request, account, subscription, cloud setup, or spending is authorized. Any collection still requires written rights support and separate user approval.
+The Phase 1 metadata pull did not occur. The user decided on 2026-11-16 to carry market-metadata coverage as UNKNOWN to Gate 0 (`research/decisions/2026-11-16-phase1-metadata-coverage-unknown.md`). The Gate 0 packet and OPEN decision are prepared. The user asked how to close Gate 0; Phase 1 acceptance and D13 review remain pending. The user approved the Phase 2 scope as a proposal only; it is not executable. No Phase 2 data request, account, subscription, cloud setup, or spending is authorized. Any collection still requires written rights support and separate user approval.
 
 ## Phase 1 Gate 0 disposition
 
-As of 2026-11-17, the Gate 0 decision is **OPEN**. See the [dated decision](decisions/2026-11-17-gate0.md) and [review packet](audits/phase1-gate0-review-packet.md). Phase 1 review outputs are prepared; final user review is pending. D13 is not met because no independent coauthor or reviewer is identified in the current project records. Do not define or construct treatment while Gate 0 is open.
+As of 2026-11-17, the Gate 0 decision is **OPEN**. See the [dated decision](decisions/2026-11-17-gate0.md) and [review packet](audits/phase1-gate0-review-packet.md). The user reviewed the packet and asked how to close Gate 0; acceptance of Phase 1 outputs is pending. D13 is not met because no independent coauthor or reviewer is identified in the current project records. Do not define or construct treatment while Gate 0 is open.
 
 - The February fee-scope conflict, Sports rebate rate, payout unit, April contract migration, and full market-by-date policy history remain unresolved or unverified.
 - Market-level metadata coverage and its denominator are UNKNOWN. The user selected this limitation because the rights stop prevented the metadata pull. No market list, crosswalk, raw receipt, or coverage counts exist.
 - Polymarket's current Terms were re-opened on 2026-11-17 and recorded as SRC-015. No written clarification or permission for this research use is in the project record. No collection is authorized.
-- The [Phase 2 feasibility scope](audits/phase2-feasibility-scope.md), SHA-256 `3af2f72f7dc3f0205d689cb820ddfd118bc940c6cf8187724c54a2193126bc57`, is a non-executable draft. Approval of that document would not authorize a data request while IDs and rights remain unresolved.
-- Phase 1 completion is pending the user's review of this packet and the dated decision. Gate 0 remains OPEN unless a separate independent review resolves or defensibly bounds the consequential issues.
+- The user approved the [Phase 2 feasibility scope proposal](audits/phase2-feasibility-scope.md), SHA-256 `3af2f72f7dc3f0205d689cb820ddfd118bc940c6cf8187724c54a2193126bc57`, as proposal only on 2026-11-17. It remains non-executable; the decision [is recorded here](decisions/2026-11-17-phase2-scope-proposal-approval.md). It does not authorize data requests while IDs and rights remain unresolved.
+- Phase 1 completion is pending the user's acceptance or revision request. Gate 0 remains OPEN unless a separate independent review resolves or defensibly bounds the consequential issues.
 
 ## 9. Change log
 
-- 2026-11-17: Prepared the Phase 1 Gate 0 review packet and recorded an OPEN decision. The user's final Phase 1 review is pending; D13 remains open. Re-opened the current Terms page and added it as SRC-015.
+- 2026-11-17: Prepared the Phase 1 Gate 0 review packet and recorded an OPEN decision. The user asked how to close Gate 0; Phase 1 acceptance and D13 remain pending. Re-opened the current Terms page and added it as SRC-015.
+- 2026-11-17: The user approved the Phase 2 feasibility scope as a proposal only. Phase 1 acceptance remains pending, Gate 0 remains OPEN, and no acquisition is authorized.
 - 2026-11-16: Plan 01-04 revised by the user. No metadata was collected because of the data-rights stop. Market-metadata coverage and the market-policy crosswalk are UNKNOWN and go to Gate 0 as an open item. See `research/decisions/2026-11-16-phase1-metadata-coverage-unknown.md`.
 - 2026-11-16: Updated the roadmap after the Astra advisory review. Gate 1 now checks direct reward-to-fill links and feasible measures. Gate 2 selects one main contribution or a stop or pivot. An independent design and measurement review precedes Gate 3. See `research/decisions/2026-11-16-roadmap-advisory-revisions.md`.
 - 2026-11-15: File created. Decisions D1 to D8 recorded from the discussion with the user.
