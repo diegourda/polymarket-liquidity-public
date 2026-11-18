@@ -12,6 +12,10 @@ The [phase review](audits/2026-11-18-coauthor-review.md) links the two one-page 
 
 The expanded [coauthor report](../output/pdf/informe-incentivos-polymarket-2026.pdf) covers the January source conflict, the April reopening subsidy, the announced November rule and the limits of passive-fill attribution. The [audit](audits/2026-11-18-coauthor-review.md) records proposed qualifications to the policy ledger for review.
 
+The [reward-to-fill pilot preflight](audits/2026-11-18-s2-pilot-preflight.md) lists the proposed Phase 1 corrections and specifies a one-payment Phase 2 test. It records the evidence needed for a confirmed link, the conditions for a confirmed absence, and the results that would support continuing S2 or revisiting S1. The policy corrections await review. No real-data pilot has run.
+
+The [Study 2 pilot disposition](decisions/2026-11-18-s2-pilot-preparation.md) records **UNRESOLVED**. The [Phase 1 patch](audits/2026-11-18-s2-phase1-proposed.patch) is ready for coauthor review. The [draft acquisition scope](audits/2026-11-18-s2-pilot-scope.md) uses one account's provider-approved earnings, settlement and trade exports. The [outreach drafts](audits/2026-11-18-s2-pilot-outreach.md) request written rights and confirmation that the provider can link a full batch to its earning rows. An authorized account, reviewed International market and tradable UTC interval, and approval of the completed scope's SHA-256 are pending. Gate 0 remains **OPEN**.
+
 ## 1. Research question
 
 Working title: "Does paying for quotes or paying for fills buy real liquidity in prediction markets?"
@@ -110,7 +114,7 @@ The Phase 1 metadata pull did not occur. The user decided on 2026-11-16 to carry
 
 ## Phase 1 Gate 0 disposition
 
-As of 2026-11-17, the Gate 0 decision is **OPEN**. See the [dated decision](decisions/2026-11-17-gate0.md) and [review packet](audits/phase1-gate0-review-packet.md). The user reviewed the packet and asked how to close Gate 0; acceptance of Phase 1 outputs is pending. D13 is not met because no independent coauthor or reviewer is identified in the current project records. Do not define or construct treatment while Gate 0 is open.
+Gate 0 remains **OPEN**. See the [November 17 decision](decisions/2026-11-17-gate0.md) and [review packet](audits/phase1-gate0-review-packet.md). The user reviewed the packet and asked how to close Gate 0. Acceptance of Phase 1 outputs is pending. The later [D13 AI review](audits/2026-11-17-d13-independent-review.md) returned **CONCUR WITH CHANGES** and disclosed limited independence. Disposition of the findings and the coauthor review of the corrected records are pending. Do not define or construct treatment while Gate 0 is open.
 
 - The February fee-scope conflict, Sports rebate rate, payout unit, April contract migration, and full market-by-date policy history remain unresolved or unverified.
 - Market-level metadata coverage and its denominator are UNKNOWN. The user selected this limitation because the rights stop prevented the metadata pull. No market list, crosswalk, raw receipt, or coverage counts exist.
