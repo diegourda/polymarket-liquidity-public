@@ -1,8 +1,16 @@
 # STATUS
 
-Last update: 2026-11-17
+Last update: 2026-11-18
 Current gate: Gate 0 (Institutional truth). In progress and open.
 Language: ASD-STE100 Simplified Technical English.
+
+## Current handoff — 2026-11-18
+
+Gate 0 is OPEN. The 17 November D13 AI review exists and returned **CONCUR WITH CHANGES**. Earlier entries below describe the checkpoint before that review. Its requested corrections and the coauthors' disposition remain open. The Phase 2 scope is a planning proposal. Market IDs, written support for the data route, and approval of the final request scope are still pending.
+
+The [phase review](audits/2026-11-18-coauthor-review.md) links the two one-page coauthor briefs, new source evidence and the limits of the proposed pilot. The decision for discussion is whether direct, reconciled reward-to-fill attribution merits a feasibility test.
+
+The expanded [coauthor report](../output/pdf/informe-incentivos-polymarket-2026.pdf) covers the January source conflict, the April reopening subsidy, the announced November rule and the limits of passive-fill attribution. The [audit](audits/2026-11-18-coauthor-review.md) records proposed qualifications to the policy ledger for review.
 
 ## 1. Research question
 
