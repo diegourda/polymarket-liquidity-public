@@ -1,0 +1,81 @@
+{
+  "run_id": "settlement-principal-20261119T013329334280Z",
+  "created_at_utc": "2026-11-19T01:33:29.902137+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "mode": "falsification",
+  "research_plan_version": "Offline follow-up to frozen one-receipt scope v1. Same observable July mint and original cash-replay inputs; historical source tests only.",
+  "question": "Do reported taker input and economically matched input coincide, and does a taker-only query cover passive executions?",
+  "estimand": "Integer matched collateral principal and shares on the taker outcome per single binary match; emitted input minus matched input in units of the asset supplied.",
+  "treatment_definition": null,
+  "outcomes": [
+    "matched principal",
+    "matched shares",
+    "emitted input minus matched input",
+    "participant transfers separately verified only in the July mint"
+  ],
+  "sample": "One deliberately selected July mint, plus deterministic synthetic order receipts and published contract fixtures. One taker, two passive addresses in the observed case; zero reward or rebate credits.",
+  "input_manifests": {
+    "data/manifests/v2-one-receipt-20261119T000721Z-a458e88b.json": "95505138616ea05aceffd4ae08790e37f8cee6c2bdd9caf9ac7549668048ea81",
+    "data/manifests/v2-one-receipt-20261119T000721Z-a458e88b-cash-replay.json": "5b024f6dfb4ba9911a6883aee9e57b59481d07abfc6bc4c23ef470ab5801a7b7",
+    "data/manifests/settlement-source-20261119T012849Z-47e71b34.json": "94ecf75a1a2f85fa2d4329d4a7b5e20d9e89c85c33be8fe0f2055870dfaad81d",
+    "data/manifests/settlement-test-inventory-20261119T012958Z-0b57f79f.json": "bc3a2ab6cd4342e7f4e5711ac8640ee198b83aee933ce931cfc7059e83388e11",
+    "data/manifests/settlement-test-source-20261119T013005Z-9b18690c.json": "d9438b78783da3b1b8ac328296fc56d70fb63967303e9ea3091c06edc8b3614a",
+    "data/manifests/trade-projection-20261119T013050Z-3e48dbb9.json": "2919442771b9310bb98c05c26a448b695e2d7266ff7b1080b8ed95eb872c3469",
+    "data/manifests/november-interface-check-20261119T012401Z-8dff09ed.json": "655bbdb6a7cc56191e3e1ac03321f39b215b356e44c0211586d3c9e07acb4b54"
+  },
+  "config_hash": "3e4ac5f74ce243a19e8ea11fd0d7cfe1b43220628a8f6becdb5548246d1d301e",
+  "environment_lock_hash": null,
+  "environment_note": "Standard library and 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)] for decoding and tests. No Solidity execution. ReportLab for PDF.",
+  "estimator": "Side-specific gross cash/shares arithmetic on all passive legs and a separate transfer replay.",
+  "inference": "No sampling inference from one selected transaction.",
+  "random_seed": null,
+  "worktree_hashes": {
+    "scripts\\decode_v2_match.py": "08579468a9a906448ef5f093158ece853929b830c17a855bc644486fc8ffe5e1",
+    "scripts\\check_published_mint.py": "13aa5914c0a895850f3bef3afedee1ac280a064601ebdd55d4c41340ee7250fa",
+    "scripts\\check_july_condition.py": "b8ef759e404ba826b750d9ee2a071cd3249b240646bd9ac3c4105bdeec513f89",
+    "tests\\unit\\test_decode_v2_match.py": "3e4ac5f74ce243a19e8ea11fd0d7cfe1b43220628a8f6becdb5548246d1d301e",
+    "research\\audits\\2026-11-19-matched-principal-and-fill-coverage.md": "93f1b962ae9115d360f5cc1c4d747cd17a10f0e71491753577fa72b6bebd624d"
+  },
+  "current_july_order_accounting": {
+    "route": "mint",
+    "matched_shares_raw": 115070000,
+    "matched_principal_raw": 25315400,
+    "offered_asset": "collateral",
+    "emitted_input_minus_matched_input_raw": 0
+  },
+  "results": {
+    "shares": "115.07",
+    "principal_pusd": "25.3154",
+    "fee_pusd": "0.9873",
+    "taker_debit_pusd": "26.3027",
+    "execution_price": "0.22",
+    "price_including_fee": "0.2285799947857825671330494482",
+    "published_midpoint": "0.23",
+    "twice_distance_before_fee_cents": "-2.00",
+    "twice_distance_from_published_midpoint_cents": "-0.2840010428434865733901103600"
+  },
+  "verification": {
+    "original_and_current": "Clean temp tree with identical July cash result for frozen and amended decoder.",
+    "focused_tests": 8,
+    "repo_pytest": "40 passed, 30 subtests passed",
+    "source_failure": "OrderStructs.sol 404; corrected import Structs.sol 200 in separate immutable capture.",
+    "independent_check": "Two separate AI reviewers covered route arithmetic and SDK projection. Negative evidence on a public account feed alone cannot certify absence.",
+    "phase1_patch": "git apply --check --whitespace=error-all passed",
+    "pdf": "Two pages visually verified. Preceding PDF and manuscript reconstructed against both prior hashes."
+  },
+  "reproduction_sources": {
+    "data/manifests/replay-source/3a1eb0f62dbf6cd8538df4588222b5daa57aa02d157ee631fa287a8f195637f0/decode_v2_match.py": "3a1eb0f62dbf6cd8538df4588222b5daa57aa02d157ee631fa287a8f195637f0",
+    "data/manifests/replay-source/settlement-principal-20261119T013329334280Z.zip": "c8f63dd737b21fcb6c3bdbb42c3c9eeaa445e72239b26def3f5699a362c93543"
+  },
+  "outputs": [
+    "research/audits/2026-11-19-matched-principal-and-fill-coverage.md",
+    "research/audits/coauthor-decisions-current.md",
+    "output/pdf/coauthor-decisions-current.pdf"
+  ],
+  "known_limitations": [
+    "Multi-match receipts are outside this decoder; completeness across match paths and historical periods unverified.",
+    "A residual is not settlement proof of a refund, account balance or later credit.",
+    "Economic replay for only one true mint; other paths validated with synthetic accounting and source, without new chain transactions.",
+    "No first eligible payment, passive history for its earner, or causal effect identified."
+  ]
+}

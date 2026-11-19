@@ -4,3 +4,15 @@
 !/.planning/REQUIREMENTS.md
 !/.planning/STATE.md
 /data/raw/
+
+# Generated caches and the full local inventory
+__pycache__/
+.pytest_cache/
+/research/file-catalogue.local.md
+
+# Exact HTTP capture manifests with transport metadata; shareable copies are tracked.
+/data/manifests/august-announcement-links-20261119T031905315707Z.json
+/data/manifests/august-window-records-20261119T031820278918Z.json
+/data/manifests/july-maker-allocation-sources-20261119T035731067926Z.json
+/data/manifests/october-holiday-archive-20261119T033345246636Z.json
+/data/manifests/published-sports-book-summaries-20261119T033738798056Z.json

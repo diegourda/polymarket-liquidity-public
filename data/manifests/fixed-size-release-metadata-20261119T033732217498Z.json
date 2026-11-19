@@ -1,0 +1,45 @@
+{
+  "run_id": "fixed-size-release-metadata-20261119T033732217498Z",
+  "scope": "Public publication bibliography and replication release metadata only. No research extraction of market or wallet observations. Response limit 2,600,001 bytes.",
+  "requests": [
+    {
+      "name": "zenodo-record",
+      "url": "https://zenodo.org/api/records/24292871",
+      "started_utc": "2026-11-19T03:37:32.219666+00:00",
+      "http_status": 200,
+      "bytes": 20294,
+      "complete": true,
+      "sha256": "cdb9ec6bbc73a027537ce14dab370b30deae8701a4a1e3ff5f69de901c9d9a2c",
+      "path": "data/raw/fixed-size-release-metadata-20261119T033732217498Z/zenodo-record.body",
+      "final_url": "https://zenodo.org/api/records/24292871",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:37:32.728848+00:00"
+    },
+    {
+      "name": "doi-record",
+      "url": "https://api.datacite.org/dois/10.5281/zenodo.24292871",
+      "started_utc": "2026-11-19T03:37:32.220163+00:00",
+      "http_status": 200,
+      "bytes": 21120,
+      "complete": true,
+      "sha256": "637e210b5e0d7307400deab74b08936bb025b5f1b4d5f5f0ecbf00f07279dfd6",
+      "path": "data/raw/fixed-size-release-metadata-20261119T033732217498Z/doi-record.body",
+      "final_url": "https://api.datacite.org/dois/10.5281/zenodo.24292871",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:37:32.601602+00:00"
+    },
+    {
+      "name": "author-note",
+      "url": "https://vultax.com/research/prediction-market-order-size-depth-audit",
+      "started_utc": "2026-11-19T03:37:32.220481+00:00",
+      "http_status": 200,
+      "bytes": 352052,
+      "complete": true,
+      "sha256": "72100178ca967581bd43300f532bd1ab591827566dec772e625ec176ac43190f",
+      "path": "data/raw/fixed-size-release-metadata-20261119T033732217498Z/author-note.body",
+      "final_url": "https://vultax.com/research/prediction-market-order-size-depth-audit",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:37:32.653562+00:00"
+    }
+  ]
+}

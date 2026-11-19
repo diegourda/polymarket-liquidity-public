@@ -1,0 +1,61 @@
+{
+  "run_id": "two-sided-book-coverage-20261119T034859613644Z",
+  "created_at_utc": "2026-11-19T03:48:59.613644+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "mode": "exploratory",
+  "research_plan_version": "Retrospective review of published historical aggregates; no changes to prospectively fixed protocols.",
+  "question": "How much two-direction 100-share capacity can the original November draw establish, and is its named example a verifiable prospective comparison?",
+  "estimand": "Finite-sample bounds on availability of 100 first-outcome shares on each side in the same book. Directions evaluated separately. Frozen cross sections with selection and receipt-time limits.",
+  "sample": "1500 random draws and 400 highest-volume markets in separate publisher frames. Released grouped tables, collection and test code; no unit records.",
+  "treatment_definition": null,
+  "outcomes": [
+    "Number compatible with both buy and sell size",
+    "Per-read coverage",
+    "Hypothetical proceeds on an author-supplied bid fixture"
+  ],
+  "input_manifests": {
+    "data/manifests/fixed-size-release-metadata-20261119T033732217498Z.json": "3664c68e599996ffffcaa646719ec9f9b8f8ecb89628625ffe62d1c411c852c9",
+    "data/manifests/prelaunch-book-methods-20261119T034501Z-a1c0da41.json": "ebac09aacada67d33db55d7011a06dd48965f456d7be9c6092a036f17cb79c75",
+    "data/manifests/published-book-figures-20261119T034532Z-7b7bbd02.json": "6f1248b0a69ba4a44b62022189f2d4219edc3b54e015df48cbc7ecd5dd3b0091"
+  },
+  "config_hash": "80cab3d2dc8fc54b7f2b763e3d7436f9d9297da4b821f36a585b87e6832fa2e4",
+  "environment_lock_hash": null,
+  "environment_note": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "random_seed": null,
+  "estimator": "Finite-set bounds; exact integer counts; rational fee arithmetic",
+  "inference": "Descriptive and partially identified. Book availability, receipt times, condition-specific effective fees and account credits remain separate.",
+  "outputs": [
+    "research/audits/2026-11-19-published-100-share-books.md"
+  ],
+  "known_limitations": [
+    "Published aggregate tables do not supply unit IDs or event-ordering for causal attribution, simultaneous across-market trading, or old-price replenishment.",
+    "No positive recorded volume may also mean absent metadata. Test fixture does not attest the provenance of its bid sizes."
+  ],
+  "results": {
+    "busiest": {
+      "buy": 180,
+      "max_joint_full_draw": 340,
+      "min_joint": 179,
+      "n": 400,
+      "sells1000": 179
+    },
+    "named_fixture_sell_net_under_reported_coefficient": "51.7545",
+    "october_random": [
+      343,
+      339,
+      127
+    ],
+    "random": {
+      "buy": 306,
+      "max_joint_full_draw": 743,
+      "min_joint": 195,
+      "n": 1500,
+      "sells1000": 205
+    },
+    "receipt_spans_seconds": [
+      "19.364",
+      "18.266"
+    ]
+  },
+  "replay_python_from_repo_root": "inputs={'data/manifests/fixed-size-release-metadata-20261119T033732217498Z.json': '3664c68e599996ffffcaa646719ec9f9b8f8ecb89628625ffe62d1c411c852c9', 'data/manifests/prelaunch-book-methods-20261119T034501Z-a1c0da41.json': 'ebac09aacada67d33db55d7011a06dd48965f456d7be9c6092a036f17cb79c75', 'data/manifests/published-book-figures-20261119T034532Z-7b7bbd02.json': '6f1248b0a69ba4a44b62022189f2d4219edc3b54e015df48cbc7ecd5dd3b0091'}\nfrom pathlib import Path\nimport json,hashlib,ast\nfrom datetime import datetime\nfrom fractions import Fraction as F\ndef digest(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()\nfor p,h in inputs.items(): assert digest(p)==h\ninventories=list(map(Path,inputs))\nmeta=json.loads(inventories[0].read_bytes())\nrows={r['name']:r for r in meta['requests']}\ndef body(r):\n    assert r['complete'] and int(r['http_status'])==200 and digest(r['path'])==r['sha256']\n    return Path(r['path']).read_bytes()\nrecord=json.loads(body(rows['zenodo-record']))\ndoi=json.loads(body(rows['doi-record']))['data']['attributes']\nassert doi['registered']=='2026-11-16T22:11:36.000Z'\ncatalog={k['key']:k for k in record['files']}\ndocs={}\nfor m in inventories[1:]:\n    for r in json.loads(m.read_bytes())['requests']:\n        key=Path(r['path']).name.removesuffix('.body')\n        raw=body(r)\n        assert catalog[key]['checksum']=='md5:'+hashlib.md5(raw).hexdigest() and catalog[key]['size']==len(raw)\n        docs[key]=raw.decode('utf8')\noctober=json.loads(docs['book-read-2026-10-19.json'])\nnov=json.loads(docs['book-read-2026-11-11.json'])\ndesk=json.loads(docs['book-read-2026-11-11-desk-measures.json'])\ndef seconds(a):\n    return str((datetime.fromisoformat(a['finishedAt'])-datetime.fromisoformat(a['startedAt'])).total_seconds())\nassert seconds(october)=='19.364' and seconds(nov)=='18.266'\nassert 'pool.slice(0, 1500).filter((m) => m.enableOrderBook !== false && m.token)' in docs['read-2026-11-11-snapshot.mjs']\nassert 'acceptingOrders !== false' in docs['read-2026-11-11-snapshot.mjs'] and 'volume24hr ?? 0' in docs['read-2026-11-11-census.mjs']\nassert 'no book returned' not in nov['random']['drop'] and nov['random']['read']==1499\nassert 'readAt: snap.startedAt' in docs['book-desk-measures.mjs']\nassert 'data/census.json' not in catalog and not any(f.startswith('books-2026-11') for f in catalog)\nresult={}\nfor g,n in [('random',1500),('busiest',400)]:\n    book=nov[g]; drop=book['drop']; q=book['sizes']['100-full']\n    assert book['markets']==book['books']==drop['in range']==desk[g]['books']\n    assert sum(drop.values())==book['read']\n    failed=book['books']-q['fit']\n    max_joint=n-failed-sum(drop.get(k,0) for k in ['no bid','no ask','empty'])\n    lower=q['fit']+desk[g]['sell1000']['fit']-book['books']\n    result[g]=dict(buy=q['fit'],sells1000=desk[g]['sell1000']['fit'],min_joint=lower,max_joint_full_draw=max_joint,n=n)\n    assert book['sizes']['100-full']==book['sizes']['100-top20'] and october[g]['sizes']['100-full']==october[g]['sizes']['100-top20']\nassert result['random']==dict(buy=306,sells1000=205,min_joint=195,max_joint_full_draw=743,n=1500)\nassert result['busiest']==dict(buy=180,sells1000=179,min_joint=179,max_joint_full_draw=340,n=400)\nfor b,n,fit,best in [(october['random'],343,339,127),(october['busiest'],186,186,160)]:\n    assert (b['books'],b['sizes']['100-full']['fit'],b['sizes']['100-full']['atBest'])==(n,fit,best)\nassert nov['random']['sizes']['100-full']['median']==0.49 and nov['random']['fixed']['100']==0 and nov['random']['fixed']['books']==89\nfixture,=[node.value for node in ast.parse(docs['test_vwap_depth.py']).body if isinstance(node,ast.Assign) and node.targets[0].id=='FED']\nasks,bids=(ast.literal_eval(node) for node in fixture.args)\nassert max((F(p),F(sz)) for p,sz in bids)==(F('.53'),F('2615.47'))\nassert min((F(p),F(sz)) for p,sz in asks)==(F('.54'),F('243.11'))\nassert 100*F('.53')-100*F('.05')*F('.53')*F('.47')==F('51.7545')\nresult['october_random']=[343,339,127]\nresult['receipt_spans_seconds']=[seconds(october),seconds(nov)]\nresult['named_fixture_sell_net_under_reported_coefficient']='51.7545'\nprint(json.dumps(result,sort_keys=True))"
+}

@@ -1,0 +1,44 @@
+{
+  "run_id": "replication-release-pointers-20261119T014835Z-b360cc77",
+  "created_at_utc": "2026-11-19T01:48:36.986143+00:00",
+  "scope": "Git ref, dataset card and publisher repository license metadata only; no datasets or trading histories.",
+  "cap_bytes": 40000,
+  "requests": [
+    {
+      "url": "https://api.github.com/repos/joyce-xy-xu/polymarket-lp-research/git/ref/heads/main",
+      "started_utc": "2026-11-19T01:48:35.998728+00:00",
+      "path": "data/raw/replication-release-pointers-20261119T014835Z-b360cc77/study-ref.body",
+      "http_status": 200,
+      "bytes": 366,
+      "complete": true,
+      "sha256": "43b86692272ce38949de5e35aec723f345deca675f364a8a9db03b8259309bf6",
+      "final_url": "https://api.github.com/repos/joyce-xy-xu/polymarket-lp-research/git/ref/heads/main",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:48:36.410941+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/joyce-xy-xu/polymarket-lp-research",
+      "started_utc": "2026-11-19T01:48:36.410963+00:00",
+      "path": "data/raw/replication-release-pointers-20261119T014835Z-b360cc77/study-repo.body",
+      "http_status": 200,
+      "bytes": 6198,
+      "complete": true,
+      "sha256": "52578cb3b965125ebdc590d8bd6816e5c21cb1a130b1833cd5fb08e7f3078fdc",
+      "final_url": "https://api.github.com/repos/joyce-xy-xu/polymarket-lp-research",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:48:36.780184+00:00"
+    },
+    {
+      "url": "https://huggingface.co/datasets/Houroux/polymarket-l2-history/raw/f5a3a0a78564e96c205358bb8cd6332fb4a8d8cd/README.md",
+      "started_utc": "2026-11-19T01:48:36.780205+00:00",
+      "path": "data/raw/replication-release-pointers-20261119T014835Z-b360cc77/l2-card.body",
+      "http_status": 200,
+      "bytes": 702,
+      "complete": true,
+      "sha256": "9a0faac81387dc455503022fd02b77c9f3e475cba386e85a90c4f4f246369526",
+      "final_url": "https://huggingface.co/datasets/Houroux/polymarket-l2-history/raw/f5a3a0a78564e96c205358bb8cd6332fb4a8d8cd/README.md",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:48:36.985825+00:00"
+    }
+  ]
+}

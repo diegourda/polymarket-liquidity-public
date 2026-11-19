@@ -1,0 +1,80 @@
+{
+  "run_id": "credit-register-spec-20261119T013459Z-49b0669f",
+  "created_at_utc": "2026-11-19T01:35:03.142829+00:00",
+  "scope": "Publisher-authored, version-pinned credit API documentation as text only. No sample command executed or account/market/chain data requested.",
+  "cap_bytes": 120000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/distributors.mdx",
+      "started_utc": "2026-11-19T01:34:59.411578+00:00",
+      "path": "data/raw/credit-register-spec-20261119T013459Z-49b0669f/distributors.body",
+      "http_status": 200,
+      "bytes": 791,
+      "complete": true,
+      "sha256": "dd4747c48ef3ce3244919b5709a0be3619cdd0f95dab0a854465b32db5bef01d",
+      "final_url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/distributors.mdx",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:34:59.829919+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/feed.mdx",
+      "started_utc": "2026-11-19T01:34:59.829950+00:00",
+      "path": "data/raw/credit-register-spec-20261119T013459Z-49b0669f/feed.body",
+      "http_status": 200,
+      "bytes": 1186,
+      "complete": true,
+      "sha256": "366ca9773af3d17c7e58f842f4cb8c7dc41de8345b6a23135b3ca4a670035132",
+      "final_url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/feed.mdx",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:35:00.688306+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/tx.mdx",
+      "started_utc": "2026-11-19T01:35:00.688328+00:00",
+      "path": "data/raw/credit-register-spec-20261119T013459Z-49b0669f/tx.body",
+      "http_status": 200,
+      "bytes": 866,
+      "complete": true,
+      "sha256": "8c15932ec201b3a9a7bd1f74ed238a302305995958eb753435d4f9ef30fb675d",
+      "final_url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/tx.mdx",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:35:02.141372+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/overview.mdx",
+      "started_utc": "2026-11-19T01:35:02.141402+00:00",
+      "path": "data/raw/credit-register-spec-20261119T013459Z-49b0669f/overview.body",
+      "http_status": 200,
+      "bytes": 3047,
+      "complete": true,
+      "sha256": "4c5fd48490f426a94f7c77783b272f699ebd4226ef7c2a7db74d13efcb8e9dff",
+      "final_url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/overview.mdx",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:35:02.460316+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/rewards.mdx",
+      "started_utc": "2026-11-19T01:35:02.460342+00:00",
+      "path": "data/raw/credit-register-spec-20261119T013459Z-49b0669f/rewards.body",
+      "http_status": 200,
+      "bytes": 2530,
+      "complete": true,
+      "sha256": "63160a098b040b540f91f0517526e2287cd828a091fdfc7d38fd839e3a16fca7",
+      "final_url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/rewards.mdx",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:35:02.810949+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/wallet-events.mdx",
+      "started_utc": "2026-11-19T01:35:02.810980+00:00",
+      "path": "data/raw/credit-register-spec-20261119T013459Z-49b0669f/wallet-events.body",
+      "http_status": 200,
+      "bytes": 1810,
+      "complete": true,
+      "sha256": "76f06f34d29ef9db543bbe02b17943bd9a03e04f72874520477264b2b5c02b23",
+      "final_url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/credits/wallet-events.mdx",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:35:03.142521+00:00"
+    }
+  ]
+}

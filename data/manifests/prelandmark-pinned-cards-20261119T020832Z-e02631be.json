@@ -1,0 +1,56 @@
+{
+  "run_id": "prelandmark-pinned-cards-20261119T020832Z-e02631be",
+  "created_at_utc": "2026-11-19T02:08:33.570587+00:00",
+  "scope": "Publisher dataset cards at pinned revisions only. Documentation review. No dataset payload requests.",
+  "cap_bytes": 125000,
+  "requests": [
+    {
+      "url": "https://huggingface.co/datasets/trentmkelly/polymarket_historical_data/raw/933fd74885e35eb8cd1215dbb6d9ccf779988a0d/README.md",
+      "started_utc": "2026-11-19T02:08:32.708939+00:00",
+      "path": "data/raw/prelandmark-pinned-cards-20261119T020832Z-e02631be/historical.body",
+      "http_status": 200,
+      "bytes": 9756,
+      "complete": true,
+      "sha256": "40dbdf376db41a59478d9ecaa9d8c658f000a1aadd788e864e0c821e09dfb8b3",
+      "final_url": "https://huggingface.co/datasets/trentmkelly/polymarket_historical_data/raw/933fd74885e35eb8cd1215dbb6d9ccf779988a0d/README.md",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T02:08:32.944781+00:00"
+    },
+    {
+      "url": "https://huggingface.co/datasets/Bitquery/polymarket-traders-pnl-sample/raw/41b8fbd778fba3d580039ed363fa1a92c421447c/README.md",
+      "started_utc": "2026-11-19T02:08:32.944805+00:00",
+      "path": "data/raw/prelandmark-pinned-cards-20261119T020832Z-e02631be/trader-sample.body",
+      "http_status": 200,
+      "bytes": 1785,
+      "complete": true,
+      "sha256": "56a2db45917de9c108def8c0469be9e087e0fd81253fafa4405876b8d976178a",
+      "final_url": "https://huggingface.co/datasets/Bitquery/polymarket-traders-pnl-sample/raw/41b8fbd778fba3d580039ed363fa1a92c421447c/README.md",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T02:08:33.155524+00:00"
+    },
+    {
+      "url": "https://huggingface.co/datasets/benjessel/polymarket_trades/raw/f72c0c7f1a73575e8b04b66dd77764975af4deed/README.md",
+      "started_utc": "2026-11-19T02:08:33.155551+00:00",
+      "path": "data/raw/prelandmark-pinned-cards-20261119T020832Z-e02631be/trades.body",
+      "http_status": 200,
+      "bytes": 846,
+      "complete": true,
+      "sha256": "db36d7a190075719e8bfde2b28bba10555bc184e9d44bfe672fd89ee845c426d",
+      "final_url": "https://huggingface.co/datasets/benjessel/polymarket_trades/raw/f72c0c7f1a73575e8b04b66dd77764975af4deed/README.md",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T02:08:33.366693+00:00"
+    },
+    {
+      "url": "https://huggingface.co/datasets/TimeSeventeen/Polymarket-v2/raw/c0bd06725be3e9a400240c1da43df09bea54f131/README.md",
+      "started_utc": "2026-11-19T02:08:33.366720+00:00",
+      "path": "data/raw/prelandmark-pinned-cards-20261119T020832Z-e02631be/v2.body",
+      "http_status": 200,
+      "bytes": 5222,
+      "complete": true,
+      "sha256": "750238a3184e7cd95d810c80751e1afbfce13ee4aecb65c4aa44b454b7bebef6",
+      "final_url": "https://huggingface.co/datasets/TimeSeventeen/Polymarket-v2/raw/c0bd06725be3e9a400240c1da43df09bea54f131/README.md",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T02:08:33.570147+00:00"
+    }
+  ]
+}

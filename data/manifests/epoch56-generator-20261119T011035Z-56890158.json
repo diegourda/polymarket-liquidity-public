@@ -1,0 +1,56 @@
+{
+  "run_id": "epoch56-generator-20261119T011035Z-56890158",
+  "created_at_utc": "2026-11-19T01:10:36.520691+00:00",
+  "scope": "Versioned source code as of publication of the epoch 56 UMA claim-file path. Code only. No Merkle inputs, claim leaves, scores, wallets or token transfers.",
+  "cap_bytes": 131072,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/59b925826d7b76da4223676df594f6a4c52f0ca2/snapshots/scripts/run-liq-mining-snapshot.ts",
+      "started_utc": "2026-11-19T01:10:35.134509+00:00",
+      "path": "data/raw/epoch56-generator-20261119T011035Z-56890158/driver.body",
+      "http_status": 200,
+      "bytes": 22355,
+      "complete": true,
+      "sha256": "b1c887d2c2e395a3bab7d2c72ae24b2a821205061a8665fdc042956d47466f47",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/59b925826d7b76da4223676df594f6a4c52f0ca2/snapshots/scripts/run-liq-mining-snapshot.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:10:35.534986+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/59b925826d7b76da4223676df594f6a4c52f0ca2/snapshots/src/clob-liq.ts",
+      "started_utc": "2026-11-19T01:10:35.535016+00:00",
+      "path": "data/raw/epoch56-generator-20261119T011035Z-56890158/scores.body",
+      "http_status": 200,
+      "bytes": 4846,
+      "complete": true,
+      "sha256": "c8be72fa47be0338a79e693ebcc927dec0036062dba1be30d549042c056e8597",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/59b925826d7b76da4223676df594f6a4c52f0ca2/snapshots/src/clob-liq.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:10:35.868943+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/59b925826d7b76da4223676df594f6a4c52f0ca2/snapshots/src/helpers.ts",
+      "started_utc": "2026-11-19T01:10:35.868972+00:00",
+      "path": "data/raw/epoch56-generator-20261119T011035Z-56890158/helpers.body",
+      "http_status": 200,
+      "bytes": 10118,
+      "complete": true,
+      "sha256": "9af2d983a10773c458f78d230cb5c15a602aae62904924c50698f5610acf1b68",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/59b925826d7b76da4223676df594f6a4c52f0ca2/snapshots/src/helpers.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:10:36.186975+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/59b925826d7b76da4223676df594f6a4c52f0ca2/snapshots/src/fees.ts",
+      "started_utc": "2026-11-19T01:10:36.187004+00:00",
+      "path": "data/raw/epoch56-generator-20261119T011035Z-56890158/fees.body",
+      "http_status": 200,
+      "bytes": 3087,
+      "complete": true,
+      "sha256": "08568703d0360ac06e8175828e273ce65c5225f82cd334f4b9f03d76df7569c5",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/59b925826d7b76da4223676df594f6a4c52f0ca2/snapshots/src/fees.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:10:36.520315+00:00"
+    }
+  ]
+}

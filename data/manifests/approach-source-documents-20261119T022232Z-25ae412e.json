@@ -1,0 +1,68 @@
+{
+  "run_id": "approach-source-documents-20261119T022232Z-25ae412e",
+  "created_at_utc": "2026-11-19T02:22:35.398886+00:00",
+  "scope": "Original research publication, publisher supplement availability and archive methodology only. No records for wallets, trades, books or markets.",
+  "cap_bytes": 3500000,
+  "requests": [
+    {
+      "url": "https://www.guangzhe-wang.com/assets/papers/twap-settlement-manipulation.pdf",
+      "started_utc": "2026-11-19T02:22:32.651112+00:00",
+      "path": "data/raw/approach-source-documents-20261119T022232Z-25ae412e/author-paper.body",
+      "http_status": 200,
+      "bytes": 1487547,
+      "complete": true,
+      "sha256": "6c1463609f95a3c639c76c6977826a6fbb9f4db2e0900d78229cdea535080364",
+      "final_url": "https://www.guangzhe-wang.com/assets/papers/twap-settlement-manipulation.pdf",
+      "content_type": "application/pdf",
+      "ended_utc": "2026-11-19T02:22:33.215133+00:00"
+    },
+    {
+      "url": "https://ars.els-cdn.com/content/image/1-s2.0-S0165176526004933-mmc1.pdf",
+      "started_utc": "2026-11-19T02:22:33.215170+00:00",
+      "path": "data/raw/approach-source-documents-20261119T022232Z-25ae412e/appendix.body",
+      "http_status": 200,
+      "bytes": 177159,
+      "complete": true,
+      "sha256": "7b5acc9adc7595da4540ae6f5c503a7b790bc26c7611c703087b5b278a019aac",
+      "final_url": "https://ars.els-cdn.com/content/image/1-s2.0-S0165176526004933-mmc1.pdf",
+      "content_type": "application/pdf",
+      "ended_utc": "2026-11-19T02:22:33.684899+00:00"
+    },
+    {
+      "url": "https://www.guangzhe-wang.com/",
+      "started_utc": "2026-11-19T02:22:33.684927+00:00",
+      "path": "data/raw/approach-source-documents-20261119T022232Z-25ae412e/author-index.body",
+      "http_status": 200,
+      "bytes": 31599,
+      "complete": true,
+      "sha256": "1e3d414ea3db737222f790e957f8738998f7358c372b6dc18bd41e05d23fb23f",
+      "final_url": "https://www.guangzhe-wang.com/",
+      "content_type": "text/html; charset=utf-8",
+      "ended_utc": "2026-11-19T02:22:33.848092+00:00"
+    },
+    {
+      "url": "https://outcometick.com/docs/settlement",
+      "started_utc": "2026-11-19T02:22:33.848122+00:00",
+      "path": "data/raw/approach-source-documents-20261119T022232Z-25ae412e/collector-method.body",
+      "http_status": 200,
+      "bytes": 88981,
+      "complete": true,
+      "sha256": "c7bea5897fb8f033ac56180b27cd29556c1ca2deab7e8227fa5f295a7711c8d8",
+      "final_url": "https://outcometick.com/docs/settlement",
+      "content_type": "text/html; charset=utf-8",
+      "ended_utc": "2026-11-19T02:22:35.007853+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/outcometick/polymarket-tick-data-samples/git/ref/heads/main",
+      "started_utc": "2026-11-19T02:22:35.007884+00:00",
+      "path": "data/raw/approach-source-documents-20261119T022232Z-25ae412e/collector-ref.body",
+      "http_status": 200,
+      "bytes": 378,
+      "complete": true,
+      "sha256": "1a43d65e78c34bb699555276fdcded703ef442969e644490c837084e1006d9e4",
+      "final_url": "https://api.github.com/repos/outcometick/polymarket-tick-data-samples/git/ref/heads/main",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T02:22:35.398624+00:00"
+    }
+  ]
+}

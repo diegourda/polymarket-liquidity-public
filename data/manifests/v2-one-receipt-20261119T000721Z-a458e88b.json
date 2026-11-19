@@ -1,0 +1,90 @@
+{
+  "run_id": "v2-one-receipt-20261119T000721Z-a458e88b",
+  "created_at_utc": "2026-11-19T00:07:21.961953+00:00",
+  "mode": "exploratory",
+  "question": "Does one published match reproduce its reported side and shares?",
+  "sample": "One deliberately selected published mint settlement in Dubach (2026), section 5.3",
+  "scope": "research/audits/2026-11-19-one-receipt-scope.md",
+  "scope_sha256": "125889cb9174822c766abe815888df31c09d6b228bc0d8db70c4e0f642ce20b1",
+  "source": "https://polygon-bor-rpc.publicnode.com",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "decoder_sha256": "3a1eb0f62dbf6cd8538df4588222b5daa57aa02d157ee631fa287a8f195637f0",
+  "python": "3.14.7",
+  "byte_cap_per_response": 131072,
+  "requests": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "eth_chainId",
+        "params": []
+      },
+      "started_utc": "2026-11-19T00:07:21.996265+00:00",
+      "body_bytes": 41,
+      "http_status": 200,
+      "sha256": "4559ea083c821b9fbcecde1c4bb199edeed3e244fbf5748d9a2a6bc02d3234ff",
+      "local_file": "data/raw/v2-one-receipt-20261119T000721Z-a458e88b/eth_chainId.body",
+      "ended_utc": "2026-11-19T00:07:22.178823+00:00"
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "eth_getTransactionReceipt",
+        "params": [
+          "0x957409201589d6ca83e168adcc2e9f56364350b4cc5d50504bf46df51bbedbb5"
+        ]
+      },
+      "started_utc": "2026-11-19T00:07:22.178931+00:00",
+      "body_bytes": 23693,
+      "http_status": 200,
+      "sha256": "f18f7d580c81a1d9ceb88a55ef5133960012420e10b32f7e68f63e525bf30c25",
+      "local_file": "data/raw/v2-one-receipt-20261119T000721Z-a458e88b/eth_getTransactionReceipt.body",
+      "ended_utc": "2026-11-19T00:07:22.318790+00:00"
+    }
+  ],
+  "status": "matches_published_structure",
+  "notes": "One endpoint. No claim of finality, condition mapping, match time or payout attribution.",
+  "checks": {
+    "taker_buy": true,
+    "taker_size": true,
+    "two_passive_buys": true,
+    "passive_sizes": true,
+    "complementary_token": true
+  },
+  "block_hash": "0x460e7d4e03ccee5fa45903f81d481a691332ec3e2f7c318dcd82f8b396380a99",
+  "block_number": 90398405,
+  "exchange": "0xe2222d279d744050d28e00520010520000310f59",
+  "receipt_logs": 29,
+  "summary_log_index": 1981,
+  "taker": {
+    "side": "BUY",
+    "maker_amount_raw": 25315400,
+    "taker_amount_raw": 115070000,
+    "log_index": 1980,
+    "fee_raw": 987300
+  },
+  "passive": [
+    {
+      "side": "BUY",
+      "maker_amount_raw": 11754600,
+      "taker_amount_raw": 15070000,
+      "log_index": 1974,
+      "fee_raw": 0
+    },
+    {
+      "side": "BUY",
+      "maker_amount_raw": 78000000,
+      "taker_amount_raw": 100000000,
+      "log_index": 1976,
+      "fee_raw": 0
+    }
+  ],
+  "fee_events": [
+    {
+      "log_index": 1977,
+      "amount_raw": 987300
+    }
+  ],
+  "finished_utc": "2026-11-19T00:07:22.319327+00:00"
+}

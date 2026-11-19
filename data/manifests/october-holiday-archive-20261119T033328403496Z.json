@@ -1,0 +1,58 @@
+{
+  "run_id": "october-holiday-archive-20261119T033328403496Z",
+  "scope": "Public documentary sources and historical issuer manuals only. No research extraction of market or wallet observations. Response limit 2,600,001 bytes.",
+  "requests": [
+    {
+      "name": "schedule-cdx",
+      "url": "https://web.archive.org/cdx/search/cdx?url=polymarket.com%2Ffees&from=20261001&to=20261110&fl=timestamp,original,statuscode,digest&output=json&filter=statuscode%3A200&collapse=digest",
+      "started_utc": "2026-11-19T03:33:28.406305+00:00",
+      "http_status": 200,
+      "bytes": 140,
+      "complete": true,
+      "sha256": "1b815c285588e8c2c56c0efeaa2affb71c54a95885304658a7757a45ccc1d7f0",
+      "path": "data/raw/october-holiday-archive-20261119T033328403496Z/schedule-cdx.body",
+      "final_url": "https://web.archive.org/cdx/search/cdx?url=polymarket.com%2Ffees&from=20261001&to=20261110&fl=timestamp,original,statuscode,digest&output=json&filter=statuscode%3A200&collapse=digest",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:33:29.455690+00:00"
+    },
+    {
+      "name": "firsthand-nba",
+      "url": "https://0xinsider.com/learn/polymarket-fees-explained",
+      "started_utc": "2026-11-19T03:33:28.406866+00:00",
+      "http_status": 429,
+      "bytes": 25096,
+      "complete": true,
+      "sha256": "affb5252ba0393ffe024e80fe54b5ac1b405842890deecbc56e9e4dc69ba31ff",
+      "path": "data/raw/october-holiday-archive-20261119T033328403496Z/firsthand-nba.body",
+      "final_url": "https://0xinsider.com/learn/polymarket-fees-explained",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:33:28.682805+00:00"
+    },
+    {
+      "name": "firsthand-post",
+      "url": "https://www.taterit.com/window/fees",
+      "started_utc": "2026-11-19T03:33:28.407262+00:00",
+      "http_status": 200,
+      "bytes": 115339,
+      "complete": true,
+      "sha256": "6329bafafad158f03e5541541cc42266dae53f9e4cc330c5865cbc26db09b7f2",
+      "path": "data/raw/october-holiday-archive-20261119T033328403496Z/firsthand-post.body",
+      "final_url": "https://www.taterit.com/window/fees",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:33:29.338484+00:00"
+    },
+    {
+      "name": "digest",
+      "url": "https://teapaw.org/predictdigest?cursor=DAAHCgABHWK7XW4__-0LAAIAAAATMjExMzg3MzYxNDk2OTcwNDUwOAgAAwAAAAIAAA",
+      "started_utc": "2026-11-19T03:33:28.682834+00:00",
+      "http_status": 200,
+      "bytes": 132702,
+      "complete": true,
+      "sha256": "3d5c191cc8cfefbc6450074aef90127212d4a34692137c623487072c331941b0",
+      "path": "data/raw/october-holiday-archive-20261119T033328403496Z/digest.body",
+      "final_url": "https://teapaw.org/predictdigest?cursor=DAAHCgABHWK7XW4__-0LAAIAAAATMjExMzg3MzYxNDk2OTcwNDUwOAgAAwAAAAIAAA",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:33:29.752263+00:00"
+    }
+  ]
+}

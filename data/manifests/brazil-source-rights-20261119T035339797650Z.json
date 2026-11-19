@@ -1,0 +1,21 @@
+{
+  "run_id": "brazil-source-rights-20261119T035339797650Z",
+  "requests": [
+    {
+      "name": "publisher-card",
+      "url": "https://huggingface.co/datasets/trentmkelly/polymarket_historical_data/raw/main/README.md",
+      "final_url": "https://huggingface.co/datasets/trentmkelly/polymarket_historical_data/raw/main/README.md",
+      "started_utc": "2026-11-19T03:53:39.797650+00:00",
+      "ended_utc": "2026-11-19T03:53:40.088870+00:00",
+      "http_status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "header_repo_commit": "933fd74885e35eb8cd1215dbb6d9ccf779988a0d",
+      "etag": "\"fb721d67b671461e954904b5c115e51d89df978b\"",
+      "bytes": 9756,
+      "sha256": "40dbdf376db41a59478d9ecaa9d8c658f000a1aadd788e864e0c821e09dfb8b3",
+      "complete": true,
+      "path": "data/raw/brazil-source-rights-20261119T035339797650Z/publisher-card.body"
+    }
+  ],
+  "scope": "Collector README only; no dataset files, observations, indices or viewer data."
+}

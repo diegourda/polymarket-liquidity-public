@@ -1,0 +1,20 @@
+{
+  "run_id": "fee-validation-source-20261119T014507Z-5f3688e4",
+  "created_at_utc": "2026-11-19T01:45:07.869422+00:00",
+  "scope": "Venue source code only for the pinned July replay revision, no additional chain or market records.",
+  "cap_bytes": 120000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/exchange/mixins/Fees.sol",
+      "started_utc": "2026-11-19T01:45:07.517138+00:00",
+      "path": "data/raw/fee-validation-source-20261119T014507Z-5f3688e4/fees.body",
+      "http_status": 200,
+      "bytes": 2771,
+      "complete": true,
+      "sha256": "38af8b9878e55bdddc3669e5771ba995321d7546716be894c851b723cad973fe",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/exchange/mixins/Fees.sol",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:45:07.869059+00:00"
+    }
+  ]
+}

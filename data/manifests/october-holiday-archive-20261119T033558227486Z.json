@@ -1,0 +1,19 @@
+{
+  "run_id": "october-holiday-archive-20261119T033558227486Z",
+  "scope": "Public documentary sources and historical issuer manuals only. No research extraction of market or wallet observations. Response limit 2,600,001 bytes.",
+  "requests": [
+    {
+      "name": "exchange-pause",
+      "url": "https://status.polymarket.com/cmvtuswgi00221bkzps7w21pt",
+      "started_utc": "2026-11-19T03:35:58.229556+00:00",
+      "http_status": 200,
+      "bytes": 332252,
+      "complete": true,
+      "sha256": "a0ccd2814b9c050faf1dd309ea7cb8875b13afea04633d4cc90283f3935bef29",
+      "path": "data/raw/october-holiday-archive-20261119T033558227486Z/exchange-pause.body",
+      "final_url": "https://status.polymarket.com/",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:35:58.841737+00:00"
+    }
+  ]
+}

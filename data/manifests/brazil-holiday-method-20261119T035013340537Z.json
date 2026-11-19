@@ -1,0 +1,77 @@
+{
+  "run_id": "brazil-holiday-method-20261119T035013340537Z",
+  "scope": "Publication ancillary index, textual documentation and methods code only; no code executed, no unit data.",
+  "cap_bytes": 200000,
+  "requests": [
+    {
+      "name": "index",
+      "started_utc": "2026-11-19T03:50:13.340842+00:00",
+      "ended_utc": "2026-11-19T03:50:13.556327+00:00",
+      "url": "https://arxiv.org/src/2611.00338v1/anc",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc",
+      "http_status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "declared_length": "22683",
+      "bytes": 22683,
+      "path": "data/raw/brazil-holiday-method-20261119T035013340537Z/index.body",
+      "complete": true,
+      "sha256": "5fa7da93e738a6e791a610a2106df4894313bae4b0a93288d247d739f54c12c4"
+    },
+    {
+      "name": "README.md",
+      "started_utc": "2026-11-19T03:50:13.556887+00:00",
+      "ended_utc": "2026-11-19T03:50:13.733744+00:00",
+      "url": "https://arxiv.org/src/2611.00338v1/anc/README.md",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc/README.md",
+      "http_status": 200,
+      "content_type": "text/markdown",
+      "declared_length": "3315",
+      "bytes": 3315,
+      "path": "data/raw/brazil-holiday-method-20261119T035013340537Z/README.md.body",
+      "complete": true,
+      "sha256": "da2b99ba18d0a3020dcb3e533ef4aaaa0bf591b01cc5a0a2aaee7db671dbbe3d"
+    },
+    {
+      "name": "build_pm_book.py",
+      "started_utc": "2026-11-19T03:50:13.734259+00:00",
+      "ended_utc": "2026-11-19T03:50:14.400123+00:00",
+      "url": "https://arxiv.org/src/2611.00338v1/anc/code/build_pm_book.py",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc/code/build_pm_book.py",
+      "http_status": 200,
+      "content_type": "text/x-python",
+      "declared_length": "4871",
+      "bytes": 4871,
+      "path": "data/raw/brazil-holiday-method-20261119T035013340537Z/build_pm_book.py.body",
+      "complete": true,
+      "sha256": "a3edff8d6931ea7d39d8d08d28e4dfd84fb4b3c6e5620514dd07c2b3531e6c94"
+    },
+    {
+      "name": "tradeability.py",
+      "started_utc": "2026-11-19T03:50:14.401092+00:00",
+      "ended_utc": "2026-11-19T03:50:14.572861+00:00",
+      "url": "https://arxiv.org/src/2611.00338v1/anc/code/tradeability.py",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc/code/tradeability.py",
+      "http_status": 200,
+      "content_type": "text/x-python",
+      "declared_length": "3304",
+      "bytes": 3304,
+      "path": "data/raw/brazil-holiday-method-20261119T035013340537Z/tradeability.py.body",
+      "complete": true,
+      "sha256": "1fc582a630c1fe3d6c4e69d15a8aa4e2b7a79cd01ef85eb625ebef2712feab94"
+    },
+    {
+      "name": "fetch_hf_orderbook.py",
+      "started_utc": "2026-11-19T03:50:14.573524+00:00",
+      "ended_utc": "2026-11-19T03:50:14.764616+00:00",
+      "url": "https://arxiv.org/src/2611.00338v1/anc/code/fetch_hf_orderbook.py",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc/code/fetch_hf_orderbook.py",
+      "http_status": 200,
+      "content_type": "text/x-python",
+      "declared_length": "5747",
+      "bytes": 5747,
+      "path": "data/raw/brazil-holiday-method-20261119T035013340537Z/fetch_hf_orderbook.py.body",
+      "complete": true,
+      "sha256": "01dd13685a88041e0a13d316f311fd7c6cd3145511bc238510152530e2aac143"
+    }
+  ]
+}

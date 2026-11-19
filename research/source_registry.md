@@ -1,6 +1,28 @@
 # Source registry
 
+**October waiver, evidence checked 19 November.** The named national-winner condition in Coelho’s replication can be reconstructed with both outcome tokens. A separate 20 October check lists the Brazilian presidential election under zero fees. Its event-level record leaves the condition-specific prior charge, switch and 25 October settlement unresolved. [Institutional chronology, identifiers and source rights](audits/2026-11-19-october-fee-holiday.md)
+
+## July Sports activation and pool financing
+
+Mysports.AI reports a switch in observed charges around 03:00 UTC on 10 July. SRC-013 documents an announced midnight UTC boundary. The last old and first new fees in independently identified eligible conditions would delimit effective exposure. The 15% versus 20% maker funding conflict changes the interpretation of the comparison. Reviewed 19 November. [Publisher](https://mysports.ai/en/research/polymarket-fees-trading-cost/) · [July funding test](identification_cards/s1-fees-and-maker-rebates.md#july-sports-fees-and-maker-pool-funding)
+
+**Dating qualification for SRC-002 and ledger Q-004.** The reviewed July 21 legacy manual contains no TWAP programme. A July lookup on the successor URL redirects to the August 7 capture. A July 30 staff announcement documents the overall campaign, and the August 7 manual specifies the $300k BTC five-minute cap. The earlier date of the asset-specific cap and the effective settings at the August 21 boundaries remain unknown. These distinctions affect anticipation and classification of treated contracts. [Dated announcements and edge evidence](audits/2026-11-19-august-window-and-books.md) · [Manual comparison](identification_cards/2026-11-19-competing-paper-designs.md)
+
+The [Time Seventeen inventory and venue V2 schema check](identification_cards/2026-11-19-november-candidate-frame-by-reference.md) records the latest common pre-reform files, the October gap in enriched market mappings, and the definitions of wallet volume and cumulative reward income. It also compares a vendor wallet-day table and two leaderboard methods. None provides an issuer settlement bridge.
+
+The [anonymous-book release review](audits/2026-11-19-anonymous-book-reward-shares.md) records the fields and rights of Xu's frozen 2 August 2026 snapshots and Houroux's rewarded-market event archive. Both omit recipient-level earnings. Xu's data notice distinguishes the MIT-licensed research code from the venue's market data.
+
 Baseline access date for this source review: 2026-11-15 UTC. SRC-016 to SRC-018 and the additional captures at the end were added on 2026-11-17. SRC-009 through SRC-012 live pages were re-opened on 2026-11-16; their entries note printed dates and retained archive capture times. We used the Internet Archive CDX index to find capture times. A capture/publication time is not a policy effective date.
+
+## Additional historical evidence for SRC-019, SRC-021 and SRC-023
+
+The [settlement clock audit](audits/2026-11-19-earning-day-settlement-clock.md) links the venue's published weekly sender to an original study's contract list. Official client merges in April 2024 document authenticated UTC-day earnings. The market identifier changed field name and a separate total omitted the condition. Historical settlement and the first effective daily cash cycle remain unresolved. The audit gives original links, checksum manifests, conflicting collection dates and the records needed for a dated regime assignment.
+
+## 19 November source supplements to SRC-019 and SRC-021
+
+The [epoch 56 source test](audits/2026-11-19-epoch56-source-test.md) records the venue's retrospective description of single-sided scoring, an April 2023 archive locator for its configuration, the UMA claim-file revision dates and an account-level rounding test. Announcement/edit date, production activation, score records and paid allocations are unknown.
+
+The 19 November [daily payment review](audits/2026-11-19-daily-payment-evidence.md) records the optional native and sponsored asset subtotals, limits of the common activity row, and an authenticated market crosswalk lead in the CLOB specification. Verified as schema fields. The current documentation and the June payment guide are preserved in the local [capture manifest](../data/manifests/documentary-20261119T010347Z-494698ee.json). Historical completeness and a bridge to a settled transfer are unknown.
 
 ## SRC-001 — Liquidity Mining & Trading Rewards
 
@@ -37,6 +59,7 @@ Baseline access date for this source review: 2026-11-15 UTC. SRC-016 to SRC-018 
 - Type: Primary.
 - Supports: Fee markets changed over time. The February capture lists five-minute and 15-minute crypto markets. It lists new NCAAB and Serie A markets from February 18, 2026. That capture shows rate 0.25 and exponent 2 for crypto, and rate 0.0175 and exponent 1 for the listed sports markets. Later captures show a broader category schedule and a different fee formula. The fee page says fees go to the taker side only.
 - Evidence excerpt: “NCAAB and Serie A markets (starting February 18, 2026 for new markets).”
+- The [42-row February table check](identification_cards/s1-fees-and-maker-rebates.md#february-fee-units-a-check-on-all-published-rows) reconciles the displayed cash and effective-rate values. Distinguish the displayed equation, its units and a period-specific realized fee. The last is still unverified.
 
 ## SRC-005 — Maker Rebates Program Help Center article
 
@@ -91,6 +114,8 @@ Baseline access date for this source review: 2026-11-15 UTC. SRC-016 to SRC-018 
 - Type: Primary.
 - Supports: A sponsor deposits USDC to fund quote rewards for a chosen market. The live article is printed March 12, 2026 and was re-opened 2026-11-16; the February 18 capture predates that printed date. Current terms include a $0.10 per-day minimum and next-00:00-UTC cancellation/refund boundary. The February archive says funds were locked until the end or resolution. Neither the printed date nor earliest capture establishes the first sponsorship or effective start of the program.
 - Evidence excerpt: “Your USDC is deposited into the Rewards smart contract.”
+
+- Checked 19 November 2026. The guide describes stacked sponsorships, a daily maximum and refunds of unearned rewards. In the candidate Polygon distributor, the funding path records a market key and the payment path takes recipients and amounts. The [S2 card](identification_cards/s2-paid-quote-reward-overlap.md) records the source hashes, line references and conditions for using a market funding cap. [Exact-match source and ABI](https://sourcify.dev/server/v2/contract/137/0xf7cd89be08af4d4d6b1522852ced49fc10169f64?fields=compilation,sources,abi)
 
 ## SRC-011 — Holding Rewards
 
@@ -187,6 +212,8 @@ Baseline access date for this source review: 2026-11-15 UTC. SRC-016 to SRC-018 
 - SRC-007: [2026-06-10 16:58:40 UTC](https://web.archive.org/web/20260610165840/https://help.polymarket.com/en/articles/13364478-trading-fees) shows Sports fee rate 0.03 for Sports markets created on or after March 30, 2026, and says other categories are future expansions; [2026-07-14 20:39:27 UTC](https://web.archive.org/web/20260714203927/https://help.polymarket.com/en/articles/13364478-trading-fees) shows all ten categories, Sports 0.05 fee rate and 15% rebate.
 
 ## SRC-019 — Polymarket's dated account of CLOB quoting rewards
+
+Historical implementation supplement (reviewed 2026-11-19, Madrid): the [versioned source audit](audits/2026-11-19-historical-reward-attribution.md) traces per-condition budgets and maker scores into aggregate same-token entitlements, including possible fee-related amounts and prior unclaimed balances. It records the dated revisions and distinguishes the entitled account from the token receiver. These are software and file-inventory facts. A production policy change or payment date requires independent evidence.
 
 Polymarket, 2023-03-15, accessed 2026-11-18. The venue describes weekly epochs funded in UMA, per-market reward shares, and minute sampling of resting orders. This bounds the existence of a CLOB program separately from the legacy per-block experiment in Q-001 and the daily regime in Q-002. First activation and the transition date to daily epochs are UNKNOWN. [Polymarket, March 2023](https://paragraph.com/@polymarket/an-in-depth-overview-of-polymarket-s-market-making-rewards-program)
 

@@ -1,0 +1,163 @@
+{
+  "run_id": "august-window-records-20261119T031820278918Z",
+  "created_at_utc": "2026-11-19T03:18:20.278918+00:00",
+  "scope": "Independent public documents, metadata and catalog only. No data partitions.",
+  "responses": [
+    {
+      "name": "l2-inventory",
+      "url": "https://huggingface.co/api/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data/tree/acb8cecf4234677823ddd8ee1275de1db48aa995/l2/date%3D2026-08-21",
+      "requested_at": "2026-11-19T03:18:20.282030+00:00",
+      "final_url": "https://huggingface.co/api/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data/tree/acb8cecf4234677823ddd8ee1275de1db48aa995/l2/date%3D2026-08-21",
+      "path": "data/raw/august-window-records-20261119T031820278918Z/l2-inventory.body",
+      "bytes": 319,
+      "sha256": "ac9d9912510596e35397da9158ea3fd28e3a0b2bdaf2396f16bba3fdead00f91",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Length": "319",
+        "Date": "Thu, 19 Nov 2026 03:18:21 GMT",
+        "ETag": "W/\"13f-cW+zXPw2o3WOFabr3Pci60Vh5Rw\""
+      }
+    },
+    {
+      "name": "trades-inventory",
+      "url": "https://huggingface.co/api/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data/tree/acb8cecf4234677823ddd8ee1275de1db48aa995/trades/date%3D2026-08-21",
+      "requested_at": "2026-11-19T03:18:20.282605+00:00",
+      "final_url": "https://huggingface.co/api/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data/tree/acb8cecf4234677823ddd8ee1275de1db48aa995/trades/date%3D2026-08-21",
+      "path": "data/raw/august-window-records-20261119T031820278918Z/trades-inventory.body",
+      "bytes": 319,
+      "sha256": "50528594c77d191ff019e246be24c485ca569254cf8d8f4836d5ea450ed9323e",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Length": "319",
+        "Date": "Thu, 19 Nov 2026 03:18:21 GMT",
+        "ETag": "W/\"13f-pwfYoXCwL8Wrpbs2AILPMrVLAB0\""
+      }
+    },
+    {
+      "name": "polydata5-index",
+      "url": "https://huggingface.co/api/datasets/polydata5/polymarket-updown-5m-ws",
+      "requested_at": "2026-11-19T03:18:20.282961+00:00",
+      "final_url": "https://huggingface.co/api/datasets/polydata5/polymarket-updown-5m-ws",
+      "path": "data/raw/august-window-records-20261119T031820278918Z/polydata5-index.body",
+      "bytes": 65664,
+      "sha256": "5fb13e7a146c0d967c86eb96439f6aa4d5834dedbf3c0abd7344a2276f18060f",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Length": "65664",
+        "Date": "Thu, 19 Nov 2026 03:18:21 GMT",
+        "ETag": "W/\"10080-kS638z6unEu/tvQdJxGu3bUhl5Q\""
+      }
+    },
+    {
+      "name": "PMData-faq",
+      "url": "https://pmdata.dev/faq",
+      "requested_at": "2026-11-19T03:18:20.558180+00:00",
+      "final_url": "https://pmdata.dev/faq",
+      "path": "data/raw/august-window-records-20261119T031820278918Z/PMData-faq.body",
+      "bytes": 47733,
+      "sha256": "12b0c6a3dcae639aa26c249c6d3939b3e6d75252a0bcb6f6d4c2be0731524f33",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:18:21 GMT",
+        "Content-Type": "text/html"
+      }
+    },
+    {
+      "name": "PMData-schema",
+      "url": "https://pmdata.dev/docs/schemas/polymarket/l2",
+      "requested_at": "2026-11-19T03:18:20.573169+00:00",
+      "final_url": "https://pmdata.dev/docs/schemas/polymarket/l2",
+      "path": "data/raw/august-window-records-20261119T031820278918Z/PMData-schema.body",
+      "bytes": 77041,
+      "sha256": "d140c9b1e0da24ea4e382d5b28637ef2557d8578f9d97ff364da518eb1022bd0",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:18:21 GMT",
+        "Content-Type": "text/html"
+      }
+    },
+    {
+      "name": "dev-announcement",
+      "url": "https://publish.twitter.com/oembed?url=https://twitter.com/PolymarketDevs/status/2082813706996772881",
+      "requested_at": "2026-11-19T03:18:20.602504+00:00",
+      "final_url": "https://publish.x.com/oembed?url=https://twitter.com/PolymarketDevs/status/2082813706996772881",
+      "path": "data/raw/august-window-records-20261119T031820278918Z/dev-announcement.body",
+      "bytes": 1030,
+      "sha256": "28a5494d109317d771cc04e42414b5f855b2479d6964627f35bd4616a93bb130",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:18:21 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "last-modified": "Thu, 19 Nov 2026 03:18:21 GMT"
+      }
+    },
+    {
+      "name": "taker-experiment",
+      "url": "https://publish.twitter.com/oembed?url=https://twitter.com/SuhailKakar/status/2090332557510623415",
+      "requested_at": "2026-11-19T03:18:20.753577+00:00",
+      "final_url": "https://publish.x.com/oembed?url=https://twitter.com/SuhailKakar/status/2090332557510623415",
+      "path": "data/raw/august-window-records-20261119T031820278918Z/taker-experiment.body",
+      "bytes": 1000,
+      "sha256": "233ee9cb71c953f77873bf5bbd482b855989d4a39e97dfde60b4b04673e21049",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:18:21 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "last-modified": "Thu, 19 Nov 2026 03:18:21 GMT"
+      }
+    },
+    {
+      "name": "launch-terms",
+      "url": "https://publish.twitter.com/oembed?url=https://twitter.com/PolymarketTrade/status/2085516395534537118",
+      "requested_at": "2026-11-19T03:18:20.802523+00:00",
+      "final_url": "https://publish.x.com/oembed?url=https://twitter.com/PolymarketTrade/status/2085516395534537118",
+      "path": "data/raw/august-window-records-20261119T031820278918Z/launch-terms.body",
+      "bytes": 860,
+      "sha256": "b6dbe75797ae9ddf3e14c006f61a3f1847f8a03119ed4bc39da0df47fcc3378c",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:18:21 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "last-modified": "Thu, 19 Nov 2026 03:18:21 GMT"
+      }
+    },
+    {
+      "name": "august-observer",
+      "url": "https://leolabs.me/blog/polymarket-twap-counterparty/en/",
+      "requested_at": "2026-11-19T03:18:21.153118+00:00",
+      "final_url": "https://leolabs.me/blog/polymarket-twap-counterparty/en/",
+      "path": "data/raw/august-window-records-20261119T031820278918Z/august-observer.body",
+      "bytes": 25970,
+      "sha256": "f2efa1534e53e1eedd28a678394415d4348d17c7c94bcf7347bac55c178f3abd",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:18:22 GMT",
+        "Content-Type": "text/html; charset=utf-8"
+      }
+    },
+    {
+      "name": "polydata5-card",
+      "url": "https://huggingface.co/datasets/polydata5/polymarket-updown-5m-ws/raw/d5180dd8f94d2f0ddbf48caacc9c817cf681d110/README.md",
+      "requested_at": "2026-11-19T03:18:21.478373+00:00",
+      "final_url": "https://huggingface.co/datasets/polydata5/polymarket-updown-5m-ws/raw/d5180dd8f94d2f0ddbf48caacc9c817cf681d110/README.md",
+      "path": "data/raw/august-window-records-20261119T031820278918Z/polydata5-card.body",
+      "bytes": 143,
+      "sha256": "60a4306345c9e8df6c0b199ed45e8aaa606ad50f158ffeab2d072e1f5d2bbf2e",
+      "status": 401,
+      "headers": {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Length": "143",
+        "Date": "Thu, 19 Nov 2026 03:18:22 GMT",
+        "ETag": "W/\"8f-bTwHJg7hGZy3ubcMHE6CZMKlmWM\""
+      }
+    }
+  ],
+  "distribution_note": {
+    "original_sha256": "f8aa808830db9ce4483134f5308816f7a2d030bd7132632e41bed19391bfdfa2",
+    "original_path": "data/manifests/august-window-records-20261119T031820278918Z.json",
+    "scope": "Shareable derivative. Selected response metadata and source locators are retained. The exact acquisition manifest is held locally."
+  }
+}

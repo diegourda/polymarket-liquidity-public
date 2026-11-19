@@ -1,0 +1,51 @@
+{
+  "run_id": "april-published-tables-20261119T031724Z-52c5e699",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://zenodo.org/records/23164515/files/COMMIT?download=1",
+      "started_utc": "2026-11-19T03:17:24.699998+00:00",
+      "ended_utc": "2026-11-19T03:17:25.013527+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/records/23164515/files/COMMIT?download=1",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 293,
+      "sha256": "707a95c09155499e02e4bdedcce5b0ce0d4a8c5e9cceffd28df0abc40e385d1a",
+      "path": "data/raw/april-published-tables-20261119T031724Z-52c5e699/commit.body"
+    },
+    {
+      "url": "https://zenodo.org/records/23164515/files/SHA256SUMS?download=1",
+      "started_utc": "2026-11-19T03:17:25.013604+00:00",
+      "ended_utc": "2026-11-19T03:17:25.336709+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/records/23164515/files/SHA256SUMS?download=1",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 1665,
+      "sha256": "85cdc30bd2473652da4874e78f16c99dba71a14a8773701f76d04647ffa6b440",
+      "path": "data/raw/april-published-tables-20261119T031724Z-52c5e699/sums.body"
+    },
+    {
+      "url": "https://zenodo.org/records/23164515/files/README.md?download=1",
+      "started_utc": "2026-11-19T03:17:25.336763+00:00",
+      "ended_utc": "2026-11-19T03:17:25.613554+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/records/23164515/files/README.md?download=1",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 7051,
+      "sha256": "2087496b87e785da011fee30d26d6cf0bb924cca48cc50515bbe1e05185bef6f",
+      "path": "data/raw/april-published-tables-20261119T031724Z-52c5e699/readme.body"
+    }
+  ]
+}

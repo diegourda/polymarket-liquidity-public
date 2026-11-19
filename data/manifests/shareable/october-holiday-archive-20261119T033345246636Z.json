@@ -1,0 +1,37 @@
+{
+  "run_id": "october-holiday-archive-20261119T033345246636Z",
+  "scope": "Public documentary sources and historical issuer manuals only. No research extraction of market or wallet observations. Response limit 2,600,001 bytes.",
+  "requests": [
+    {
+      "name": "published-banner",
+      "url": "https://www.copytradeinsider.com/images/polymarket/polymarket-zero-fees-banner.png",
+      "started_utc": "2026-11-19T03:33:45.248956+00:00",
+      "http_status": 200,
+      "bytes": 130438,
+      "complete": true,
+      "sha256": "5f7176960e07af4ee0fdde6e77a37a0d3b4b2645471207cd1216faf249080558",
+      "path": "data/raw/october-holiday-archive-20261119T033345246636Z/published-banner.body",
+      "final_url": "https://www.copytradeinsider.com/images/polymarket/polymarket-zero-fees-banner.png",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:33:45.818204+00:00"
+    },
+    {
+      "name": "issuer-timestamp",
+      "url": "https://cdn.syndication.twimg.com/tweet-result?id=2112611919593103689&lang=en",
+      "started_utc": "2026-11-19T03:33:45.249455+00:00",
+      "http_status": 200,
+      "bytes": 5637,
+      "complete": true,
+      "sha256": "f8fb10e23d09e5d8bd17eff898720011b5d63e183dd76b2a86b8ee216c219686",
+      "path": "data/raw/october-holiday-archive-20261119T033345246636Z/issuer-timestamp.body",
+      "final_url": "https://cdn.syndication.twimg.com/tweet-result?id=2112611919593103689&lang=en",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:33:45.546225+00:00"
+    }
+  ],
+  "distribution_note": {
+    "original_sha256": "3b590cad86fa82c5f2cbe84a30fb7a55a46c3d59ec559ac4949059160c3946ca",
+    "original_path": "data/manifests/october-holiday-archive-20261119T033345246636Z.json",
+    "scope": "Shareable derivative. Selected response metadata and source locators are retained. The exact acquisition manifest is held locally."
+  }
+}

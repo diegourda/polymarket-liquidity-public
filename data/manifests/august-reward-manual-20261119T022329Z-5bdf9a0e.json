@@ -1,0 +1,32 @@
+{
+  "run_id": "august-reward-manual-20261119T022329Z-5bdf9a0e",
+  "created_at_utc": "2026-11-19T02:23:35.726089+00:00",
+  "scope": "Exact programs-path archive cited by the author and July comparison on the same path. Public manuals only, no market data.",
+  "cap_bytes": 4500000,
+  "requests": [
+    {
+      "url": "https://web.archive.org/web/20260807183139id_/https://docs.polymarket.com/programs/liquidity-rewards",
+      "started_utc": "2026-11-19T02:23:29.112361+00:00",
+      "path": "data/raw/august-reward-manual-20261119T022329Z-5bdf9a0e/august-program.body",
+      "http_status": 200,
+      "bytes": 64175,
+      "complete": true,
+      "sha256": "d37df78421c758cfecf131061bf1dd11a3c03e1d7a83c6036c28d9023f101b43",
+      "final_url": "https://web.archive.org/web/20260807183139id_/https://docs.polymarket.com/programs/liquidity-rewards",
+      "content_type": "text/html; charset=utf-8",
+      "ended_utc": "2026-11-19T02:23:31.522725+00:00"
+    },
+    {
+      "url": "https://web.archive.org/web/20260721id_/https://docs.polymarket.com/programs/liquidity-rewards",
+      "started_utc": "2026-11-19T02:23:31.522755+00:00",
+      "path": "data/raw/august-reward-manual-20261119T022329Z-5bdf9a0e/july-program.body",
+      "http_status": 200,
+      "bytes": 64175,
+      "complete": true,
+      "sha256": "d37df78421c758cfecf131061bf1dd11a3c03e1d7a83c6036c28d9023f101b43",
+      "final_url": "https://web.archive.org/web/20260807183139id_/https://docs.polymarket.com/programs/liquidity-rewards",
+      "content_type": "text/html; charset=utf-8",
+      "ended_utc": "2026-11-19T02:23:35.725787+00:00"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "run_id": "august-book-documentation-20261119T031702000594Z",
+  "created_at_utc": "2026-11-19T03:17:02.000594+00:00",
+  "scope": "Public publisher metadata and card only. No data files or outcome rows requested.",
+  "responses": [
+    {
+      "url": "https://huggingface.co/api/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data",
+      "final_url": "https://huggingface.co/api/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data",
+      "path": "data/raw/august-book-documentation-20261119T031702000594Z/dataset-catalog.body",
+      "bytes": 6552,
+      "sha256": "a5689854dea308e73ec24440bcccf9559f654404d347bd1c991df78361b83590",
+      "time_utc": "2026-11-19T03:17:02.227062+00:00",
+      "status": 200
+    },
+    {
+      "url": "https://huggingface.co/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data/raw/acb8cecf4234677823ddd8ee1275de1db48aa995/README.md",
+      "final_url": "https://huggingface.co/datasets/mileswangs/polymarket-btc-updown-5m-orderbook-tick-data/raw/acb8cecf4234677823ddd8ee1275de1db48aa995/README.md",
+      "path": "data/raw/august-book-documentation-20261119T031702000594Z/dataset-card.body",
+      "bytes": 12739,
+      "sha256": "2425cd884e9229069b7e8d9d98bd9e15198395e533750f59e9bd4470767b792b",
+      "time_utc": "2026-11-19T03:17:02.435619+00:00",
+      "status": 200
+    }
+  ]
+}

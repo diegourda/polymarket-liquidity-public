@@ -1,0 +1,36 @@
+{
+  "run_id": "large-orders-paper-20261119T034312Z-65447544",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://www.wiwi.uni-muenster.de/fcm/de/das-fcm/pf/team/constantin-jacob-schneider/working-paper-44",
+      "started_utc": "2026-11-19T03:43:12.435091+00:00",
+      "ended_utc": "2026-11-19T03:43:14.558144+00:00",
+      "http_status": "200",
+      "final_url": "https://www.wiwi.uni-muenster.de/fcm/de/das-fcm/pf/team/constantin-jacob-schneider/working-paper-44",
+      "content_type": [
+        "text/html; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 22223,
+      "sha256": "a9aa198e36d7989b059da5d01ad85f8bfdbb90be64d6a08af838ea670ae9adcd",
+      "path": "data/raw/large-orders-paper-20261119T034312Z-65447544/author.body"
+    },
+    {
+      "url": "https://papers.ssrn.com/sol3/Delivery.cfm/7531498.pdf?abstractid=7531498&mirid=1&type=2",
+      "started_utc": "2026-11-19T03:43:14.558220+00:00",
+      "ended_utc": "2026-11-19T03:43:14.790038+00:00",
+      "http_status": "403",
+      "final_url": "https://papers.ssrn.com/sol3/Delivery.cfm/7531498.pdf?abstractid=7531498&mirid=1&type=2",
+      "content_type": [
+        "text/html; charset=UTF-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 5671,
+      "sha256": "d360b81a691ed6529137d33d43819e7e01f6d04e32f8a88d985f470cb737152c",
+      "path": "data/raw/large-orders-paper-20261119T034312Z-65447544/full-text.body"
+    }
+  ]
+}

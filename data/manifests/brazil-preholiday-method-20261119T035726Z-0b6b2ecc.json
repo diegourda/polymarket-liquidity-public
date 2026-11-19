@@ -1,0 +1,36 @@
+{
+  "run_id": "brazil-preholiday-method-20261119T035726Z-0b6b2ecc",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://arxiv.org/src/2611.00338v1/anc/code/data_scrutiny.py",
+      "started_utc": "2026-11-19T03:57:26.688889+00:00",
+      "ended_utc": "2026-11-19T03:57:26.849863+00:00",
+      "http_status": "200",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc/code/data_scrutiny.py",
+      "content_type": [
+        "text/x-python"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 4518,
+      "sha256": "9df209f64ba496263b9ca28baa9fcb42c52a89cf2ff9fc997b3038d7a43b0837",
+      "path": "data/raw/brazil-preholiday-method-20261119T035726Z-0b6b2ecc/scrutiny.body"
+    },
+    {
+      "url": "https://arxiv.org/src/2611.00338v1/anc/code/spotcheck_pm_v1.py",
+      "started_utc": "2026-11-19T03:57:26.849948+00:00",
+      "ended_utc": "2026-11-19T03:57:26.975814+00:00",
+      "http_status": "200",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc/code/spotcheck_pm_v1.py",
+      "content_type": [
+        "text/x-python"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 5160,
+      "sha256": "008f52a8c5ced2920426e01f757b37c1ea29c8c335ebae721e72ec0a820702ed",
+      "path": "data/raw/brazil-preholiday-method-20261119T035726Z-0b6b2ecc/old-exchange.body"
+    }
+  ]
+}

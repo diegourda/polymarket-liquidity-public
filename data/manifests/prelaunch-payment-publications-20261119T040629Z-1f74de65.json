@@ -1,0 +1,36 @@
+{
+  "run_id": "prelaunch-payment-publications-20261119T040629Z-1f74de65",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://polbots.com/guides/polymarket-rebates",
+      "started_utc": "2026-11-19T04:06:29.363181+00:00",
+      "ended_utc": "2026-11-19T04:06:30.019418+00:00",
+      "http_status": "200",
+      "final_url": "https://polbots.com/guides/polymarket-rebates",
+      "content_type": [
+        "text/html; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 536726,
+      "sha256": "40dfef409cc49735f82627270cef100b082a8e9d67c6863e3c4f365278b5ad20",
+      "path": "data/raw/prelaunch-payment-publications-20261119T040629Z-1f74de65/rewards.body"
+    },
+    {
+      "url": "https://polbots.com/guides/how-much-do-polymarket-market-makers-make",
+      "started_utc": "2026-11-19T04:06:30.019777+00:00",
+      "ended_utc": "2026-11-19T04:06:30.597690+00:00",
+      "http_status": "200",
+      "final_url": "https://polbots.com/guides/how-much-do-polymarket-market-makers-make",
+      "content_type": [
+        "text/html; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 497918,
+      "sha256": "02347363ae263e2f3c7da796ebc974765e7682be8ef68815f189880695714a86",
+      "path": "data/raw/prelaunch-payment-publications-20261119T040629Z-1f74de65/active-makers.body"
+    }
+  ]
+}

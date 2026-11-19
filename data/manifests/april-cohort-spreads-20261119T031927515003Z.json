@@ -1,0 +1,76 @@
+{
+  "run_id": "april-cohort-spreads-20261119T031927515003Z",
+  "created_at_utc": "2026-11-19T03:19:27.515003+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "mode": "exploratory",
+  "research_plan_version": "Retrospective secondary analysis of published aggregates. Hour choices made after inspecting the series.",
+  "question": "How much of the April spread movement must concern the same previously live assets despite changing coverage?",
+  "estimand": "Minimum count in the intersection of three observed hourly spread classes within the pre-cutover cohort.",
+  "sample": "51,560 outcome tokens live on each of the seven days before the April cutover under the author rule.",
+  "outcomes": [
+    "last eligible delivered spread in three UTC hours relative to 0.90",
+    "share with a documented increase in paired mean best-bid size at day +7"
+  ],
+  "treatment_definition": null,
+  "input_manifests": {
+    "data/manifests/april-published-tables-20261119T031713Z-38b2feb1.json": "4de72916eaf9017de0dd526ff61d16d6d895d6cf753d3325e5759b5ba94c9337",
+    "data/manifests/april-published-tables-20261119T031724Z-52c5e699.json": "906f3c6c80167dc5d0536dcf2eee469267d3cf047893e6b75af36b6f7407d8fd",
+    "data/manifests/april-published-tables-20261119T031744Z-00e375e3.json": "5a6d3e3e4fe06335843957a771c06edd23841c8f83f956b420e610115e6a87eb",
+    "data/manifests/april-published-tables-20261119T031751Z-71119da9.json": "ee16b43b424e1748d70176cb059096a9885e397088f03393ca77a79a1aa22e4e",
+    "data/manifests/april-published-tables-20261119T031820Z-5fc444c4.json": "c4bbe10c1fab36a68b89bc01f77348bf3679b7a346c6c79632965bc95678ea47"
+  },
+  "sources": {
+    "paper": "data/raw/april-published-tables-20261119T031713Z-38b2feb1/paper.body",
+    "release": "data/raw/april-published-tables-20261119T031713Z-38b2feb1/release.body",
+    "commit": "data/raw/april-published-tables-20261119T031724Z-52c5e699/commit.body",
+    "sums": "data/raw/april-published-tables-20261119T031724Z-52c5e699/sums.body",
+    "readme": "data/raw/april-published-tables-20261119T031724Z-52c5e699/readme.body",
+    "tree": "data/raw/april-published-tables-20261119T031744Z-00e375e3/tree.body",
+    "cohort": "data/raw/april-published-tables-20261119T031751Z-71119da9/cohort.body",
+    "hourly": "data/raw/april-published-tables-20261119T031751Z-71119da9/hourly.body",
+    "method": "data/raw/april-published-tables-20261119T031751Z-71119da9/method.body",
+    "paired": "data/raw/april-published-tables-20261119T031751Z-71119da9/paired.body",
+    "figure6": "data/raw/april-published-tables-20261119T031820Z-5fc444c4/figure6.body"
+  },
+  "config_hash": "abd74c8682fefc0f36256b628aeea4af94bb84a183dd37e20d3e432aaf97d2db",
+  "environment_lock_hash": null,
+  "environment_note": "Python 3.14.7 and DuckDB 1.5.2. No project lock. The original JSON and Parquet are saved author aggregates. First attempted local Python HTTPS retrieval failed certificate validation before receiving bytes. Native curl verified TLS. Offline environment initially lacked a Parquet decoder.",
+  "random_seed": null,
+  "estimator": "Finite-set intersection bounds conditional on the reported cohort, using the union bound for complements and subset monotonicity.",
+  "inference": "Logical bounds, no sampling inference. Periods and market states can differ across assets.",
+  "outputs": [
+    "research/audits/2026-11-19-april-spread-coverage.md",
+    "this manifest"
+  ],
+  "known_limitations": [
+    "Publication-derived aggregates from one author and upstream provider. No tick-level re-extraction. No order sizes in hourly data, no per-asset interval history, no separate incentive exposure or counterfactual."
+  ],
+  "results": {
+    "cohort_assets": 51560,
+    "source_hourly_rows_reproduced": 120,
+    "below_at_or_above_unknown_by_hour": {
+      "10": [
+        48983,
+        231,
+        2346
+      ],
+      "12": [
+        23274,
+        25966,
+        2320
+      ],
+      "14": [
+        44701,
+        4385,
+        2474
+      ]
+    },
+    "three_observed_states_min": 16530,
+    "three_observed_states_max": 25966,
+    "minimum_percent": 32.06,
+    "day7_bid_depth_up": 16926,
+    "day7_comparable_depth": 28036,
+    "day7_missing_or_undefined": 23524
+  },
+  "replay_python_from_repo_root": "inputs={'data/manifests/april-published-tables-20261119T031713Z-38b2feb1.json': '4de72916eaf9017de0dd526ff61d16d6d895d6cf753d3325e5759b5ba94c9337', 'data/manifests/april-published-tables-20261119T031724Z-52c5e699.json': '906f3c6c80167dc5d0536dcf2eee469267d3cf047893e6b75af36b6f7407d8fd', 'data/manifests/april-published-tables-20261119T031744Z-00e375e3.json': '5a6d3e3e4fe06335843957a771c06edd23841c8f83f956b420e610115e6a87eb', 'data/manifests/april-published-tables-20261119T031751Z-71119da9.json': 'ee16b43b424e1748d70176cb059096a9885e397088f03393ca77a79a1aa22e4e', 'data/manifests/april-published-tables-20261119T031820Z-5fc444c4.json': 'c4bbe10c1fab36a68b89bc01f77348bf3679b7a346c6c79632965bc95678ea47'}\nsources={'paper': 'data/raw/april-published-tables-20261119T031713Z-38b2feb1/paper.body', 'release': 'data/raw/april-published-tables-20261119T031713Z-38b2feb1/release.body', 'commit': 'data/raw/april-published-tables-20261119T031724Z-52c5e699/commit.body', 'sums': 'data/raw/april-published-tables-20261119T031724Z-52c5e699/sums.body', 'readme': 'data/raw/april-published-tables-20261119T031724Z-52c5e699/readme.body', 'tree': 'data/raw/april-published-tables-20261119T031744Z-00e375e3/tree.body', 'cohort': 'data/raw/april-published-tables-20261119T031751Z-71119da9/cohort.body', 'hourly': 'data/raw/april-published-tables-20261119T031751Z-71119da9/hourly.body', 'method': 'data/raw/april-published-tables-20261119T031751Z-71119da9/method.body', 'paired': 'data/raw/april-published-tables-20261119T031751Z-71119da9/paired.body', 'figure6': 'data/raw/april-published-tables-20261119T031820Z-5fc444c4/figure6.body'}\n\nfrom pathlib import Path\nfrom fractions import Fraction\nimport json, hashlib, duckdb\ndef digest(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()\nfor path,sha in inputs.items():\n    assert digest(path)==sha\n    for source in json.loads(Path(path).read_bytes())['requests']:\n        assert digest(source['path'])==source['sha256'] and source['complete']\ndef load(label): return json.loads(Path(sources[label]).read_bytes())\nhourly=load('hourly')\ndaily=load('cohort')\nN=hourly['cohort']\nassert N==daily['cohort']==51560 and hourly['event']==daily['event']=='2026-04-28'\nassert load('release')['metadata']['license']['id']=='cc-by-4.0'\nassert digest(sources['figure6'])+'  hourly_cutover_603c3cc5245f.parquet' in Path(sources['sums']).read_text()\nquery='select day,hour,assets,spread_median,empty_share from read_parquet(?) order by day,hour'\nfigure=duckdb.connect().execute(query,[sources['figure6']]).fetchall()\nassert len(figure)==len(hourly['hourly'])==120\ncounts={}\nfor (day,hour,n,median,share), row in zip(figure,hourly['hourly'],strict=True):\n    assert (str(day),hour,n,median,share)==tuple(row[k] for k in ('day','hour','assets','spread_median','empty_share'))\n    flagged=round(n*share)\n    assert 0<=flagged<=n<=N and abs(n*share-flagged)<1e-6\n    if str(day)==hourly['event']:\n        counts[hour]=[n-flagged,flagged,N-n]\nthree=[counts[10][0],counts[12][1],counts[14][0]]\nat_least=max(0,sum(three)-2*N)\nat_most=min(three)\nassert three==[48983,25966,44701] and (at_least,at_most)==(16530,25966)\ndepth=next(row for row in daily['outcomes']['log_depth_bid']['paths'] if row['k']==7)\nup=round(depth['share_up']*depth['n'])\nassert abs(up-depth['share_up']*depth['n'])<1e-6\nassert (up,depth['n'])==(16926,28036)\nresult={'cohort_assets':N,'source_hourly_rows_reproduced':len(figure),'below_at_or_above_unknown_by_hour':{str(h):counts[h] for h in (10,12,14)},'three_observed_states_min':at_least,'three_observed_states_max':at_most,'minimum_percent':round(100*at_least/N,2),'day7_bid_depth_up':up,'day7_comparable_depth':depth['n'],'day7_missing_or_undefined':N-depth['n']}\n\nprint(json.dumps(result))"
+}

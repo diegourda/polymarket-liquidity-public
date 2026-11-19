@@ -1,0 +1,21 @@
+{
+  "run_id": "published-quote-list-20261119T034143Z-01a2314b",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://vultax.com/research/polymarket-kalshi-liquidity-rewards",
+      "started_utc": "2026-11-19T03:41:43.782810+00:00",
+      "ended_utc": "2026-11-19T03:41:44.269623+00:00",
+      "http_status": "200",
+      "final_url": "https://vultax.com/research/polymarket-kalshi-liquidity-rewards",
+      "content_type": [
+        "text/html; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 224768,
+      "sha256": "b7eb9a800db0f1b43257537cefae6b4bc3368d7acf6f7f820a2d30f2a22fe4cc",
+      "path": "data/raw/published-quote-list-20261119T034143Z-01a2314b/study.body"
+    }
+  ]
+}
