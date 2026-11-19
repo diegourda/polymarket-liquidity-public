@@ -1,0 +1,64 @@
+{
+  "run_id": "v2-one-receipt-20261119T000721Z-a458e88b-cash-replay",
+  "created_at_utc": "2026-11-19T00:09:57.243429+00:00",
+  "mode": "exploratory",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "worktree_scripts_sha256": {
+    "scripts/check_published_mint.py": "13aa5914c0a895850f3bef3afedee1ac280a064601ebdd55d4c41340ee7250fa",
+    "scripts/decode_v2_match.py": "3a1eb0f62dbf6cd8538df4588222b5daa57aa02d157ee631fa287a8f195637f0"
+  },
+  "research_plan_version": "One-receipt scope v1, 2026-11-19. Descriptive extension using the same local inputs.",
+  "question": "What did the taker pay, including the fee, relative to the midpoint in the published example?",
+  "estimand": "For one buy, twice the difference between participant pUSD debited per acquired share and the published midpoint, expressed in pUSD cents per share.",
+  "treatment_definition": null,
+  "sample": "One deliberately selected published mint settlement in Dubach (2026), section 5.3",
+  "outcomes": [
+    "shares",
+    "principal_pusd",
+    "fee_pusd",
+    "taker_debit_pusd",
+    "execution_price",
+    "price_including_fee",
+    "published_midpoint",
+    "twice_distance_before_fee_cents",
+    "twice_distance_from_published_midpoint_cents"
+  ],
+  "input_manifests": {
+    "data/manifests/v2-one-receipt-20261119T000721Z-a458e88b.json": "95505138616ea05aceffd4ae08790e37f8cee6c2bdd9caf9ac7549668048ea81"
+  },
+  "external_quote": {
+    "source": "https://arxiv.org/html/2610.06412v1",
+    "section": "5.3",
+    "bid": "0.22",
+    "ask": "0.24"
+  },
+  "config_hash": "125889cb9174822c766abe815888df31c09d6b228bc0d8db70c4e0f642ce20b1",
+  "config_path": "research/audits/2026-11-19-one-receipt-scope.md",
+  "python": "3.14.7",
+  "environment_lock_hash": null,
+  "dependencies": "Python standard library and the two hashed local scripts; no external package or lock file.",
+  "random_seed": null,
+  "estimator": "Exact participant-flow reconciliation and decimal arithmetic",
+  "inference": "Descriptive single observation; no sampling uncertainty estimated.",
+  "outputs": [
+    "data/manifests/v2-one-receipt-20261119T000721Z-a458e88b-cash-replay.json",
+    "research/audits/2026-11-19-observed-mint.md"
+  ],
+  "results": {
+    "shares": "115.07",
+    "principal_pusd": "25.3154",
+    "fee_pusd": "0.9873",
+    "taker_debit_pusd": "26.3027",
+    "execution_price": "0.22",
+    "price_including_fee": "0.2285799947857825671330494482",
+    "published_midpoint": "0.23",
+    "twice_distance_before_fee_cents": "-2.00",
+    "twice_distance_from_published_midpoint_cents": "-0.2840010428434865733901103600"
+  },
+  "known_limitations": [
+    "One provider and a deliberately selected match",
+    "Delivered quote in publication; no independent original match time or executable-book validation",
+    "No gas, subsequent rebate or quote reward included",
+    "No condition mapping or beneficiary inference"
+  ]
+}

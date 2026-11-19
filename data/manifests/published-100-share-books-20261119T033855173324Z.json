@@ -1,0 +1,62 @@
+{
+  "input_manifests": {
+    "data/manifests/fixed-size-release-metadata-20261119T033732217498Z.json": "3664c68e599996ffffcaa646719ec9f9b8f8ecb89628625ffe62d1c411c852c9",
+    "data/manifests/fixed-size-archived-paper-20261119T033818556829Z.json": "20010e5d5ffbdd39e55f11ef7fb4285049ff334b47132d13283417a87b805258",
+    "data/manifests/november-interface-check-20261119T012401Z-8dff09ed.json": "655bbdb6a7cc56191e3e1ac03321f39b215b356e44c0211586d3c9e07acb4b54"
+  },
+  "measurement_sha256": "174c4a7ed53bc406f9b11a710a4eb4fd5ef337de854bb98faefc23b9c0a010f9",
+  "run_id": "published-100-share-books-20261119T033855173324Z",
+  "created_at_utc": "2026-11-19T03:38:55.173324+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "mode": "exploratory",
+  "research_plan_version": "Retrospective reproduction of published summary evidence, outside any locked policy comparison.",
+  "question": "At one published 11 November observation, how often did first-outcome displayed asks cover 100 shares, and what cash would the named 100-share order require?",
+  "estimand": "Published within-screen available quantity for hypothetical first-token buys, finite-count bounds on each whole draw, and modeled fee-inclusive price on one explicitly selected named YES offer.",
+  "treatment_definition": null,
+  "sample": "Kurg November observation: 400 most active markets, 1,500 drawn from 199,505 accepting orders. Reported common snapshot time 17:56 UTC 11 November 2026. Two-sided books with best ask 10-90 cents. One named economics market chosen by author on 10,000-share walk and best ask near 50 cents.",
+  "outcomes": [
+    "fully fillable book counts by sampling frame",
+    "possible whole-draw available-quantity fraction",
+    "modeled gross fee and outlay on named displayed 100-share buy"
+  ],
+  "estimator": "Verify rounded published percentages by enumerating integer denominators; partition mutually exclusive screening reasons; walk published best ask under stated coefficients and verify by exact rational arithmetic.",
+  "inference": "Finite counts under stated display assumptions. No sampling confidence interval, causal inference, independently observed full ladder or actual execution.",
+  "config_hash": "625e1461d1bd1ffdf835177122c8c8598cf3a667e8185c6a3f3c6a4d5171eae6",
+  "environment_lock_hash": null,
+  "environment_note": "CPython 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]; pdftotext. No network needed to replay.",
+  "random_seed": null,
+  "outputs": [
+    "research/audits/2026-11-19-published-100-share-books.md",
+    "results in manifest"
+  ],
+  "known_limitations": [
+    "Public result tables and contemporaneous economic fee coefficient only; no raw release-unit rows, independently dated condition ID and schedule, actual order, venue fee rounding/tiers, submission latency, sell-side size, sweep or recovery observations.",
+    "Whole-draw bounds require disjoint exclusions and genuine empty/no-offer classifications. Unknown missing and excluded positive-ask cases can move the bounds. The two frames may overlap and do not identify a policy comparison.",
+    "Author revision 18 November and archived PDF release 16 November; counts verified directly in archived paper. The website revises the September historical unit description; the present result uses November only."
+  ],
+  "replay_python_from_repo_root": "from pathlib import Path\nfrom fractions import Fraction as F\nimport hashlib, json, re, subprocess, sys\ndef sha(b): return hashlib.sha256(b).hexdigest()\ndocs={}\nfor p,h in manifest['input_manifests'].items():\n    b=Path(p).read_bytes()\n    assert sha(b)==h\n    for rec in json.loads(b).get('requests',[]):\n        if 'path' in rec and 'name' in rec:\n            body=Path(rec['path']).read_bytes()\n            assert sha(body)==rec['sha256'] and len(body)==rec['bytes']\n            docs[rec['name']]=body\npaper=next(Path('data/raw').glob('fixed-size-archived-paper-*/archived-paper.body'))\nz=json.loads(docs['zenodo-record'])\nassert z['metadata']['license']['id']=='cc-by-4.0' and z['metadata']['version']=='2026-11-16'\nf=next(k for k in z['files'] if k['key']=='prediction-market-order-size-depth-audit.pdf')\nassert hashlib.md5(docs['archived-paper']).hexdigest()==f['checksum'].split(':')[1]\nt=' '.join(subprocess.check_output(['pdftotext','-raw',str(paper),'-']).decode().split())\nfor quote in ('At random 100 contracts 96.8%', 'Busiest 100 contracts 100.0%', 'In 156 of those books', 'Only 243.11 contracts sat at','the best bid was 53','45 had no bid, 15 no offer','526 had no bid, 214 were empty, 7 had no offer', 'in 182 of them','at 17:56 UTC on 11 November','0.05'):\n    assert quote.lower() in t.lower(), quote\nassert re.search(r'Of the random 1,499, 316 counted: 526 had no bid, 214 were empty, 7 had no offer, 136 a best ask below 10. and 300 above 90.',t)\nassert re.search(r'45 had no bid, 15 no offer, 136 a best ask below 10. and 24 above 90.',t)\ndef count_with_rounded_percent(n,percent):\n    # Distance strictly below half of the last published decimal; neither boundary is attainable here.\n    assert all(abs(F(100*k,n)-F(percent))!=F(1,20) for k in range(n+1))\n    [k]=[k for k in range(n+1) if abs(F(100*k,n)-F(percent))<F(1,20)]\n    return k\nbusy_full=count_with_rounded_percent(180,'100.0')\nrandom_full=count_with_rounded_percent(316,'96.8')\nassert busy_full==180 and random_full==306\nassert 180+45+15+136+24==400 and 316+526+214+7+136+300+1==1500\nimpossible=316-random_full+214+7\nassert impossible==231 and 1500-random_full-impossible==963\nassert (random_full,1500-impossible)==(306,1269)\nassert (busy_full,400-15)==(180,385)\nassert sha(Path('scripts/displayed_liquidity.py').read_bytes())==manifest['measurement_sha256']\nsys.path.insert(0,str(Path('scripts').resolve()))\nfrom displayed_liquidity import measure\nprice=F(54,100)\nfor coef,fee,cash in [(F(5,100),F('1.242'),F('55.242')),(F(1,100),F('0.2484'),F('54.2484'))]:\n    assert 100*price+100*price*(1-price)*coef==cash\n    # Cent grid is compatible with the printed level. Grid choice within compatible ticks cannot affect this one-price cost.\n    check=measure([('0.54','243.11')],side='BUY',shares=100,tick='0.01',complete_side=False,fee_rate=coef)\n    assert check.status=='fillable' and check.visible_fill_shares==100 and check.visible_principal==54\n    assert check.full_modeled_fee==fee and check.full_cash_after_fee==cash\nresult=dict(screened_busy_full=busy_full,screened_busy=180,screened_random_full=random_full,screened_random=316,random_drawn=1500,random_unread=1,all_random_full_count_bounds=[306,1269],all_busy_full_count_bounds=[180,385],all_random_known_failures=impossible,all_random_unclassified=963,case_ask_shares='243.11',case_ask='0.54',case_100_principal='54',case_100_modeled_fee='1.242',case_100_including_fee='55.242',case_100_counterfactual_including_fee='54.2484')\nprint(json.dumps(result,sort_keys=True))",
+  "results": {
+    "all_busy_full_count_bounds": [
+      180,
+      385
+    ],
+    "all_random_full_count_bounds": [
+      306,
+      1269
+    ],
+    "all_random_known_failures": 231,
+    "all_random_unclassified": 963,
+    "case_100_counterfactual_including_fee": "54.2484",
+    "case_100_including_fee": "55.242",
+    "case_100_modeled_fee": "1.242",
+    "case_100_principal": "54",
+    "case_ask": "0.54",
+    "case_ask_shares": "243.11",
+    "random_drawn": 1500,
+    "random_unread": 1,
+    "screened_busy": 180,
+    "screened_busy_full": 180,
+    "screened_random": 316,
+    "screened_random_full": 306
+  }
+}

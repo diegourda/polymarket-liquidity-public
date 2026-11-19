@@ -1,0 +1,44 @@
+{
+  "run_id": "score-replication-methods-20261119T014844Z-0c306320",
+  "created_at_utc": "2026-11-19T01:48:45.457804+00:00",
+  "scope": "Immutable methods, top-level documentation and licensing text for the published simulation, no level files or outcome rows.",
+  "cap_bytes": 65000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/joyce-xy-xu/polymarket-lp-research/c833f31ab269f524f772eddeef0247457e76196c/docs/METHODOLOGY.md",
+      "started_utc": "2026-11-19T01:48:44.223144+00:00",
+      "path": "data/raw/score-replication-methods-20261119T014844Z-0c306320/method.body",
+      "http_status": 200,
+      "bytes": 7080,
+      "complete": true,
+      "sha256": "9717a1c1be3aa95996390725121e290ee4a41814101b29bd5530a1ef1c38fef2",
+      "final_url": "https://raw.githubusercontent.com/joyce-xy-xu/polymarket-lp-research/c833f31ab269f524f772eddeef0247457e76196c/docs/METHODOLOGY.md",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:48:44.836460+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/joyce-xy-xu/polymarket-lp-research/c833f31ab269f524f772eddeef0247457e76196c/README.md",
+      "started_utc": "2026-11-19T01:48:44.836481+00:00",
+      "path": "data/raw/score-replication-methods-20261119T014844Z-0c306320/overview.body",
+      "http_status": 200,
+      "bytes": 10160,
+      "complete": true,
+      "sha256": "ed23b90b3cc4d304a965925d648c0e5f124ccd2e5e569619d0bb4e66e08dad3a",
+      "final_url": "https://raw.githubusercontent.com/joyce-xy-xu/polymarket-lp-research/c833f31ab269f524f772eddeef0247457e76196c/README.md",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:48:45.157015+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/joyce-xy-xu/polymarket-lp-research/c833f31ab269f524f772eddeef0247457e76196c/LICENSE",
+      "started_utc": "2026-11-19T01:48:45.157037+00:00",
+      "path": "data/raw/score-replication-methods-20261119T014844Z-0c306320/license.body",
+      "http_status": 200,
+      "bytes": 1065,
+      "complete": true,
+      "sha256": "834450bc981b54208040b89d066ebaac4d776c7fa8cf9c5d9afbbde86d4b5d56",
+      "final_url": "https://raw.githubusercontent.com/joyce-xy-xu/polymarket-lp-research/c833f31ab269f524f772eddeef0247457e76196c/LICENSE",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:48:45.457351+00:00"
+    }
+  ]
+}

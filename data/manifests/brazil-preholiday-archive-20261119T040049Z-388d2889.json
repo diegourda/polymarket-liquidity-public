@@ -1,0 +1,36 @@
+{
+  "run_id": "brazil-preholiday-archive-20261119T040049Z-388d2889",
+  "scope": "Archive catalogue metadata only for two named institutional pages. No archived market payloads or trade data.",
+  "requests": [
+    {
+      "url": "https://web.archive.org/cdx/search/cdx?url=https%3A%2F%2Fpolymarket.com%2Fevent%2Fbrazil-presidential-election&from=20261001&to=20261026&output=json&filter=statuscode:200&fl=timestamp,original,statuscode,digest&limit=100",
+      "started_utc": "2026-11-19T04:00:49.054858+00:00",
+      "ended_utc": "2026-11-19T04:00:50.321691+00:00",
+      "http_status": "200",
+      "final_url": "https://web.archive.org/cdx/search/cdx?url=https%3A%2F%2Fpolymarket.com%2Fevent%2Fbrazil-presidential-election&from=20261001&to=20261026&output=json&filter=statuscode:200&fl=timestamp,original,statuscode,digest&limit=100",
+      "content_type": [
+        "application/json"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 6099,
+      "sha256": "8d4279fdba7021b49da539d85373cd2d78c9948185a5662e015d6c972a6e38a1",
+      "path": "data/raw/brazil-preholiday-archive-20261119T040049Z-388d2889/event.body"
+    },
+    {
+      "url": "https://web.archive.org/cdx/search/cdx?url=https%3A%2F%2Fpolymarket.com%2Fevent%2Fbrazil-presidential-election%2Fwill-luiz-incio-lula-da-silva-win-the-2026-brazilian-presidential-election&from=20261001&to=20261026&output=json&filter=statuscode:200&fl=timestamp,original,statuscode,digest&limit=100",
+      "started_utc": "2026-11-19T04:00:50.321764+00:00",
+      "ended_utc": "2026-11-19T04:00:52.521868+00:00",
+      "http_status": "200",
+      "final_url": "https://web.archive.org/cdx/search/cdx?url=https%3A%2F%2Fpolymarket.com%2Fevent%2Fbrazil-presidential-election%2Fwill-luiz-incio-lula-da-silva-win-the-2026-brazilian-presidential-election&from=20261001&to=20261026&output=json&filter=statuscode:200&fl=timestamp,original,statuscode,digest&limit=100",
+      "content_type": [
+        "application/json"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 441,
+      "sha256": "77b46c747b4db9d1dc4baad9423eaf9469bbc56eb3de2ed1cfe61740f09c7414",
+      "path": "data/raw/brazil-preholiday-archive-20261119T040049Z-388d2889/winner.body"
+    }
+  ]
+}

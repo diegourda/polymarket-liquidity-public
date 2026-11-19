@@ -1,0 +1,21 @@
+{
+  "run_id": "april-published-tables-20261119T031820Z-5fc444c4",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://zenodo.org/records/23164515/files/hourly_cutover_603c3cc5245f.parquet?download=1",
+      "started_utc": "2026-11-19T03:18:20.083150+00:00",
+      "ended_utc": "2026-11-19T03:18:20.423677+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/records/23164515/files/hourly_cutover_603c3cc5245f.parquet?download=1",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 3618,
+      "sha256": "bec74e297c4bf212dff9dbd6710128ffdaf27f54c5404509f6291d9d1ec5c5b9",
+      "path": "data/raw/april-published-tables-20261119T031820Z-5fc444c4/figure6.body"
+    }
+  ]
+}

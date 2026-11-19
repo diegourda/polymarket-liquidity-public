@@ -1,0 +1,19 @@
+{
+  "run_id": "october-holiday-archive-20261119T033647589744Z",
+  "scope": "Public documentary sources and historical issuer manuals only. No research extraction of market or wallet observations. Response limit 2,600,001 bytes.",
+  "requests": [
+    {
+      "name": "post-sports-report",
+      "url": "https://polyfees.com/polymarket-sports-fees-2026",
+      "started_utc": "2026-11-19T03:36:47.591755+00:00",
+      "http_status": 200,
+      "bytes": 32789,
+      "complete": true,
+      "sha256": "602f1ac6629ffc58c63eda6bbd7bc0674ff9009b193ffdd51921c81b5cb909e6",
+      "path": "data/raw/october-holiday-archive-20261119T033647589744Z/post-sports-report.body",
+      "final_url": "https://polyfees.com/polymarket-sports-fees-2026",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:36:48.036498+00:00"
+    }
+  ]
+}

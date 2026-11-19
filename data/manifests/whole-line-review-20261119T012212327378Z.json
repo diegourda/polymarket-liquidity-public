@@ -1,0 +1,60 @@
+{
+  "run_id": "whole-line-review-20261119T012212327378Z",
+  "created_at_utc": "2026-11-19T01:22:12.327378+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "mode": "falsification",
+  "question": "Can signed indivisible lines balance to a positive payment that lacks a nonnegative target market split?",
+  "estimand": "Integer minimum and maximum target amounts compatible with whole assignment of each eligible line to target or rest, conditional on both aggregate portions nonnegative.",
+  "sample": "Synthetic one-payment fixtures only, zero real accounts or credits.",
+  "treatment_definition": null,
+  "outcomes": [
+    "feasibility",
+    "conditional target extrema",
+    "source-identified amount"
+  ],
+  "research_plan_version": {
+    "research/audits/2026-11-19-reward-pilot-selection.md": "d2bb001287afca450e51618dcbf2f52f8be5111d63287009805bea1ca6020185",
+    "research/identification_cards/2026-11-19-november-prospective-protocol.md": "03822f84ea0920d34f5443ad83ccdf385066d262af3015d52cc332b395d6256c"
+  },
+  "estimator": "Subset sums of two disjoint halves with inclusive binary search.",
+  "inference": "Deterministic accounting; no sampling inference.",
+  "random_seed": null,
+  "config_hash": "21332b07e9f4ee21fcc84d486f030d06d34bfb58ba883e804955ff25f8a68585",
+  "environment_lock_hash": null,
+  "environment_note": "No third-party libraries for checker; isolated standard-library clean-tree run.",
+  "python_version": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "inputs": {
+    "data/manifests/april-reward-client-20261119T011912Z-f0756756.json": "cfe2cc99b3afba2776a4c77dbc6680ce794a06ab75fb6d18002ee1c3139bc97b",
+    "data/manifests/weekly-distributor-20261119T011833Z-257b6096.json": "724680beb9e86815bbb03dadfa0b4f869ce9931650515cd02ae41b7edf439a47",
+    "data/manifests/historical-study-metadata-20261119T012128Z-5269f5e6.json": "98391a17db3bd8cb43fadcc6ddf827a5c9b97d9b6dd3f2392ae047ad315ecb69"
+  },
+  "worktree_hashes": {
+    "scripts/reconcile_quote_batch.py": "e5e9617f0cb55fa6489fabd0aaa22c66ce5ed3ccc7f2b8e192ca85ef5bd0730a",
+    "tests/unit/test_reconcile_quote_batch.py": "21332b07e9f4ee21fcc84d486f030d06d34bfb58ba883e804955ff25f8a68585",
+    "scripts/render_diego_decisions.py": "9386792df80afc87c606bed6aa2ed3efcc20bad1c769378dee49f9068d736950",
+    "research/audits/2026-11-19-earning-day-settlement-clock.md": "03c3ef5cff5b9806a9638bb04a0632cea5dd88c2f6aea6e5757d026de06ad086",
+    "research/audits/2026-11-19-coauthor-decisions-settlement-clock.md": "90a25c4761af857720684bcaebd332ff145b1a5af806ab5a438c576f4dea3fa6",
+    "output/pdf/coauthor-decisions-2026-11-19-settlement-clock.pdf": "c73a69926bb4f89fcf804633011b823ab4d201b75bd55c107047b263e3d91aef"
+  },
+  "verification": {
+    "focused_command": "python -E -s -S -B -m unittest discover -s tests/unit -p test_reconcile_quote_batch.py",
+    "focused_tests": 9,
+    "repo_pytest_command": "uv run --offline --no-project --with pytest python -B -m pytest -q -p no:cacheprovider",
+    "repo_tests": 36,
+    "repo_subtests": 22,
+    "independent_ai_oracle": "58,590 cases. Whole-line sums of lengths 0 through 5 over [-9,-2,0,5,11], known amounts [-19,-1,0,8,27], totals [1,6,16]. All compared to exhaustive assignments, with 23,760 infeasible and 12,042 singleton.",
+    "pdf_size": "A4, two pages, Poppler rendering inspected. Identical PDF hash on repeated rendering.",
+    "local_source_bodies_verified": true
+  },
+  "outputs": [
+    "research/audits/2026-11-19-earning-day-settlement-clock.md",
+    "research/audits/2026-11-19-coauthor-decisions-settlement-clock.md",
+    "output/pdf/coauthor-decisions-2026-11-19-settlement-clock.pdf"
+  ],
+  "known_limitations": [
+    "No issuer settlement bridge or eligible transfer observed.",
+    "Whole-line model only tests target and pooled remainder; dependent assignments can rule out additional cases.",
+    "Independent review by AI instances in the same project; no external human review.",
+    "Columbia PDF GET bounded prefix only. Supplemental HEAD HTTP 403. See documentary manifests."
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "run_id": "august-book-comparison-20261119T032024246813Z",
+  "created_at_utc": "2026-11-19T03:20:24.246813+00:00",
+  "mode": "exploratory",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "question": "Does a published historical BTC book release cover the reported August settings spell and supply an unaffected same-weekday comparison?",
+  "estimand": "Documentary support for planned policy and book exposures. No estimated liquidity change.",
+  "treatment_definition": null,
+  "research_plan_version": "Retrospective source check against the competing-designs card. August outcomes were historically observable. No August order or fill data downloaded.",
+  "outcomes": [
+    "L2 and tape partition identity and size",
+    "candidate same-clock comparison dates",
+    "dated public incentive notices"
+  ],
+  "sample": "Pinned PMData BTC five-minute release and published Wang Table B1. UTC by cycle start. Release file dates and documented schedules only.",
+  "input_manifests": {
+    "data/manifests/august-book-documentation-20261119T031702000594Z.json": "1d9b8cc16be04493241a7e08301f122918cd5b2e7c4e8fd8ee8642c415b1bc37",
+    "data/manifests/august-window-records-20261119T031820278918Z.json": "f8aa808830db9ce4483134f5308816f7a2d030bd7132632e41bed19391bfdfa2",
+    "data/manifests/august-announcement-links-20261119T031905315707Z.json": "812ac7c8715074fb31ad77133bdac53a3d5c6e78e168f37ff474461e190f054d",
+    "data/manifests/approach-source-documents-20261119T022232Z-25ae412e.json": "4cf89c57de230e55a2f3abd577d6b1135c7d5390d028063d6aed36f0d47900c3",
+    "data/manifests/august-reward-manual-20261119T022329Z-5bdf9a0e.json": "a9dd463fdad416d42fbfb349097c7f9b0bbf36fdaf32b2e2a6ad5938e226ea6a"
+  },
+  "environment_lock_hash": null,
+  "environment_note": "3.14.7 and pdftotext version 25.07.0",
+  "config_hash": "121a77aabfe1345353d4c815d26ccea3d0cce86c1fc47ba398657b7694df644d",
+  "random_seed": null,
+  "estimator": "Calendar intersection, SHA-256 and deterministic source text checks",
+  "inference": "No sampled market rows or causal estimate.",
+  "results": {
+    "fridays": [
+      "2026-08-14",
+      "2026-08-21"
+    ],
+    "partition_bytes": {
+      "l2": 532112351,
+      "trades": 7341662
+    },
+    "catalog_days": 14,
+    "expected_cycles_per_day": 288,
+    "verified_edge_markets": null
+  },
+  "outputs": {
+    "research/audits/2026-11-19-august-window-and-books.md": "64eb26b419b97c496cc60dedd0bef6aaebe0b44464bed178bdf48838349ddf8b"
+  },
+  "known_limitations": [
+    "Public landing-page search returned an incidental October preview. No preview rows used in checking or selecting August outcomes.",
+    "A separate polydata5 raw card returned HTTP 401. A HEAD request for a launch-post short link timed out.",
+    "No effective condition-level incentive allocation, control, checkpoint, exchange activation, gap-certified books, or empirical price established."
+  ],
+  "replay_python_from_repo_root": "from datetime import date, timedelta\nfrom pathlib import Path\nimport hashlib, json, re, subprocess\nraw = Path('data/raw')\npub = raw/'august-book-documentation-20261119T031702000594Z'\nwindow = raw/'august-window-records-20261119T031820278918Z'\nearlier = raw/'august-announcement-links-20261119T031905315707Z'\ncatalog = json.loads((pub/'dataset-catalog.body').read_bytes())\nassert catalog['sha']=='acb8cecf4234677823ddd8ee1275de1db48aa995' and catalog['gated'] is False\nassert catalog['cardData']['license']=='cc-by-4.0'\ncard = (pub/'dataset-card.body').read_text(encoding='utf8')\nassert '42 markets have no' in card and 'fills are absent for 32 markets' in card\nschema = card.split('### l2\\n')[1].split('### trades')[0]\ncols = re.findall(r'^\\| `([a-z_]+)` \\|', schema, re.M)\nassert {'ask_prices','ask_sizes','bid_prices','bid_sizes','timestamp','local_timestamp','market_slug'} <= set(cols)\nassert not {'asset_id','condition_id','sequence','outcome','reward'} & set(cols)\nl2files = sorted(s['rfilename'] for s in catalog['siblings'] if s['rfilename'].startswith('l2/'))\ndates = [date.fromisoformat(p.split('=')[1].split('/')[0]) for p in l2files]\nassert dates == [date(2026,8,8)+timedelta(days=i) for i in range(14)]\nfridays = [str(d) for d in dates if d.weekday()==4]\nassert fridays == ['2026-08-14','2026-08-21']\nassert 14*24*12 == 4032 and '4,032' in card\nsizes = {}\nfor kind in ('l2','trades'):\n    item, = json.loads((window/(kind+'-inventory.body')).read_bytes())\n    assert item['path']==kind+'/date=2026-08-21/part-0.parquet' and item['lfs']['size']==item['size']\n    sizes[kind]=item['size']\nassert sizes=={'l2':532112351,'trades':7341662}\ndef embed(folder,key):\n    return json.loads((folder/(key+'.body')).read_bytes())['html']\njuly = embed(earlier,'july-incentive')\nassert '$1M in liquidity rewards through August' in july and 'July 30, 2026' in july\nassert '$1 million in liquidity rewards, starting now' in embed(window,'launch-terms') and 'August 7, 2026' in embed(window,'launch-terms')\nassert 'custom rebates with some active takers' in embed(window,'taker-experiment') and 'August 20, 2026' in embed(window,'taker-experiment')\npdf=raw/'approach-source-documents-20261119T022232Z-25ae412e'/'appendix.body'\ntable=' '.join(subprocess.check_output(['pdftotext','-layout',str(pdf),'-']).decode('utf8').split())\nassert '21 Aug, 17:45 to The reward settings of BTC five-minute cycles return to their snapshot values. G 19:45' in table\nassert '12 Aug, 18:35 to' in table and '15 Aug, 17:25' in table\nassert '14 Aug, 00:00 Five-minute markets move to the 60 s TWAP' in table and '17 Aug, 11:00 The crypto taker delay is cut' in table\nprint(json.dumps(dict(fridays=fridays,partition_bytes=sizes,catalog_days=len(dates),expected_cycles_per_day=288, verified_edge_markets=None)))"
+}

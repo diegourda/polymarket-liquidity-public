@@ -1,0 +1,19 @@
+{
+  "run_id": "fixed-size-archived-paper-20261119T033818556829Z",
+  "scope": "Original archived paper only. No unit-level data or released results files. No research extraction of market or wallet observations. Response limit 2,600,001 bytes.",
+  "requests": [
+    {
+      "name": "archived-paper",
+      "url": "https://zenodo.org/records/24292871/files/prediction-market-order-size-depth-audit.pdf?download=1",
+      "started_utc": "2026-11-19T03:38:18.559034+00:00",
+      "http_status": 200,
+      "bytes": 351910,
+      "complete": true,
+      "sha256": "90e03d1fbd0f6e0713cc1ad3f534419ee11deaa8bb5f90c2b1ec50ca14b9e73d",
+      "path": "data/raw/fixed-size-archived-paper-20261119T033818556829Z/archived-paper.body",
+      "final_url": "https://zenodo.org/records/24292871/files/prediction-market-order-size-depth-audit.pdf?download=1",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:38:19.209606+00:00"
+    }
+  ]
+}

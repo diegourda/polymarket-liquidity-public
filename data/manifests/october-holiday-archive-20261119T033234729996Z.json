@@ -1,0 +1,84 @@
+{
+  "run_id": "october-holiday-archive-20261119T033234729996Z",
+  "scope": "Public documentary sources and historical issuer manuals only. No research extraction of market or wallet observations. Response limit 2,600,001 bytes.",
+  "requests": [
+    {
+      "name": "help22",
+      "url": "https://web.archive.org/web/20261022025015id_/https://help.polymarket.com/en/articles/13364478-trading-fees",
+      "started_utc": "2026-11-19T03:32:34.732072+00:00",
+      "http_status": 200,
+      "bytes": 19794,
+      "complete": true,
+      "sha256": "9f56135f312ac5bc770b0dfe5e2be6a407637c1021a9a8c47dbd6fa0944a1b57",
+      "path": "data/raw/october-holiday-archive-20261119T033234729996Z/help22.body",
+      "final_url": "https://web.archive.org/web/20261022025015id_/https://help.polymarket.com/en/articles/13364478-trading-fees",
+      "encoding": "gzip",
+      "ended_utc": "2026-11-19T03:32:35.884519+00:00"
+    },
+    {
+      "name": "fees22",
+      "url": "https://web.archive.org/web/20261022025015id_/https://polymarket.com/fees",
+      "started_utc": "2026-11-19T03:32:34.732593+00:00",
+      "http_status": 200,
+      "bytes": 77638,
+      "complete": true,
+      "sha256": "cf7865769fa95948ecf0dcad81fd0867617f314f79e8261dc6b4a88e68292f00",
+      "path": "data/raw/october-holiday-archive-20261119T033234729996Z/fees22.body",
+      "final_url": "https://web.archive.org/web/20261022025015id_/https://polymarket.com/fees",
+      "encoding": "gzip",
+      "ended_utc": "2026-11-19T03:32:42.187715+00:00"
+    },
+    {
+      "name": "manual29",
+      "url": "https://web.archive.org/web/20261029201905id_/https://docs.polymarket.com/trading/fees",
+      "started_utc": "2026-11-19T03:32:34.732890+00:00",
+      "http_status": 200,
+      "bytes": 42382,
+      "complete": true,
+      "sha256": "7c09ff55006e95463cf5f65361f2affb693a41e2bf336507b7e09f61eec8b51e",
+      "path": "data/raw/october-holiday-archive-20261119T033234729996Z/manual29.body",
+      "final_url": "https://web.archive.org/web/20261029201905id_/https://docs.polymarket.com/trading/fees",
+      "encoding": "gzip",
+      "ended_utc": "2026-11-19T03:32:36.120204+00:00"
+    },
+    {
+      "name": "oct-maker-catalog",
+      "url": "https://archive.org/wayback/available?url=docs.polymarket.com/programs/maker-rebates&timestamp=20261024",
+      "started_utc": "2026-11-19T03:32:35.884585+00:00",
+      "http_status": 200,
+      "bytes": 285,
+      "complete": true,
+      "sha256": "27e1a1b4382bd517d470b0146111cc8caca0aaef12705de62070d5a9c5f3b629",
+      "path": "data/raw/october-holiday-archive-20261119T033234729996Z/oct-maker-catalog.body",
+      "final_url": "https://archive.org/wayback/available?url=docs.polymarket.com/programs/maker-rebates&timestamp=20261024",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:32:37.034762+00:00"
+    },
+    {
+      "name": "oct-taker-catalog",
+      "url": "https://archive.org/wayback/available?url=docs.polymarket.com/programs/taker-rebates&timestamp=20261024",
+      "started_utc": "2026-11-19T03:32:36.120240+00:00",
+      "http_status": 200,
+      "bytes": 285,
+      "complete": true,
+      "sha256": "001f84ef45b6c4dd6fa593f39175b02a9137cfcebd321e477102fbbc955f30bb",
+      "path": "data/raw/october-holiday-archive-20261119T033234729996Z/oct-taker-catalog.body",
+      "final_url": "https://archive.org/wayback/available?url=docs.polymarket.com/programs/taker-rebates&timestamp=20261024",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:32:37.834777+00:00"
+    },
+    {
+      "name": "short-link-catalog",
+      "url": "https://archive.org/wayback/available?url=polymarket.com/r/ZxSybJU&timestamp=20261021",
+      "started_utc": "2026-11-19T03:32:37.034787+00:00",
+      "http_status": 200,
+      "bytes": 160,
+      "complete": true,
+      "sha256": "39acec2e0bfa8c06cae181b952f1d5990d4aad6f06759258294c2700505f8fcc",
+      "path": "data/raw/october-holiday-archive-20261119T033234729996Z/short-link-catalog.body",
+      "final_url": "https://archive.org/wayback/available?url=polymarket.com/r/ZxSybJU&timestamp=20261021",
+      "encoding": null,
+      "ended_utc": "2026-11-19T03:32:42.664084+00:00"
+    }
+  ]
+}

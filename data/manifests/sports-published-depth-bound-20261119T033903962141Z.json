@@ -1,0 +1,70 @@
+{
+  "run_id": "sports-published-depth-bound-20261119T033903962141Z",
+  "created_at_utc": "2026-11-19T03:39:03.962141+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "research_plan_version": "Post-outcome documentary supplement to existing fixed-share opportunity audit. No change to November protocol.",
+  "mode": "exploratory",
+  "question": "What lower bound on one-direction 100-share displayed depth follows from the published November 3 moneyline medians?",
+  "estimand": "Lower bound among selected book entries with at least 100 shares on a single unspecified side within two cents of the first-token midpoint at the publisher scan.",
+  "treatment_definition": null,
+  "outcomes": [
+    "one-direction displayed quantity bound",
+    "cross-margin count outside observed funded matches"
+  ],
+  "sample": "Published aggregate table only from 40 non-esports and 20 esports moneyline book entries selected by volume from 2,100 open sports events; two-sided medians include 39 and 18. No project-sampled conditions, unit/output data files, ladders or trades.",
+  "input_manifests": {
+    "data/manifests/published-sports-book-summaries-20261119T033738798056Z.json": "869e02e507abb00435d5687cd7d8d30e0b163a9815d1ad62ea8ad89961f77aff",
+    "data/raw/published-sports-book-summaries-20261119T033738798056Z/report-reader.txt": "d012f2cff8b05c40653137ca2ae93c1ee719849a1fa44b00b99e04b754f8dd94"
+  },
+  "source_capture": "data/manifests/published-sports-book-summaries-20261119T033738798056Z.json",
+  "reader_text": {
+    "path": "data/raw/published-sports-book-summaries-20261119T033738798056Z/report-reader.txt",
+    "url": "https://0xinsider.com/research/polymarket-market-making-sports",
+    "format": "Public web reader representation of published article. Publisher HTTP returned 429. Reader text is not the source HTTP payload."
+  },
+  "config_hash": "1d5bf8fd6344afecea46b6613e7332c492f1407edf4e0f0faa95c5ab9e44e039",
+  "environment_lock_hash": null,
+  "environment_note": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "random_seed": null,
+  "estimator": "Pigeonhole and sorted order-statistic lower bounds; adverse one-sided fixtures.",
+  "inference": "Finite, conditional bound only. No sampling, event-study or causal inference.",
+  "outputs": [
+    "research/audits/2026-11-19-fixed-share-opportunities.md",
+    "results in manifest"
+  ],
+  "known_limitations": [
+    "Original book or funding records, condition/token ID uniqueness, certification of positive valid shares and clocks not independently verified. One selected read per book in sequential batches; one-sided/absent records omitted by authors and not distinguished.",
+    "No BUY/SELL identification, side-specific fee or named fee parameters, certified fill or sweep recovery. Funded condition matching at later read with publisher pagination/scope only; no recipient or payment."
+  ],
+  "replay_python_from_repo_root": "from pathlib import Path\nfrom fractions import Fraction as F\nimport hashlib,json,re\nfor f,d in manifest['input_manifests'].items():\n    assert hashlib.sha256(Path(f).read_bytes()).hexdigest()==d\nitems=json.loads(Path(manifest['source_capture']).read_bytes())['requests']\nfor item in items:\n    raw=Path(item['path']).read_bytes()\n    assert len(raw)==item['bytes'] and hashlib.sha256(raw).hexdigest()==item['sha256']\nlookup={item['name']:Path(item['path']) for item in items}\ntext=Path(manifest['reader_text']['path']).read_text(encoding='utf-8')\nreadme=lookup['release-readme'].read_text()\nmethod=lookup['method'].read_text()\nassert 'Attribution 4.0 International' in lookup['license'].read_text(encoding='utf-8')\nassert 'Math.abs(l.p - mid) <= band + 1e-9' in method and 's + l.p * l.s, 0' in method\nassert 'Math.round([...bids, ...asks]' in method and 'bookSet.map((m) => m.tokens[0]!)' in method\nassert 'if (!b) return []' in method and 'if (bids.length === 0 || asks.length === 0) return []' in method\nassert 's[lo]! + (s[hi]! - s[lo]!) * (i - lo)' in method\nassert 'top(moneylines.filter((m) => !m.esports), 40)' in method and 'top(moneylines.filter((m) => m.esports), 20)' in method\nassert 'bookRead = new Date().toISOString()' in method and 'i += 25' in method\nassert 'fundedByType: tally(live.filter((m) => fundedIds.has(m.conditionId))' in method\nassert 'const moneylines = live.filter((m) => m.type === \"moneyline\")' in method\nassert 'funded = rewardMarkets.filter((m) => m.ratePerDay > 0)' in method\nassert 'rewardMarkets.at(-1)!.ratePerDay === 0' in method\na=re.search(r'sports \\$([\\d,]+) \\((\\d+) books\\), esports \\$([\\d,]+) \\((\\d+) books\\)',readme)\nassert a\ndollar_sports,n_s,dollar_es,n_e=(int(g.replace(',','')) for g in a.groups())\nassert f'${dollar_sports:,}' in text and f'${dollar_es:,}' in text\n# D_i is rounded to a dollar; the sample median of D_i is rounded again.\n# At least ceil(n/2) rounded rows exceed 200.5 if the displayed median exceeds 202.\nassert min(dollar_sports,dollar_es)>202\nbounds=[(n+1)//2 for n in (n_s,n_e)]\nfunded_match=int(re.search(r'(?m)Game moneylines?\\s*\\|\\s*(\\d+)|(?m:Moneyline\\s*\\|\\s*(\\d+)\\s*$)',text).group(0).split('|')[-1].strip())\nassert funded_match==6\n# Sharp opposition: the same published depth can be almost entirely buys or almost entirely sells.\ndef depth(bids, asks):\n    mid=(max(p for p,s in bids)+min(p for p,s in asks))/2\n    return sum(p*s for p,s in bids+asks if abs(p-mid)<=F(2,100))\nbid,ask=F(56,100),F(57,100)\nv=F(501405)\nassert depth([(bid,1)],[(ask,(v-bid)/ask)])==depth([(bid,(v-ask)/bid)],[(ask,1)])==v\nassert min((v-bid)/ask,(v-ask)/bid)>100\n# Keep two-sided counts apart from omitted books and the unrelated fill/markout sample.\nassert '39 of the 40 busiest sports moneylines and 18 of the 20 busiest esports' in text\nassert '$501,405 within 2 cents on a 56/57 book' in text and '$59,904 within 2 cents at 95/96' in text\nprint(json.dumps({'selected_rows':[40,20],'two_sided_rows':[n_s,n_e],'median_dollars_within_2c':[dollar_sports,dollar_es],'minimum_rows_with_some_100_share_side':bounds,'minimum_rows_outside_matched_funded_list':sum(bounds)-funded_match,'min_sports_rows_outside_matched_funded_list':bounds[0]-funded_match,'published_named_price_bands_in_cents':[[54.5,58.5],[93.5,97.5]]},sort_keys=True))",
+  "results": {
+    "median_dollars_within_2c": [
+      53725,
+      16077
+    ],
+    "min_sports_rows_outside_matched_funded_list": 14,
+    "minimum_rows_outside_matched_funded_list": 23,
+    "minimum_rows_with_some_100_share_side": [
+      20,
+      9
+    ],
+    "published_named_price_bands_in_cents": [
+      [
+        54.5,
+        58.5
+      ],
+      [
+        93.5,
+        97.5
+      ]
+    ],
+    "selected_rows": [
+      40,
+      20
+    ],
+    "two_sided_rows": [
+      39,
+      18
+    ]
+  }
+}

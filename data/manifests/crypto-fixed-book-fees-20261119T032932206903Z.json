@@ -1,0 +1,52 @@
+{
+  "run_id": "crypto-fixed-book-fees-20261119T032932206903Z",
+  "created_at_utc": "2026-11-19T03:29:32.206903+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "mode": "exploratory",
+  "research_plan_version": "Documentary check before the announced switch. Synthetic order books. Existing selection and roster protocols retain their original hashes.",
+  "question": "Can the announced differential fee cut alone improve the 100-share price even when available depth is unchanged and the ask worsens?",
+  "estimand": "Difference in modeled platform cash at fixed full size before personal rebates and other costs. No behavioral effect estimated.",
+  "sample": "One synthetic 100-share single execution in each independently fee-enabled ordinary crypto condition, giving both a 0.50 fill price at baseline. Additional 0.51 and multi-level fixtures.",
+  "treatment_definition": "Published November category schedules only, operational activation unverified.",
+  "outcomes": [
+    "modeled buy debit or sell proceeds in collateral units for 100 shares",
+    "potential Tier 1 accrual on one attributable fee"
+  ],
+  "input_manifests": {
+    "data/manifests/documentary-20261119T010347Z-494698ee.json": "5e21ece942b8483d187791f7ba1e3b4c88405f01e4fa0e8a32529ae0449a6a62",
+    "data/manifests/book-measurement-sources-20261119T013925Z-8d141fd5.json": "bb5a161593b506e488abc58f208461ec2e40fb046f9ea49a67dba5f5ab82379c",
+    "scripts/displayed_liquidity.py": "174c4a7ed53bc406f9b11a710a4eb4fd5ef337de854bb98faefc23b9c0a010f9"
+  },
+  "config_hash": "1ab7512381074045c6bae335a66d17da125aca6c3d47b837b3cf7cd43d0b11a4",
+  "environment_lock_hash": null,
+  "environment_note": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "random_seed": null,
+  "estimator": "Exact rational replay of documented coefficients and hand-computed book fixtures using the existing book walk.",
+  "inference": "Algebraic conditional examples. One announced policy change. No sampled wallets or markets.",
+  "known_limitations": [
+    "Individual market exceptions, venue rounding per execution, fee denomination and settlement, optional builder fees and personal rebates need separate evidence. No book was observed."
+  ],
+  "outputs": [
+    "research/audits/2026-11-19-fixed-share-opportunities.md#november-fees-on-the-same-book"
+  ],
+  "results": {
+    "reference_buy_before_btc_after_eth_after": [
+      "51.75",
+      "51.25",
+      "50.25"
+    ],
+    "reference_sell_before_btc_after_eth_after": [
+      "48.25",
+      "48.75",
+      "49.75"
+    ],
+    "repriced_eth_buy": "51.2499",
+    "eth_buy_change": "-0.5001",
+    "tier_one_modeled_accruals": [
+      "0.0375",
+      "0.0075"
+    ],
+    "two_level_fee_difference": "0.73"
+  },
+  "replay_python_from_repo_root": "inputs={'data/manifests/documentary-20261119T010347Z-494698ee.json': '5e21ece942b8483d187791f7ba1e3b4c88405f01e4fa0e8a32529ae0449a6a62', 'data/manifests/book-measurement-sources-20261119T013925Z-8d141fd5.json': 'bb5a161593b506e488abc58f208461ec2e40fb046f9ea49a67dba5f5ab82379c', 'scripts/displayed_liquidity.py': '174c4a7ed53bc406f9b11a710a4eb4fd5ef337de854bb98faefc23b9c0a010f9'}\nfrom pathlib import Path\nfrom fractions import Fraction as F\nfrom decimal import Decimal\nimport hashlib,json,sys\nfor p,h in inputs.items(): assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==h\ndef read_guide(name):\n    rows=[r for m in inputs if m.endswith('.json') for r in json.loads(Path(m).read_bytes())['requests'] if r['path'].endswith('/'+name)]\n    r,=rows\n    data=Path(r['path']).read_bytes()\n    assert r['complete'] and r['http_status']==200 and hashlib.sha256(data).hexdigest()==r['sha256']\n    return data.decode('utf8')\ndef table_cell(guide,name,index):\n    row,=[line for line in guide.splitlines() if line.startswith('| '+name+' |')]\n    return F(row.strip('|').split('|')[index].strip().rstrip('%'))\nold=read_guide('v2-fees.body')\nnew=read_guide('november.body')\nbefore=table_cell(old,'Crypto',1)\nbtc=table_cell(new,'Crypto \u2014 BTC 5-minute and 15-minute up/down',1)\neth=table_cell(new,'Crypto \u2014 all other markets',1)\ntier=table_cell(new,'Tier 1',2)/100\nassert (before,btc,eth,tier)==(F('.07'),F('.05'),F('.01'),F('.03'))\nsys.path.insert(0,'scripts')\nfrom displayed_liquidity import measure\ndef walk(p,rate,side):\n    return measure([(p,100)], side=side,shares=100,tick='.01',complete_side=True,fee_rate=rate)\ndef value(x):\n    return format(Decimal(x.numerator)/Decimal(x.denominator),'f')\ndef cash(p,rate,side): return walk(p,rate,side).full_cash_after_fee\nbuy=[cash('.50',r,'BUY') for r in (before,btc,eth)]\nsell=[cash('.50',r,'SELL') for r in (before,btc,eth)]\nassert buy==[F('51.75'),F('51.25'),F('50.25')]\nassert sell==[F('48.25'),F('48.75'),F('49.75')]\npost=cash('.51',eth,'BUY')\nassert post==F('51.2499') and post-buy[0]==F('-.5001')\nfees=[walk('.50',r,'BUY').full_modeled_fee for r in (btc,eth)]\nassert [tier*f for f in fees]==[F('.0375'),F('.0075')]\n# Any 100 shares have sum(q*p*(1-p)) <= 25. This two-level fixture is strictly below the bound.\ndifferent_prices=[('.30',45),('.80',55)]\nboth=[measure(different_prices,side='BUY',shares=100,tick='.01',complete_side=True,fee_rate=r) for r in (btc,eth)]\nassert both[0].full_cash_after_fee-both[1].full_cash_after_fee==F('.73')\nassert (btc-eth)*25==1\nresult=dict(reference_buy_before_btc_after_eth_after=list(map(value,buy)),reference_sell_before_btc_after_eth_after=list(map(value,sell)),repriced_eth_buy=value(post),eth_buy_change=value(post-buy[0]),tier_one_modeled_accruals=list(map(value,[tier*f for f in fees])),two_level_fee_difference=value(F('.73')))\nprint(json.dumps(result))\n"
+}

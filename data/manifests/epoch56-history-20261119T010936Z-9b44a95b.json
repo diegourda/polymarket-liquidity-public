@@ -1,0 +1,68 @@
+{
+  "run_id": "epoch56-history-20261119T010936Z-9b44a95b",
+  "created_at_utc": "2026-11-19T01:09:39.015371+00:00",
+  "scope": "One source article, historical Git path timestamps and documentation inventory. No claim files or user observations. Git dates bound record publication only.",
+  "cap_bytes": 1048576,
+  "requests": [
+    {
+      "url": "https://paragraph.com/@polymarket/an-in-depth-overview-of-polymarket-s-market-making-rewards-program",
+      "started_utc": "2026-11-19T01:09:36.887164+00:00",
+      "path": "data/raw/epoch56-history-20261119T010936Z-9b44a95b/venue-article.body",
+      "http_status": 200,
+      "bytes": 352732,
+      "complete": true,
+      "sha256": "b5ee8ce77c0a5ab507fb129b8520a1208558949ce378d8e39634dad730a13440",
+      "final_url": "https://paragraph.com/@polymarket/an-in-depth-overview-of-polymarket-s-market-making-rewards-program",
+      "content_type": "text/html; charset=utf-8",
+      "ended_utc": "2026-11-19T01:09:37.430011+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/Polymarket/slate-docs/git/trees/master?recursive=1",
+      "started_utc": "2026-11-19T01:09:37.430042+00:00",
+      "path": "data/raw/epoch56-history-20261119T010936Z-9b44a95b/slate-tree.body",
+      "http_status": 404,
+      "bytes": 110,
+      "complete": true,
+      "sha256": "8c177a38af7c68d455e9554231def022cc2bcf62c1d3dab3626aaf5c319a5e04",
+      "final_url": "https://api.github.com/repos/Polymarket/slate-docs/git/trees/master?recursive=1",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:09:37.776602+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/Polymarket/polymarket-liq-mining/commits?sha=57d2271285e1421a40cd1bd21a1c6a6beb268e05&path=snapshots/snapshots/epoch55-tokenUMA-merkle-info.json&per_page=5",
+      "started_utc": "2026-11-19T01:09:37.776629+00:00",
+      "path": "data/raw/epoch56-history-20261119T010936Z-9b44a95b/epoch55.body",
+      "http_status": 200,
+      "bytes": 3377,
+      "complete": true,
+      "sha256": "f3ec9c15f7d93c5be87c99e2074a1972c80e1ed479e6565c1833e63093b293d1",
+      "final_url": "https://api.github.com/repos/Polymarket/polymarket-liq-mining/commits?sha=57d2271285e1421a40cd1bd21a1c6a6beb268e05&path=snapshots/snapshots/epoch55-tokenUMA-merkle-info.json&per_page=5",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:09:38.230875+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/Polymarket/polymarket-liq-mining/commits?sha=57d2271285e1421a40cd1bd21a1c6a6beb268e05&path=snapshots/snapshots/epoch56-tokenUMA-merkle-info.json&per_page=5",
+      "started_utc": "2026-11-19T01:09:38.230899+00:00",
+      "path": "data/raw/epoch56-history-20261119T010936Z-9b44a95b/epoch56.body",
+      "http_status": 200,
+      "bytes": 3380,
+      "complete": true,
+      "sha256": "201b3f8ffdcbbd742c612452956758280e0e22467cbd4afec7d2666647f4e81e",
+      "final_url": "https://api.github.com/repos/Polymarket/polymarket-liq-mining/commits?sha=57d2271285e1421a40cd1bd21a1c6a6beb268e05&path=snapshots/snapshots/epoch56-tokenUMA-merkle-info.json&per_page=5",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:09:38.621757+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/Polymarket/polymarket-liq-mining/commits?sha=57d2271285e1421a40cd1bd21a1c6a6beb268e05&path=snapshots/snapshots/epoch57-tokenUMA-merkle-info.json&per_page=5",
+      "started_utc": "2026-11-19T01:09:38.621778+00:00",
+      "path": "data/raw/epoch56-history-20261119T010936Z-9b44a95b/epoch57.body",
+      "http_status": 200,
+      "bytes": 3380,
+      "complete": true,
+      "sha256": "b6e3f74ae93bfcb54e8521dbf5fed86dab1e8bb3f5b3f77bc691f5e294c05eb6",
+      "final_url": "https://api.github.com/repos/Polymarket/polymarket-liq-mining/commits?sha=57d2271285e1421a40cd1bd21a1c6a6beb268e05&path=snapshots/snapshots/epoch57-tokenUMA-merkle-info.json&per_page=5",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:09:39.015018+00:00"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "run_id": "october-fee-holiday-20261119T033447782339Z",
+  "created_at_utc": "2026-11-19T03:34:47.782339+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "research_plan_version": "Exploratory institutional audit of an October change already observable. No amendment to November version 1 or treatment coding.",
+  "mode": "exploratory",
+  "question": "Can the October holiday supply verified market-level variation and what part might fall in the launch score?",
+  "estimand": "Documented advertised categories and fee-type event counts on one archived venue schedule; conditional clock overlap.",
+  "treatment_definition": null,
+  "sample": "One issuer social post, one published banner, one 22 October fee schedule grouped by fee type, dated maker/taker documentation, issuer status record and published observation checks. No sampled trades, condition universe or book snapshots.",
+  "outcomes": [
+    "announced scope",
+    "published fee and rebate schedule by type",
+    "conditional interval overlap in minutes"
+  ],
+  "input_manifests": {
+    "data/manifests/november-interface-check-20261119T012401Z-8dff09ed.json": "655bbdb6a7cc56191e3e1ac03321f39b215b356e44c0211586d3c9e07acb4b54",
+    "data/manifests/october-holiday-archive-20261119T033234729996Z.json": "10aa9f1480c05d5fcf4d29dc62d043f79545449479fa68b4250730be17dfa247",
+    "data/manifests/october-holiday-archive-20261119T033254149755Z.json": "e5bbfb0aebb44a73caf7c55f8739d81bf8b5ce501da2ddde769a8ec4a1e9fc48",
+    "data/manifests/october-holiday-archive-20261119T033328403496Z.json": "4f55e4b17a3903b26ab73effacb5da7f391d5ee09cb9af159f08bdd2a49bfd9a",
+    "data/manifests/october-holiday-archive-20261119T033345246636Z.json": "3b590cad86fa82c5f2cbe84a30fb7a55a46c3d59ec559ac4949059160c3946ca",
+    "data/manifests/october-holiday-docs-20261119T033202589289Z.json": "cf447b34bd35988ea4e47f91783cc5977a4d6213915217f77d0dc67a8458b66f"
+  },
+  "config_hash": "85a03bdbbafeb660a6c4f4f42fb7319ea8010b20f764ed5808bed0704fd292c3",
+  "environment_lock_hash": null,
+  "environment_note": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "random_seed": null,
+  "estimator": "Parse issuer fee-type summary table and dated guides and evaluate explicitly conditional date arithmetic.",
+  "inference": "Finite documentary report; activeEventsCount is a schedule-specific count reported by the fee page, not a treatment count.",
+  "outputs": [
+    "research/audits/2026-11-19-october-fee-holiday.md",
+    "results in manifest"
+  ],
+  "known_limitations": [
+    "Issuer publication time is not operational activation. Venue schedule aggregates do not identify a condition or exclude mixed configurations within an event.",
+    "The end clock comes from a retrospective review of an independent contemporaneous digest. No verified operational boundary or maker-score initialization.",
+    "Preserved screenshots and observations come from an external publisher. No rights to reuse or distribute the underlying market records assessed. No new project data acquisition, external communication or wallet-level check."
+  ],
+  "replay_python_from_repo_root": "from pathlib import Path\nfrom datetime import datetime, timedelta, timezone\nimport gzip, hashlib, json, re, html\nrecords={}\nfor path,expected in manifest[\"input_manifests\"].items():\n    raw=Path(path).read_bytes()\n    assert hashlib.sha256(raw).hexdigest()==expected\n    for entry in json.loads(raw).get(\"requests\", []):\n        if \"path\" in entry and \"name\" in entry:\n            data=Path(entry[\"path\"]).read_bytes()\n            assert len(data)==entry[\"bytes\"] and hashlib.sha256(data).hexdigest()==entry[\"sha256\"]\n            records[entry[\"name\"]]=gzip.decompress(data) if data.startswith(bytes([31,139])) else data\ntweet=json.loads(records[\"issuer-timestamp\"])\nassert tweet[\"id_str\"]==\"2112611919593103689\" and tweet[\"user\"][\"screen_name\"]==\"Polymarket\"\nassert tweet[\"created_at\"]==\"2026-10-20T18:28:26.000Z\"\nassert all(x in tweet[\"text\"] for x in (\"NBA\",\"Politics\",\"Economics\",\"Weather\",\"Finance\",\"Culture\",\"Mentions\",\"Tech\",\"end of October\"))\nassert json.loads(records[\"issuer-embed\"])[\"author_url\"]==\"https://x.com/Polymarket\"\nfee_text=records[\"fees22\"].decode().replace(chr(92)+chr(34),chr(34))\nrows=[json.loads(s) for s in re.findall(r'[{]\"feeType\":[^{}]+[}]',fee_text)]\nassert len(rows)==len({r[\"feeType\"] for r in rows})==13\ncounts={r[\"feeType\"]:r[\"activeEventsCount\"] for r in rows}\nzero=next(r for r in rows if r[\"feeType\"]==\"zero_fees\")\nassert (zero['rate'],zero['rebateRate'],zero['activeEventsCount'])==(0,0,3969)\nassert counts['politics_fees']==4 and counts['mentions_fees']==1 and counts['weather_fees']==7 and counts['economics_fees']==2\nassert all(r[\"rate\"]>0 for r in rows if r['feeType'] in ('politics_fees','mentions_fees','weather_fees','economics_fees'))\ndef visible(key):\n    return ' '.join(html.unescape(re.sub(r'<[^>]+>',' ',records[key].decode())).split())\nassert 'earn no maker rebate for as long as the fee is 0' in visible('maker27')\nassert 'trades on it earn no Weighted Volume and no rebate' in visible('taker21')\nassert len(json.loads(records['schedule-cdx']))==2\nassert 'one October Trump' in visible('firsthand-check') or 'One October Trump' in visible('firsthand-check')\nassert '11:59:59 PM ET' in visible('digest')\nassert 'Paused trading and the relayer' in visible('status')\nstart=datetime(2026,11,20,23,59,tzinfo=timezone.utc)-timedelta(days=30)\n# On October 31, Eastern daylight time is UTC-4. New York changes clocks after midnight November 1.\nend=datetime(2026,11,1,tzinfo=timezone(timedelta(hours=-4))).astimezone(timezone.utc)\nassert end-start==timedelta(days=10,hours=4,minutes=1)\nprint(json.dumps(dict(published_utc=tweet['created_at'],fee_type_active_event_counts=counts,lookback_start_if_launch_as_announced=start.isoformat(),end_if_digest_boundary_effective=end.isoformat(),conditional_overlap_minutes=(end-start)//timedelta(minutes=1)),sort_keys=True))",
+  "results": {
+    "conditional_overlap_minutes": 14641,
+    "end_if_digest_boundary_effective": "2026-11-01T04:00:00+00:00",
+    "fee_type_active_event_counts": {
+      "crypto_fees_v2": 4208,
+      "culture_fees": 3,
+      "economics_fees": 2,
+      "finance_prices_fees": 5,
+      "general_fees": 31,
+      "mentions_fees": 1,
+      "politics_fees": 4,
+      "sports_fees_nfl_cfb_oct26": 455,
+      "sports_fees_v2": 451,
+      "sports_fees_v3": 13525,
+      "tech_fees": 1,
+      "weather_fees": 7,
+      "zero_fees": 3969
+    },
+    "lookback_start_if_launch_as_announced": "2026-10-21T23:59:00+00:00",
+    "published_utc": "2026-10-20T18:28:26.000Z"
+  }
+}

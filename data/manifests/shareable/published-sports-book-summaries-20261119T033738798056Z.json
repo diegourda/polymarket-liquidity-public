@@ -1,0 +1,59 @@
+{
+  "run_id": "published-sports-book-summaries-20261119T033738798056Z",
+  "created_at_utc": "2026-11-19T03:38:09.840741+00:00",
+  "revision": "5c06cdadbd14ee5ee5ff9c203e5ee8064f866ad9",
+  "publisher": "0xinsider",
+  "description": "Published research article and released method and README only. No accompanying unit-data files or venue endpoint. Direct first attempt at article returned HTTP 429. The source URL was available via the public web reader.",
+  "requests": [
+    {
+      "name": "license",
+      "path": "data/raw/published-sports-book-summaries-20261119T033738798056Z/license.body",
+      "url": "https://raw.githubusercontent.com/0xinsider/research/5c06cdadbd14ee5ee5ff9c203e5ee8064f866ad9/LICENSE",
+      "bytes": 18657,
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+      "created_on_disk_utc": "2026-11-19T03:37:39.115914+00:00"
+    },
+    {
+      "name": "method",
+      "path": "data/raw/published-sports-book-summaries-20261119T033738798056Z/method.body",
+      "url": "https://raw.githubusercontent.com/0xinsider/research/5c06cdadbd14ee5ee5ff9c203e5ee8064f866ad9/polymarket-market-making/mm-scan.ts",
+      "bytes": 14197,
+      "sha256": "1073b37392ac58642c4bb256b30478ad31493bbcd273aebdf26d624c9a80e6ed",
+      "created_on_disk_utc": "2026-11-19T03:37:39.383806+00:00"
+    },
+    {
+      "name": "frame",
+      "path": "data/raw/published-sports-book-summaries-20261119T033738798056Z/frame.body",
+      "url": "https://raw.githubusercontent.com/0xinsider/research/5c06cdadbd14ee5ee5ff9c203e5ee8064f866ad9/polymarket-market-making/sports-universe.ts",
+      "bytes": 2251,
+      "sha256": "6300dbb27e279195ac3c6fb309d7e6f52a027ff8c47dc4b0c6a456a3a9a58301",
+      "created_on_disk_utc": "2026-11-19T03:37:39.707471+00:00"
+    },
+    {
+      "name": "release-readme",
+      "path": "data/raw/published-sports-book-summaries-20261119T033738798056Z/release-readme.body",
+      "url": "https://raw.githubusercontent.com/0xinsider/research/5c06cdadbd14ee5ee5ff9c203e5ee8064f866ad9/polymarket-market-making/README.md",
+      "bytes": 3352,
+      "sha256": "171bd5ed6cf20561603d0139edeff2841ce85f5d4e5621022114c52200f4d362",
+      "created_on_disk_utc": "2026-11-19T03:37:39.793691+00:00"
+    },
+    {
+      "name": "report-http-error",
+      "url": "https://0xinsider.com/research/polymarket-market-making-sports",
+      "retrieved_at_utc": "2026-11-19T03:38:09.669095+00:00",
+      "status": 429,
+      "headers": {
+        "Content-Type": "text/html; charset=utf-8",
+        "Date": "Thu, 19 Nov 2026 03:38:10 GMT"
+      },
+      "path": "data/raw/published-sports-book-summaries-20261119T033738798056Z/report-http-error.body",
+      "sha256": "2407849f5a29c883af52f9bea95d96e0e2bc558512535c3842e3af3eee231b30",
+      "bytes": 25101
+    }
+  ],
+  "distribution_note": {
+    "original_sha256": "869e02e507abb00435d5687cd7d8d30e0b163a9815d1ad62ea8ad89961f77aff",
+    "original_path": "data/manifests/published-sports-book-summaries-20261119T033738798056Z.json",
+    "scope": "Shareable derivative. Selected response metadata and source locators are retained. The exact acquisition manifest is held locally."
+  }
+}

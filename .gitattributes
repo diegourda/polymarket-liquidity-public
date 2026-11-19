@@ -1,0 +1,7 @@
+# Keep frozen research inputs byte-identical across Git checkouts.
+data/manifests/** -text whitespace=cr-at-eol
+research/audits/2026-11-19-*.md -text whitespace=cr-at-eol
+research/decisions/2026-11-19-*.md -text whitespace=cr-at-eol
+research/identification_cards/*.md -text whitespace=cr-at-eol
+scripts/*.py text eol=lf
+tests/unit/*.py text eol=lf

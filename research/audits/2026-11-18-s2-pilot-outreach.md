@@ -10,7 +10,7 @@
 
 Hello Polymarket International team,
 
-Could your data team confirm whether you can document one past liquidity-reward payout where all the earnings paid to one wallet came from a single International market on a single UTC earning day? If that case is unavailable, can you provide a full market-and-day breakdown tied to one historical payout?
+Could your data team confirm whether historical statements link a consenting account's settled liquidity-reward payment to all its earning components, including their markets, dates and any adjustments? We would select the first eligible payment under a rule set before inspecting fills. We would keep a multi-market or unresolved payment in the pilot. At this stage we only need to know what records and permissions exist.
 
 We would also need to verify whether that same wallet had a passive fill in that market on the earning day. Is there a permitted route for our research team to review a settled payout, its earning records, and a trade export with maker role and match time? Please tell us who can confirm permission in writing. Please hold wallet IDs and records for now. We can provide the exact scope and retention details before any transfer.
 
@@ -18,7 +18,9 @@ Thank you,
 
 [Name, institution, and study contact]
 
-The longer draft below lists the fields and safeguards for a follow-up. A single-market payout simplifies the check if Polymarket can document that it paid only that market and day, including any adjustments or carryover.
+Revised on 19 November to match the [selection protocol](2026-11-19-reward-pilot-selection.md). The longer draft gives the fields and safeguards. Preserve the selected case if any component cannot be assigned.
+
+If the provider has no common batch identifier, ask whether it can certify the exact historical rule linking a finalized account-day to a transfer, including exceptions for late payments, splits and adjustments. Ask how the daily minimum pools markets, programs and assets, and whether the native and sponsored breakdown was populated in that period. A reply about capabilities is sufficient. [Evidence for this question](2026-11-19-daily-payment-evidence.md)
 
 ## 1. Polymarket International
 

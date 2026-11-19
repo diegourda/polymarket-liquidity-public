@@ -1,0 +1,20 @@
+{
+  "run_id": "fee-contract-provenance-20261119T014536Z-aef2d52f",
+  "created_at_utc": "2026-11-19T01:45:36.759056+00:00",
+  "scope": "Sourcify published verification metadata and sources for the known July exchange address only. No RPC, wallets or market API.",
+  "cap_bytes": 1600000,
+  "requests": [
+    {
+      "url": "https://sourcify.dev/server/v2/contract/137/0xe2222d279d744050d28e00520010520000310f59?fields=compilation,sources",
+      "started_utc": "2026-11-19T01:45:36.359961+00:00",
+      "path": "data/raw/fee-contract-provenance-20261119T014536Z-aef2d52f/exchange.body",
+      "http_status": 200,
+      "bytes": 284544,
+      "complete": true,
+      "sha256": "4c51b0ce04e8b913b7bc19bb07cb217a17f15df44b8c221bf179d2fd050f191c",
+      "final_url": "https://sourcify.dev/server/v2/contract/137/0xe2222d279d744050d28e00520010520000310f59?fields=compilation,sources",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:45:36.758709+00:00"
+    }
+  ]
+}

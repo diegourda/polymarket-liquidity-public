@@ -1,0 +1,55 @@
+{
+  "run_id": "fee-month-identification-20261119T033113Z",
+  "created_at_utc": "2026-11-19T03:31:50.294655+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "mode": "exploratory",
+  "research_plan_version": "Retrospective literature verification. All referenced estimates were already published.",
+  "question": "Can the category/month fee design locate creation-only fee exposure or establish 100-share executable liquidity?",
+  "estimand": "Within-condition variation in actual eligibility in an illustrative creation-only cohort. Audit of the published specification and outputs.",
+  "sample": "Qin and Yang arXiv v2 paper and complete public typesetting submission, publisher release documentation, official changelog and Vultax published study. No market rows.",
+  "outcomes": [
+    "fee-exempt group classification in text",
+    "within-condition residual of verified fixed eligibility under a permanent creation rule",
+    "availability of published treatment code in the arXiv submission"
+  ],
+  "treatment_definition": null,
+  "input_manifests": {
+    "data/manifests/fee-month-documents-20261119T033022028699Z.json": "0db960c775469fca8b175d4071ae2e7a556000d19723a3db1af3869031a4ea9e"
+  },
+  "config_hash": "52864954da0e05974fc441a0ff135c3ac612385a3beb14f36aba8574ea2a52d3",
+  "environment_lock_hash": null,
+  "environment_note": "Python 3.14.7 standard library",
+  "random_seed": null,
+  "estimator": "Textual checks and exact rational demeaning separately for each condition",
+  "inference": "Demonstrates absence of within-condition variation under the named assumption, not numerical bias in an unobserved estimator.",
+  "outputs": {
+    "research/literature_search_log.md": {
+      "entry": "19 November 2026 UTC, L01 fee-activation check",
+      "utf8_entry_sha256": "eb813293ea2abf0e4398fdf570c5771c3ae93b2c04464e1b093c0972636d91d9"
+    }
+  },
+  "results": {
+    "within_actual": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "within_calendar": [
+      "-2/3",
+      "1/3",
+      "1/3",
+      "0",
+      "0"
+    ],
+    "calendar_dates_before_March_30": 29,
+    "implementation_verified": false
+  },
+  "replay_python_from_repo_root": "from fractions import Fraction\nfrom pathlib import Path\nfrom datetime import date\nimport tarfile, json, hashlib, re\np=Path('data/manifests/fee-month-documents-20261119T033022028699Z.json')\nitems={}\nfor r in json.loads(p.read_bytes())['responses']:\n    assert r['status']==200\n    body=Path(r['path'])\n    assert hashlib.sha256(body.read_bytes()).hexdigest()==r['sha256']\n    items[r['name']]=body\nwith tarfile.open(items['qin-source']) as archive:\n    names=archive.getnames()\n    assert not any(Path(n).suffix.lower() in ('.py','.ipynb','.r','.do','.sql','.jl','.m') for n in names)\n    assert 'figures/event_study_combined_main.pdf' in names\n    paper=archive.extractfile('paper.tex').read().decode()\n    result=archive.extractfile('tables/tab_did_results.tex').read().decode()\n    assert 'Politics, News, Entertainment' in paper and '2026-03' in paper\n    assert 'Geopolitics, Diplomacy' in paper and r'\\textbf{Politics}' in paper.split('Geopolitics, Diplomacy')[0].splitlines()[-1]\n    assert 'dummy variable indicating fee reform activation' in paper and 'market and month fixed effects' in paper\n    assert '$0.00805$***' in result and '585,921' in result\n    assert 'placebo' not in paper.lower() and 'negative control' not in paper.lower()\ndoc=items['venue-changelog'].read_text(encoding='utf8')\nassert 'Only new markets created after March 6 are affected' in doc\nassert 'Geopolitical and world events markets remain fee-free.' in doc.split('**Mar 30, 2026**')[1].split('**Mar 17, 2026**')[0]\nassert 'Fee charged on the trade, in USDC.e.' in items['frozen-card'].read_text(encoding='utf8')\nvultax=items['vultax-article'].read_text(encoding='utf8')\nassert '724,786' in vultax and '727,813' in vultax and '9 and 26 times' in vultax\ndef within(values):\n    mean=Fraction(sum(values),len(values))\n    return [v-mean for v in values]\nactual_old,actual_new=within([0,0,0]),within([1,1])\ncalendar_old,calendar_new=within([0,1,1]),within([1,1])\nassert actual_old+actual_new == [0]*5\nassert calendar_old==[Fraction(-2,3),Fraction(1,3),Fraction(1,3)] and calendar_new==[0,0]\nassert (date(2026,3,30)-date(2026,3,1)).days==29\nprint(json.dumps(dict(within_actual=list(map(str,actual_old+actual_new)),within_calendar=list(map(str,calendar_old+calendar_new)),calendar_dates_before_March_30=29,implementation_verified=False)))",
+  "known_limitations": [
+    "No verified treatment code, exact daily inputs, actual historical switchers or outcome-level placebo supplied. No estimate independently reproduced. No conclusion that every March fill was coded treated.",
+    "The official rule for new March 6 crypto markets does not settle every category or rate. Prior help and changelog histories disagree for broad March coverage.",
+    "The Vultax fee validation uses shared tape and independent reported aggregate chain checks; no raw receipt re-analysis here."
+  ]
+}

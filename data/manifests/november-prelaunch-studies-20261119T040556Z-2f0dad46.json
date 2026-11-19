@@ -1,0 +1,111 @@
+{
+  "run_id": "november-prelaunch-studies-20261119T040556Z-2f0dad46",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://polbots.com/guides/who-wins-polymarket-btc-minute-markets",
+      "started_utc": "2026-11-19T04:05:56.189129+00:00",
+      "ended_utc": "2026-11-19T04:05:56.976194+00:00",
+      "http_status": "200",
+      "final_url": "https://polbots.com/guides/who-wins-polymarket-btc-minute-markets",
+      "content_type": [
+        "text/html; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 525385,
+      "sha256": "513e1a5d01b2414ade320ce74293488ea0002ccd986ea154dab7f1cc335d367c",
+      "path": "data/raw/november-prelaunch-studies-20261119T040556Z-2f0dad46/btc-week.body"
+    },
+    {
+      "url": "https://docs.polymarket.com/programs/fee-and-rebate-changes-november-2026.md",
+      "started_utc": "2026-11-19T04:05:56.976466+00:00",
+      "ended_utc": "2026-11-19T04:05:57.242777+00:00",
+      "http_status": "200",
+      "final_url": "https://docs.polymarket.com/programs/fee-and-rebate-changes-november-2026.md",
+      "content_type": [
+        "text/markdown; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 4167,
+      "sha256": "6137cbcc6da0b11722d44e2cbcfe3c557aac96e89fd7d0a421377e6f2b02dc5f",
+      "path": "data/raw/november-prelaunch-studies-20261119T040556Z-2f0dad46/launch.body"
+    },
+    {
+      "url": "https://docs.polymarket.com/programs/taker-rebates.md",
+      "started_utc": "2026-11-19T04:05:57.242853+00:00",
+      "ended_utc": "2026-11-19T04:05:57.476194+00:00",
+      "http_status": "200",
+      "final_url": "https://docs.polymarket.com/programs/taker-rebates.md",
+      "content_type": [
+        "text/markdown; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 10281,
+      "sha256": "8cb85f7d377dc5997cf42f78dbd08207cd95856a64fddb983fab91715c2f9ddc",
+      "path": "data/raw/november-prelaunch-studies-20261119T040556Z-2f0dad46/taker-manual.body"
+    },
+    {
+      "url": "https://docs.polymarket.com/programs/maker-rebates.md",
+      "started_utc": "2026-11-19T04:05:57.476256+00:00",
+      "ended_utc": "2026-11-19T04:05:57.700738+00:00",
+      "http_status": "200",
+      "final_url": "https://docs.polymarket.com/programs/maker-rebates.md",
+      "content_type": [
+        "text/markdown; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 8643,
+      "sha256": "74c8c200bc2cc7beb2d1aa8cbf3b8db0d4fec6fd2329f630cd152d85bfab0a6b",
+      "path": "data/raw/november-prelaunch-studies-20261119T040556Z-2f0dad46/maker-pools.body"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/houssem98/polymarket-btc-5m-research/6185751e7ba91659326570b2137d6fb2ec67e693/FINDINGS.md",
+      "started_utc": "2026-11-19T04:05:57.700818+00:00",
+      "ended_utc": "2026-11-19T04:05:58.017277+00:00",
+      "http_status": "200",
+      "final_url": "https://raw.githubusercontent.com/houssem98/polymarket-btc-5m-research/6185751e7ba91659326570b2137d6fb2ec67e693/FINDINGS.md",
+      "content_type": [
+        "text/plain; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 47918,
+      "sha256": "4bf18f954f493db8843e8edb43209bad3b28e94d5caebeb1ba5777fbf5be699c",
+      "path": "data/raw/november-prelaunch-studies-20261119T040556Z-2f0dad46/offset-results.body"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/houssem98/polymarket-btc-5m-research/6185751e7ba91659326570b2137d6fb2ec67e693/ladder.py",
+      "started_utc": "2026-11-19T04:05:58.017362+00:00",
+      "ended_utc": "2026-11-19T04:05:58.146293+00:00",
+      "http_status": "200",
+      "final_url": "https://raw.githubusercontent.com/houssem98/polymarket-btc-5m-research/6185751e7ba91659326570b2137d6fb2ec67e693/ladder.py",
+      "content_type": [
+        "text/plain; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 5365,
+      "sha256": "253b083035fab65222e37b29ebd5d4a9ba6b6ca78c16cd0cb7bce347f42100b1",
+      "path": "data/raw/november-prelaunch-studies-20261119T040556Z-2f0dad46/offset-collector.body"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/houssem98/polymarket-btc-5m-research/6185751e7ba91659326570b2137d6fb2ec67e693/gate_g2.py",
+      "started_utc": "2026-11-19T04:05:58.146341+00:00",
+      "ended_utc": "2026-11-19T04:05:58.282895+00:00",
+      "http_status": "200",
+      "final_url": "https://raw.githubusercontent.com/houssem98/polymarket-btc-5m-research/6185751e7ba91659326570b2137d6fb2ec67e693/gate_g2.py",
+      "content_type": [
+        "text/plain; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 4171,
+      "sha256": "f8b3b10939404840957d93e8b06b408c87a8ac08b6c2a82e2f574fd09181e034",
+      "path": "data/raw/november-prelaunch-studies-20261119T040556Z-2f0dad46/offset-favourite.body"
+    }
+  ]
+}

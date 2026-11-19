@@ -1,0 +1,96 @@
+{
+  "run_id": "prelaunch-book-methods-20261119T034501Z-a1c0da41",
+  "scope": "Publisher methods and documentation only. No unit records.",
+  "requests": [
+    {
+      "url": "https://zenodo.org/api/records/24292871/files/book-analyse.mjs/content",
+      "started_utc": "2026-11-19T03:45:01.042429+00:00",
+      "ended_utc": "2026-11-19T03:45:01.448575+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/24292871/files/book-analyse.mjs/content",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 7174,
+      "sha256": "e17cdcc8cf295e41640b648ee344654b21725df66bb11dd13bcfa1ac68977aac",
+      "path": "data/raw/prelaunch-book-methods-20261119T034501Z-a1c0da41/book-analyse.mjs.body"
+    },
+    {
+      "url": "https://zenodo.org/api/records/24292871/files/book-desk-measures.mjs/content",
+      "started_utc": "2026-11-19T03:45:01.448644+00:00",
+      "ended_utc": "2026-11-19T03:45:01.725495+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/24292871/files/book-desk-measures.mjs/content",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 5196,
+      "sha256": "674b9eba60c7105e85dcce58235b9835c25a0a941fa4a6d574561a9b76f2f92f",
+      "path": "data/raw/prelaunch-book-methods-20261119T034501Z-a1c0da41/book-desk-measures.mjs.body"
+    },
+    {
+      "url": "https://zenodo.org/api/records/24292871/files/read-2026-11-11-snapshot.mjs/content",
+      "started_utc": "2026-11-19T03:45:01.725546+00:00",
+      "ended_utc": "2026-11-19T03:45:02.131906+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/24292871/files/read-2026-11-11-snapshot.mjs/content",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 3944,
+      "sha256": "dc9946273ad15e53f12c4c6245f4fb32d8edbef0b24363fd119a17efdb2bf830",
+      "path": "data/raw/prelaunch-book-methods-20261119T034501Z-a1c0da41/read-2026-11-11-snapshot.mjs.body"
+    },
+    {
+      "url": "https://zenodo.org/api/records/24292871/files/read-2026-11-11-census.mjs/content",
+      "started_utc": "2026-11-19T03:45:02.131958+00:00",
+      "ended_utc": "2026-11-19T03:45:02.435884+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/24292871/files/read-2026-11-11-census.mjs/content",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 1882,
+      "sha256": "3d229d9bcd4eb4e0f3c8b7f28772ce0f8b04a7cc17383ff51432395d75041e21",
+      "path": "data/raw/prelaunch-book-methods-20261119T034501Z-a1c0da41/read-2026-11-11-census.mjs.body"
+    },
+    {
+      "url": "https://zenodo.org/api/records/24292871/files/README.md/content",
+      "started_utc": "2026-11-19T03:45:02.435930+00:00",
+      "ended_utc": "2026-11-19T03:45:02.685598+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/24292871/files/README.md/content",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 7983,
+      "sha256": "565ae30277416aa6393186c58b1f03bf0b3215698b0e0c174bf4d2f0d8e7e5b2",
+      "path": "data/raw/prelaunch-book-methods-20261119T034501Z-a1c0da41/README.md.body"
+    },
+    {
+      "url": "https://zenodo.org/api/records/24292871/files/read-2026-11-11-run.sh/content",
+      "started_utc": "2026-11-19T03:45:02.685654+00:00",
+      "ended_utc": "2026-11-19T03:45:02.948002+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/24292871/files/read-2026-11-11-run.sh/content",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 465,
+      "sha256": "4502fd127b567385c6ec2f63f256237c1624a744d3c2a819f5f9e72fc5a6a1a0",
+      "path": "data/raw/prelaunch-book-methods-20261119T034501Z-a1c0da41/read-2026-11-11-run.sh.body"
+    }
+  ]
+}

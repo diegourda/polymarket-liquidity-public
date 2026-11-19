@@ -1,0 +1,137 @@
+{
+  "run_id": "polyflux-v2-fee-replay-20261119T031824049142Z",
+  "created_at_utc": "2026-11-19T03:18:24.999909+00:00",
+  "mode": "falsification",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "research_plan_version": "Post-outcome exploratory source audit. November v1 and candidate rule unchanged.",
+  "question": "Do fee fields emitted by the published Polyflux V2 parser recover the actual taker debit in the July control?",
+  "estimand": "Parser-emitted taker fee in one selected documented mint versus on-chain collateral charge. Source-route diagnostic.",
+  "treatment_definition": null,
+  "outcomes": [
+    "fees on emitted rows",
+    "role and share preservation",
+    "raw cash debit"
+  ],
+  "sample": "One July receipt already selected and preserved; no Parquet rows, live data or new wallets.",
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/polyflux-io/polymarket-onchain-trades/4856f91013e55bee57cb421d51429b8e1f0642f5/extract/tracker_v2.py",
+      "local_file": "data/raw/polyflux-v2-fee-replay-20261119T031824049142Z/tracker.body",
+      "sha256": "0eda1a9661cd94e70eed867638c309271a2eb27379d2e745e9c532e79fc71c83",
+      "bytes": 107686,
+      "http_status": 200,
+      "started_utc": "2026-11-19T03:18:24.049480+00:00",
+      "ended_utc": "2026-11-19T03:18:24.242267+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/polyflux-io/polymarket-onchain-trades/4856f91013e55bee57cb421d51429b8e1f0642f5/extract/universal_extract_events.py",
+      "local_file": "data/raw/polyflux-v2-fee-replay-20261119T031824049142Z/driver.body",
+      "sha256": "4780cc2301d555a41c2f490b2165878ef1758508fa8b415b2f2b5f6c982db4d1",
+      "bytes": 23259,
+      "http_status": 200,
+      "started_utc": "2026-11-19T03:18:24.242285+00:00",
+      "ended_utc": "2026-11-19T03:18:24.357012+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/polyflux-io/polymarket-onchain-trades/4856f91013e55bee57cb421d51429b8e1f0642f5/release/build_release.py",
+      "local_file": "data/raw/polyflux-v2-fee-replay-20261119T031824049142Z/projection.body",
+      "sha256": "3b02660e0b06dcd295f35e84627b2ba5d70c9be1801163a0472a805d3b825d61",
+      "bytes": 1414,
+      "http_status": 200,
+      "started_utc": "2026-11-19T03:18:24.357031+00:00",
+      "ended_utc": "2026-11-19T03:18:24.450295+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/polyflux-io/polymarket-onchain-trades/4856f91013e55bee57cb421d51429b8e1f0642f5/LICENSE",
+      "local_file": "data/raw/polyflux-v2-fee-replay-20261119T031824049142Z/license.body",
+      "sha256": "fd855f3dea98b29f06152d4953c61c6c2a5d98c8cb548f5c88df72211d48873f",
+      "bytes": 1074,
+      "http_status": 200,
+      "started_utc": "2026-11-19T03:18:24.450310+00:00",
+      "ended_utc": "2026-11-19T03:18:24.789877+00:00"
+    },
+    {
+      "url": "https://huggingface.co/datasets/ieshuaganocry/polymarket-onchain-trades/raw/fe905c1dc9b62a4ac9a7e22929940beb2114a2b1/README.md",
+      "local_file": "data/raw/polyflux-v2-fee-replay-20261119T031824049142Z/card.body",
+      "sha256": "de6d9a232ef47a008d157b494a182b440c2dcd2fc7206e4e5130a0e04b7770ea",
+      "bytes": 23240,
+      "http_status": 200,
+      "started_utc": "2026-11-19T03:18:24.789893+00:00",
+      "ended_utc": "2026-11-19T03:18:24.999886+00:00"
+    }
+  ],
+  "receipt": {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "eth_getTransactionReceipt",
+      "params": [
+        "0x957409201589d6ca83e168adcc2e9f56364350b4cc5d50504bf46df51bbedbb5"
+      ]
+    },
+    "started_utc": "2026-11-19T00:07:22.178931+00:00",
+    "body_bytes": 23693,
+    "http_status": 200,
+    "sha256": "f18f7d580c81a1d9ceb88a55ef5133960012420e10b32f7e68f63e525bf30c25",
+    "local_file": "data/raw/v2-one-receipt-20261119T000721Z-a458e88b/eth_getTransactionReceipt.body",
+    "ended_utc": "2026-11-19T00:07:22.318790+00:00"
+  },
+  "input_manifests": {
+    "data/manifests/v2-one-receipt-20261119T000721Z-a458e88b.json": "95505138616ea05aceffd4ae08790e37f8cee6c2bdd9caf9ac7549668048ea81"
+  },
+  "config_hash": "1f507cce54571f5d747f73c5a93e491a0e886ffd3734499fd218612e89e91425",
+  "environment_lock_hash": null,
+  "environment": "CPython 3.14.7, stdlib only. Pinned publisher source verified by SHA-256, pure definitions extracted by AST.",
+  "random_seed": null,
+  "estimator": "Exact receipt cash units; unchanged external parser for trade projections. With and without known taker order intent.",
+  "inference": "No sampling inference.",
+  "known_limitations": [
+    "The exact released data file and historical build/runtime configuration were not inspected. This validates a source projection only.",
+    "Supplied intent is taken from the receipt summary, without fetching calldata. Block time is not used by this check.",
+    "July cannot establish November coverage, rule effectiveness, score, fee allocation or credit validation."
+  ],
+  "replay_python_from_repo_root": "import ast, hashlib, json\nfrom dataclasses import dataclass\nfrom datetime import datetime, timezone\nfrom decimal import Decimal\nfrom pathlib import Path\nfrom typing import Dict, List, Optional, Set\n\ndef body(entry):\n    payload = Path(entry[\"local_file\"]).read_bytes()\n    assert hashlib.sha256(payload).hexdigest() == entry[\"sha256\"]\n    return payload\n\ntracker = body(manifest[\"sources\"][0])\nreceipt = json.loads(body(manifest[\"receipt\"]))[\"result\"]\n# Execute only the unmodified parser, dataclasses, constants and two pure helpers.\nnames = {\"Event\", \"TradeEvent\", \"_exchange_label\", \"_compute_taker_fee\", \"parse_order_filled_logs_v2\"}\nconstants = {\"_NEG_RISK_EXCHANGE_V2_ADDR\", \"V2_EXCHANGE_CONTRACTS\"}\nnodes = [node for node in ast.parse(tracker).body if getattr(node, \"name\", None) in names or\n         (isinstance(node, ast.Assign) and getattr(node.targets[0], \"id\", None) in constants)]\nassert len(nodes) == len(names) + len(constants)\nexec(compile(ast.Module(body=nodes, type_ignores=[]), \"pinned_tracker_v2\", \"exec\"), globals())\nfills = [l for l in receipt[\"logs\"] if l[\"topics\"][0] == \"0xd543adfd945773f1a62f74f0ee55a5e3b9b1a28262980ba90b1a89f2ea84d8ee\"]\n[summary] = [l for l in receipt[\"logs\"] if l[\"topics\"][0] == \"0x174b3811690657c217184f89418266767c87e4805d09680c39fc9c031c0cab7c\"]\nassert len(fills) == 3\ninfo = {\"taker_wallet\": \"0x\" + summary[\"topics\"][2][-40:], \"taker_token_id\": str(int(summary[\"data\"][66:130], 16)), \"taker_side\": int(summary[\"data\"][2:66], 16)}\naddress_set = {a.lower() for a in V2_EXCHANGE_CONTRACTS}\nobservations = {}\nfor name, supplied in [(\"known_intent\", {receipt[\"transactionHash\"]: info}), (\"missing_intent\", {})]:\n    events = parse_order_filled_logs_v2(fills, address_set, {}, tx_taker_info=supplied)\n    takers = [e for e in events if e.wallet_role == \"taker\"]\n    passive = [e for e in events if e.wallet_role == \"maker\" and e.counterparty is not None]\n    assert [e.log_index for e in passive] == [1974, 1976]\n    assert [e.size for e in passive] == [15.07, 100] and [e.size for e in takers] == [15.07, 100]\n    assert [e.wallet_address for e in takers] == [info[\"taker_wallet\"]] * 2\n    observations[name] = {\"emitted_rows\": len(events), \"passive_rows\": len(passive), \"taker_rows\": len(takers),\n                          \"taker_fee_fields\": [e.fee for e in takers], \"taker_sides\": [e.operation_type for e in takers],\n                          \"taker_prices_rounded\": [round(e.price, 8) for e in takers]}\n    assert sum(e.fee for e in events) == 0\ndebit = sum(int(l[\"data\"],16) for l in receipt[\"logs\"] if\n            l[\"address\"].lower() == \"0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb\" and\n            l[\"topics\"][0] == \"0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef\" and\n            l[\"topics\"][1][-40:] == info[\"taker_wallet\"][2:])\nassert debit == 26_302_700\ncharged = int(fills[-1][\"data\"][258:322], 16)\nassert charged == 987_300\nassert debit - charged == 25_315_400\nprint(json.dumps({\"observations\": observations,\"cash_debit_micro_pUSD\": debit, \"fee_micro_pUSD\": charged}, sort_keys=True))",
+  "outputs": [
+    "research/audits/2026-11-19-polyflux-fee-projection.md"
+  ],
+  "result": {
+    "cash_debit_micro_pUSD": 26302700,
+    "fee_micro_pUSD": 987300,
+    "observations": {
+      "known_intent": {
+        "emitted_rows": 4,
+        "passive_rows": 2,
+        "taker_fee_fields": [
+          0.0,
+          0.0
+        ],
+        "taker_prices_rounded": [
+          0.22,
+          0.22
+        ],
+        "taker_rows": 2,
+        "taker_sides": [
+          "buy",
+          "buy"
+        ]
+      },
+      "missing_intent": {
+        "emitted_rows": 5,
+        "passive_rows": 2,
+        "taker_fee_fields": [
+          0.0,
+          0.0
+        ],
+        "taker_prices_rounded": [
+          0.78,
+          0.78
+        ],
+        "taker_rows": 2,
+        "taker_sides": [
+          "sell",
+          "sell"
+        ]
+      }
+    }
+  }
+}

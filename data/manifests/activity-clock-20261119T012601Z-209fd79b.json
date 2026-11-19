@@ -1,0 +1,32 @@
+{
+  "run_id": "activity-clock-20261119T012601Z-209fd79b",
+  "created_at_utc": "2026-11-19T01:26:02.526271+00:00",
+  "scope": "Official SDK conversion source and tests at the fixed revision. No accounts or API calls.",
+  "cap_bytes": 200000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/shared.ts",
+      "started_utc": "2026-11-19T01:26:01.859403+00:00",
+      "path": "data/raw/activity-clock-20261119T012601Z-209fd79b/shared.body",
+      "http_status": 200,
+      "bytes": 21304,
+      "complete": true,
+      "sha256": "6363bb3c27e06b6ae33216b9e1a1f0f17f7c6f52c962743b965b625caeab133b",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/shared.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:26:02.200551+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/shared.test.ts",
+      "started_utc": "2026-11-19T01:26:02.200587+00:00",
+      "path": "data/raw/activity-clock-20261119T012601Z-209fd79b/tests.body",
+      "http_status": 200,
+      "bytes": 4538,
+      "complete": true,
+      "sha256": "dfa9ee35bf29dbc650f0800b8fdd8e571fcd60f9ab910223ac3f8c0ee5ecc62b",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/shared.test.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:26:02.525934+00:00"
+    }
+  ]
+}

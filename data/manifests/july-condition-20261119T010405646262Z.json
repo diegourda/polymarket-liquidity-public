@@ -1,0 +1,95 @@
+{
+  "run_id": "july-condition-20261119T010405646262Z",
+  "created_at_utc": "2026-11-19T01:04:05.646262+00:00",
+  "mode": "exploratory",
+  "research_plan_version": "Independent follow-up to the frozen 19 November one-receipt scope. Same previously visible settlement and outcomes. No new acquisition.",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "worktree_scripts_sha256": {
+    "scripts/check_july_condition.py": "b8ef759e404ba826b750d9ee2a071cd3249b240646bd9ac3c4105bdeec513f89"
+  },
+  "question": "Does the archived July mint identify both filled positions by on-chain condition and partition?",
+  "estimand": "Exact CTF condition and index-set identity of the two outcome tokens delivered in one selected successful Polygon settlement.",
+  "sample": "One published July mint, deliberately selected for software validation, one taker, two passive orders, two position IDs.",
+  "treatment_definition": null,
+  "outcomes": [
+    "condition ID",
+    "binary partition entries",
+    "position IDs",
+    "complete sets and passive shares in integer micro-units"
+  ],
+  "input_manifests": {
+    "data/manifests/v2-one-receipt-20261119T000721Z-a458e88b.json": "95505138616ea05aceffd4ae08790e37f8cee6c2bdd9caf9ac7549668048ea81",
+    "data/manifests/v2-one-receipt-20261119T000721Z-a458e88b-cash-replay.json": "5b024f6dfb4ba9911a6883aee9e57b59481d07abfc6bc4c23ef470ab5801a7b7"
+  },
+  "input_bytes_sha256": {
+    "data/raw/v2-one-receipt-20261119T000721Z-a458e88b/eth_chainId.body": "4559ea083c821b9fbcecde1c4bb199edeed3e244fbf5748d9a2a6bc02d3234ff",
+    "data/raw/v2-one-receipt-20261119T000721Z-a458e88b/eth_getTransactionReceipt.body": "f18f7d580c81a1d9ceb88a55ef5133960012420e10b32f7e68f63e525bf30c25"
+  },
+  "config_path": "research/audits/2026-11-19-one-receipt-scope.md",
+  "config_hash": "125889cb9174822c766abe815888df31c09d6b228bc0d8db70c4e0f642ce20b1",
+  "runtime": {
+    "python": "3.14.7",
+    "openssl": "OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)",
+    "openssl_executable_sha256": "822034da8a01558c17cbe53f42f33985a6eaf7c89e21273779f9c6560d8c4d78"
+  },
+  "environment_lock_hash": null,
+  "random_seed": null,
+  "estimator": "Decode CTF and adapter split events; calculate root collection IDs by alt_bn128 hash-to-curve and position IDs by Ethereum Keccak-256; check all three batch hops, all individual deliveries and matching exchange fills.",
+  "inference": "Descriptive identity check on one previously observed settlement.",
+  "condition_evidence_log_indices": [
+    1969,
+    1971
+  ],
+  "batch_indices": [
+    1968,
+    1970,
+    1972
+  ],
+  "delivery_to_fill_indices": [
+    [
+      1973,
+      1974
+    ],
+    [
+      1975,
+      1976
+    ],
+    [
+      1979,
+      1980
+    ]
+  ],
+  "chain_id": 137,
+  "block_number": 90398405,
+  "block_hash": "0x460e7d4e03ccee5fa45903f81d481a691332ec3e2f7c318dcd82f8b396380a99",
+  "transaction_hash": "0x957409201589d6ca83e168adcc2e9f56364350b4cc5d50504bf46df51bbedbb5",
+  "command": "python -B scripts/check_july_condition.py",
+  "results": {
+    "condition_id": "0xa08c72c25c3c059d639f9faf86b3e1e7939b911a9cc6e40eafae630db1e25610",
+    "collateral": "0x3a3bd7bb9528e159577f7c2e685cc81a765002e2",
+    "raw_complete_sets": 115070000,
+    "taker_index_set": 1,
+    "taker_position_id": "0xdd1c35d88b59f110c582a8b7075e4d94f2e7439fc2de1f80faea1dd3ddae404f",
+    "passive_index_set": 2,
+    "passive_position_id": "0xe8cd246b3855efc20630f44b1ab57198ac5721068aca27cd77a563eccd19ead1",
+    "passive_share_amounts_raw": [
+      15070000,
+      100000000
+    ]
+  },
+  "falsification": "Rejected four separate in-memory perturbations: change the condition in both split events, reverse the partition, misroute the final batch, or substitute another order owner in the taker share transfer.",
+  "source_references": {
+    "conditional_tokens_deployed_source": "https://polygonscan.com/address/0x4D97DCd97eC945f40cF65F87097ACe5EA0476045#code",
+    "neg_risk_adapter_deployed_source": "https://polygonscan.com/address/0xd91E80cF2E7be2e162c6513ceD06f1dD0dA35296#code",
+    "exchange_source_revision": "https://github.com/Polymarket/ctf-exchange-v2/tree/ccc0596074f4dfd62c944fbca4de252893b82b4b"
+  },
+  "outputs": [
+    "data/manifests/july-condition-20261119T010405646262Z.json"
+  ],
+  "known_limitations": [
+    "Same archived receipt and same provider. Event families and commitment to position IDs provide within-receipt consistency. No independent chain finality or market metadata source.",
+    "No mapping of the condition to a named International question, token outcome label, market category or incentive eligibility.",
+    "No reward payment, signer attribution, original execution time, quote book, post-credit activity or causal effect identified.",
+    "Case-specific. Other receipts, nested parent collections and other contract deployments require separate validation."
+  ]
+}

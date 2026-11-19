@@ -14,10 +14,12 @@ from render_coauthor_report import HEIGHT, LEFT, OUTPUT, ROOT, WIDTH, linked, pa
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("edition", choices=["current"], nargs="?", default="current")
-    parser.parse_args()
-    pdf_name = "coauthor-decisions-current"
-    source = ROOT / "research/audits/coauthor-decisions-current.md"
+    parser.add_argument("edition", choices=["original", "payment-review", "settlement-clock", "current"], nargs="?", default="current")
+    edition = parser.parse_args().edition
+    suffix = "" if edition == "original" else f"-{edition}"
+    source_name = "coauthor-decisions-current" if edition == "current" else f"2026-11-19-coauthor-decisions{suffix}"
+    pdf_name = "coauthor-decisions-current" if edition == "current" else f"coauthor-decisions-2026-11-19{suffix}"
+    source = ROOT / "research/audits" / f"{source_name}.md"
     title, *pages = source.read_text(encoding="utf8").strip().split("\n\n## ")
     if len(pages) != 2:
         raise ValueError("Expected two review pages")

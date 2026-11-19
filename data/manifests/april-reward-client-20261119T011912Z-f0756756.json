@@ -1,0 +1,104 @@
+{
+  "run_id": "april-reward-client-20261119T011912Z-f0756756",
+  "created_at_utc": "2026-11-19T01:19:13.637644+00:00",
+  "scope": "Official archived TypeScript interfaces, dated examples, and pull request metadata only for internal source review. No endpoint was executed.",
+  "cap_bytes": 500000,
+  "requests": [
+    {
+      "url": "https://api.github.com/repos/Polymarket/clob-client/pulls/108",
+      "started_utc": "2026-11-19T01:19:12.068396+00:00",
+      "path": "data/raw/april-reward-client-20261119T011912Z-f0756756/108-pr.body",
+      "http_status": 200,
+      "bytes": 20003,
+      "complete": true,
+      "sha256": "cee7debd888ecdf3987ea82e1869b9e294c48c057bbad74edbeeb0a0bd71bb10",
+      "final_url": "https://api.github.com/repos/Polymarket/clob-client/pulls/108",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:19:12.313702+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/clob-client/e8c4ef271d9073629de3e6266fadc748867f2a15/src/types.ts",
+      "started_utc": "2026-11-19T01:19:12.313730+00:00",
+      "path": "data/raw/april-reward-client-20261119T011912Z-f0756756/108-types.body",
+      "http_status": 200,
+      "bytes": 8370,
+      "complete": true,
+      "sha256": "3b650f5d6c50dd11a8e204531127765540d5e4dc6f2eea0657584ee24bf557b5",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/clob-client/e8c4ef271d9073629de3e6266fadc748867f2a15/src/types.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:19:12.426560+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/clob-client/e8c4ef271d9073629de3e6266fadc748867f2a15/examples/rewards.ts",
+      "started_utc": "2026-11-19T01:19:12.426582+00:00",
+      "path": "data/raw/april-reward-client-20261119T011912Z-f0756756/108-example.body",
+      "http_status": 200,
+      "bytes": 1291,
+      "complete": true,
+      "sha256": "6dda273cebb38a0239ead8f84280ad8b555f9940128d8a60eebc8247cb8a064f",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/clob-client/e8c4ef271d9073629de3e6266fadc748867f2a15/examples/rewards.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:19:12.564470+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/clob-client/e8c4ef271d9073629de3e6266fadc748867f2a15/src/client.ts",
+      "started_utc": "2026-11-19T01:19:12.564491+00:00",
+      "path": "data/raw/april-reward-client-20261119T011912Z-f0756756/108-client.body",
+      "http_status": 200,
+      "bytes": 23291,
+      "complete": true,
+      "sha256": "a3936f7b323f26b3bb220ec658f336ac16dda3b8f628b1a4b39b65d7144fb43b",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/clob-client/e8c4ef271d9073629de3e6266fadc748867f2a15/src/client.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:19:12.892045+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/Polymarket/clob-client/pulls/109",
+      "started_utc": "2026-11-19T01:19:12.892065+00:00",
+      "path": "data/raw/april-reward-client-20261119T011912Z-f0756756/109-pr.body",
+      "http_status": 200,
+      "bytes": 20936,
+      "complete": true,
+      "sha256": "a6573c922bf09c8ee249cbfc18e859cb3196362b0ac62016d06c9804dea8594d",
+      "final_url": "https://api.github.com/repos/Polymarket/clob-client/pulls/109",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:19:13.119905+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/clob-client/edd55ef4f0a477126a0b56a4a3266fc4e1f579f6/src/types.ts",
+      "started_utc": "2026-11-19T01:19:13.119929+00:00",
+      "path": "data/raw/april-reward-client-20261119T011912Z-f0756756/109-types.body",
+      "http_status": 200,
+      "bytes": 9292,
+      "complete": true,
+      "sha256": "6d57cdb053b0c3c94eedabf441c452119a73460c834ac4405cdd1229999f5e48",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/clob-client/edd55ef4f0a477126a0b56a4a3266fc4e1f579f6/src/types.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:19:13.205077+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/clob-client/edd55ef4f0a477126a0b56a4a3266fc4e1f579f6/examples/rewards.ts",
+      "started_utc": "2026-11-19T01:19:13.205100+00:00",
+      "path": "data/raw/april-reward-client-20261119T011912Z-f0756756/109-example.body",
+      "http_status": 200,
+      "bytes": 1622,
+      "complete": true,
+      "sha256": "61219a78fdbc4f68ab5cc8c92ec20f83cddd4c55b2395a41092f14967a41cd82",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/clob-client/edd55ef4f0a477126a0b56a4a3266fc4e1f579f6/examples/rewards.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:19:13.313994+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/clob-client/edd55ef4f0a477126a0b56a4a3266fc4e1f579f6/src/client.ts",
+      "started_utc": "2026-11-19T01:19:13.314015+00:00",
+      "path": "data/raw/april-reward-client-20261119T011912Z-f0756756/109-client.body",
+      "http_status": 200,
+      "bytes": 25229,
+      "complete": true,
+      "sha256": "e8009172f385b7be6c94cc7fe769911329412aeecd29f02c20e54d5506707a94",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/clob-client/edd55ef4f0a477126a0b56a4a3266fc4e1f579f6/src/client.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:19:13.636963+00:00"
+    }
+  ]
+}
