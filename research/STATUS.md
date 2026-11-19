@@ -1,5 +1,19 @@
 # STATUS
 
+## Current handoff | 19 November 2026 UTC
+
+The [two-page decision brief](../output/pdf/coauthor-decisions-current.pdf) records observed execution opportunities and the limits of the available comparisons. Gate 0 remains open. Three records would change the next decision.
+
+- An ordered credit register and independently itemized settlement would identify the first eligible quote payment before inspecting fills.
+- Time-stamped rules, effective fees and an unaffected comparison would support a market-level test using the same 100-share order.
+- A prelisted November account-market roster, including inactive pairs, and independently dated scores and rebates would permit a check of the announced maker threshold. At the time of review the announced November 20 cutover was still ahead. The proposed material difference of 100 extra passive shares per pair over 24 hours awaits coauthor judgment.
+
+### 19 November clarification on the July settlement
+
+The July calculation concerns one transaction selected from a published paper. The local scope called for explicit approval before querying Polygon. The subsequent audit records that a general instruction to continue was interpreted as approval. The team made two read-only calls, one for the chain ID and one for the receipt. The record does not establish explicit approval of that exception. The original scope and audit are retained locally. The observed debit of 26.3027 pUSD includes a 0.9873 pUSD fee. This check establishes the cost of that transaction only. The [existing acquisition decision](decisions/2026-11-17-phase2-scope-proposal-approval.md) governs any further collection.
+
+## Previous handoff and research record
+
 Last update: 2026-11-18
 Current gate: Gate 0 (Institutional truth). In progress and open.
 Language: ASD-STE100 Simplified Technical English.
