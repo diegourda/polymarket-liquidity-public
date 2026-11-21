@@ -1,0 +1,91 @@
+import csv
+import gzip
+import json
+
+import pytest
+import requests
+
+from pmliq.analyze import analyze, proxies, regime
+from pmliq.collect import Client, book_metrics, parse_trade, write_rows
+
+
+@pytest.fixture
+def book():
+    return json.loads(
+        '{"bids":[{"price":"0.48","size":"20"},'
+        '{"price":"0.49","size":"10"}],'
+        '"asks":[{"price":"0.52","size":"40"},'
+        '{"price":"0.51","size":"30"}]}'
+    )
+
+
+def test_book(book):
+    m = book_metrics(book)
+    assert m["mid"] == 0.5
+    assert m["spread"] == pytest.approx(0.02)
+    assert m["bid_depth_1c"] == 10
+    assert m["ask_depth_2c"] == 70
+
+
+def test_empty_crossed_malformed(book):
+    assert book_metrics({})["mid"] is None
+    book["bids"][0]["price"] = ".9"
+    assert book_metrics(book)["mid"] is None
+    with pytest.raises(ValueError):
+        book_metrics({"bids": [{"price": "invalid", "size": "1"}]})
+
+
+def test_trade_key():
+    t = dict(
+        condition_id="c",
+        token_id="t",
+        side="BUY",
+        size=4,
+        price=0.4,
+        timestamp=100,
+        transaction_hash="hash",
+        proxy_wallet="wallet",
+    )
+    assert parse_trade(t) == parse_trade(dict(reversed(list(t.items()))))
+    assert parse_trade(t)["trade_key"] != parse_trade(dict(t, size=5))["trade_key"]
+
+
+def test_proxy():
+    quotes = [dict(time=90, mid=0.5), dict(time=220, mid=0.52)]
+    result = proxies(dict(timestamp=100, price=0.53, side="BUY"), quotes)
+    assert result == pytest.approx((0.03, 0.01, 0.02))
+    assert proxies(
+        dict(timestamp=100, price=0.53, side="SELL"), quotes
+    ) == pytest.approx((-0.03, -0.01, -0.02))
+    assert proxies(dict(timestamp=80, price=0.53, side="BUY"), quotes) is None
+    assert proxies(dict(timestamp=1000, price=0.53, side="BUY"), quotes) is None
+    assert proxies(dict(timestamp=100, price=0.53, side="UNKNOWN"), quotes) is None
+
+
+def test_storage_and_empty_analysis(tmp_path):
+    rows = [dict(collected_at="2026-01-01T00:00:00+00:00", value=1)]
+    write_rows(tmp_path, "example", rows, "one")
+    write_rows(tmp_path, "example", [], "two")
+    with gzip.open(next(tmp_path.rglob("*.gz")), "rt") as f:
+        assert list(csv.DictReader(f))[0]["value"] == "1"
+    with pytest.raises(FileExistsError):
+        write_rows(tmp_path, "example", rows, "one")
+    output = tmp_path / "report.md"
+    analyze(tmp_path, output)
+    assert "deduplicated fills=0" in output.read_text()
+    assert regime({}) == "unknown"
+
+
+def test_retries(monkeypatch):
+    client = Client(0)
+    calls = []
+
+    def fail(*args, **kwargs):
+        calls.append(1)
+        raise requests.Timeout("offline")
+
+    monkeypatch.setattr(client.session, "get", fail)
+    monkeypatch.setattr("pmliq.collect.time.sleep", lambda _: None)
+    with pytest.raises(requests.Timeout):
+        client.get("https://example.org")
+    assert len(calls) == 3

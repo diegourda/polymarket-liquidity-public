@@ -1,0 +1,49 @@
+name: Collect public liquidity data
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: liquidity-data
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - name: Restore existing data without mixing code branches
+        run: |
+          if git ls-remote --exit-code --heads origin data; then
+            git fetch origin data
+            git archive origin/data data | tar -x
+          fi
+      - run: python -m pmliq collect
+      - name: Commit only immutable data to data branch
+        run: |
+          mkdir -p "$RUNNER_TEMP/new-data"
+          cp -a data "$RUNNER_TEMP/new-data/"
+          if git show-ref --verify --quiet refs/remotes/origin/data; then
+            git worktree add "$RUNNER_TEMP/data-branch" origin/data
+          else
+            git worktree add --detach "$RUNNER_TEMP/data-branch" HEAD
+            git -C "$RUNNER_TEMP/data-branch" switch --orphan data
+          fi
+          cp -a "$RUNNER_TEMP/new-data/data" "$RUNNER_TEMP/data-branch/"
+          cd "$RUNNER_TEMP/data-branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f data/
+          if ! git diff --cached --quiet; then
+            git commit -m "Collect public data $(date -u +%FT%TZ)"
+            git push origin HEAD:data
+          fi
