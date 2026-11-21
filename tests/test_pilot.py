@@ -724,3 +724,29 @@ def test_rotating_crons_match_pilot_documentation():
         assert f"`{cron}`" in docs
     assert "  schedule:" in workflow and "  # schedule:" not in workflow
     assert "timeout-minutes: 35" in workflow
+
+
+def test_taker_rebate_not_inferred_from_advertised_fee_or_rebate(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    client.markets[0].update(
+        feesEnabled=True, rebateRate=0.5, feeSchedule={"rate": 0.02, "rebateRate": 0.5}
+    )
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.refresh("start")
+    rows = previous_rows(tmp_path, "markets")
+    assert len(rows) == 2
+    assert all(row["taker_rebate_program_covered"] == "" for row in rows)
+    assert all(row["taker_rebate_program_unknown"] == "True" for row in rows)
+    assert all("OTH-004" in row["taker_rebate_program_source"] for row in rows)

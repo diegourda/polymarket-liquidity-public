@@ -131,6 +131,9 @@ archive full Gamma/CLOB responses, so public availability itself remains UNKNOWN
 Do not substitute feesEnabled, category or advertised maker rebate parameters
 for account/market-specific taker rebate eligibility. Raw metadata is preserved
 for later review if fields become available.
+Changing this null tag requires a validated public source explicitly listing
+covered markets; an advertised rebate rate, maker rebate or positive fee alone
+does not establish taker-program coverage.
 
 ## Stops, budget and scheduling
 
