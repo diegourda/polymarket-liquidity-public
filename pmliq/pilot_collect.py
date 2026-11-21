@@ -256,6 +256,13 @@ class Pilot:
                     "token_settings",
                 )
 
+    def check_market_changes(self):
+        changed = (
+            set(self.store.state["rule_changes"]) | set(self.store.state["excluded"])
+        ) & self.markets.keys()
+        if len(changed) * 5 > len(self.markets):
+            raise StopPilot("rule_fee_reward_change_over_20_percent")
+
     def token_settings(self, market, gamma, clob, phase):
         condition, token = market["condition_id"], market["token_id"]
         fee = self.client.get(CLOB + "/fee-rate", token_id=token)
@@ -283,8 +290,6 @@ class Pilot:
             if condition not in changed:
                 changed.append(condition)
             self.gap("rule_contract_change", condition)
-            if len(changed) / len(self.markets) > 0.2:
-                raise StopPilot("rule_contract_change_over_20_percent")
         if old is None:
             self.store.state["baseline"][token] = dict(fees=current, contract=contract)
             self.write(
@@ -386,6 +391,8 @@ class Pilot:
             ],
         )
         self.store.save()
+
+        self.check_market_changes()
 
     def active_tokens(self):
         return [
@@ -794,6 +801,7 @@ def pilot(
         store, roster, config, run_id, client, clock, wall, sleep, socket_factory
     )
     try:
+        runner.check_market_changes()
         runs = previous_rows(root, "runs")
         used, source = budget_usage(runs, started, budget_request)
         manifest.update(budget_used_minutes=used, budget_source=source)

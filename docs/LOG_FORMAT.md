@@ -201,7 +201,12 @@ derived from the frozen Gamma data without reselection. Per-token tables quotes,
 fills, fees, markets, crosswalk and pilot_fee_regimes add `token_role` (yes/no
 string). pilot_fee_regimes also adds token_id; crosswalk.outcome is YES or NO.
 Baseline/first-seen settings are tracked per token; any token's fee/reward change
-excludes its entire market. `trade_polls.filtered_non_roster_token` is the integer
+excludes its entire market. The global stop counts the union of contract-changed
+and fee/reward-excluded markets, once per condition, against all frozen roster
+markets (including excluded ones). More than 20%, not exactly 20%, stops the
+job. Persisted changes are checked before acquisition at job start as well as
+on new observations. This revised rule applies to jobs using the updated code;
+prior logs/exclusions are not rewritten. `trade_polls.filtered_non_roster_token` is the integer
 count of omitted rows outside both frozen tokens (including missing IDs); raw
 HTTP responses preserve them. Duplicate/new_rows counts refer to these two
 tokens only. Run manifests/runs add `tokens_subscribed` integer; markets_subscribed
@@ -211,8 +216,11 @@ Trade polling uses offset pages (config trade_page_size=500, trade_page_cap=5).
 New trade_polls columns: `pages_fetched` integer; `window_start_reached` boolean;
 `endpoint_exhausted` boolean (short/empty page); `oldest_fill_ts` nullable Unix
 seconds float; `oldest_fill_ts_unknown` boolean; `trade_order_unknown` boolean.
-possibly_truncated means neither boundary nor exhaustion established before cap
-or stalled paging. Gap types add trade_page_cap, trade_pagination_stalled,
+`possibly_truncated` is true when polling ends without reaching the time boundary
+or exhausting results: a page cap, a repeated/stalled page, or a page error
+(including request/response errors, a deadline, or a STOP exception during a page
+request). It is not limited to full pages. Deadline/STOP cases write partial
+results and the flagged poll before propagating the exception. Gap types add trade_page_cap, trade_pagination_stalled,
 trade_pagination_incomplete, trade_order_unknown. Time-boundary completion requires
 observed nonincreasing, nonmissing timestamps across pages; this is not proof of
 atomic pagination or completeness. Raw pages are archived through raw_http.

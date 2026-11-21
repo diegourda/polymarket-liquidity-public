@@ -311,10 +311,12 @@ def test_market_exclusion_and_contract_stop(tmp_path):
     runner.refresh("start")
     assert runner.active_tokens() == ["t0", "n0"]
     client.rate = 5
-    runner.refresh("end")
+    with pytest.raises(StopPilot, match="over_20_percent"):
+        runner.refresh("end")
     assert runner.active_tokens() == []
     assert previous_rows(tmp_path, "pilot_fee_regimes")[-1]["excluded_from"]
     runner.store.state["excluded"] = {}
+    client.rate = 0
     client.markets[0]["description"] = "changed rules"
     with pytest.raises(StopPilot, match="over_20_percent"):
         runner.refresh("end")
@@ -505,8 +507,13 @@ def test_pilot_regimes_do_not_contaminate_legacy_history(tmp_path):
     )
     runner.refresh("start")
     client.rate = 5
-    runner.refresh("end")
-    assert len(previous_rows(tmp_path, "pilot_fee_regimes")) == 4
+    with pytest.raises(StopPilot, match="over_20_percent"):
+        runner.refresh("end")
+    assert [row["reason"] for row in previous_rows(tmp_path, "pilot_fee_regimes")] == [
+        "initial",
+        "initial",
+        "fee_or_reward_change",
+    ]
     assert changes([legacy], previous_rows(tmp_path, "fee_regimes")) == []
 
 
@@ -844,3 +851,126 @@ def test_later_trade_page_failure_preserves_fills_and_poll(tmp_path, error):
         g["gap_type"] for g in previous_rows(tmp_path, "gaps")
     }
     assert len(runner.seen) == 1
+
+
+@pytest.mark.parametrize("change", ["fee", "reward", "contract"])
+def test_combined_market_change_threshold_uses_frozen_markets(tmp_path, change):
+    client, config = prepare(tmp_path, count=5)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.refresh("start")
+    original_get = client.get
+
+    def get(url, **params):
+        if (
+            change == "fee"
+            and url.endswith("/fee-rate")
+            and params["token_id"] in ("t0", "n0")
+        ):
+            return {"base_fee": 5}
+        if change == "reward" and url.endswith("/markets/c0"):
+            return {
+                "maker_base_fee": 0,
+                "taker_base_fee": 0,
+                "rewards": {"daily_rate": 10},
+            }
+        return original_get(url, **params)
+
+    client.get = get
+    if change == "contract":
+        client.markets[0]["description"] = "changed rules"
+    runner.refresh("end")
+    runner.check_market_changes()  # Exactly one of five markets is not over 20%.
+    assert len(runner.markets) == 5
+    # Re-observation and both token sides cannot double-count the same market.
+    runner.refresh("end")
+    runner.store.state["excluded"]["outside-frozen-roster"] = "2026-11-21T12:00:05Z"
+    runner.check_market_changes()
+    client.markets[1]["description"] = "second changed market"
+    with pytest.raises(StopPilot, match="rule_fee_reward_change_over_20_percent"):
+        runner.refresh("end")
+    reloaded = Store(tmp_path, config["pilot_id"])
+    assert "c1" in reloaded.state["rule_changes"]
+
+
+def test_next_job_stops_from_persisted_combined_changes_before_requests(tmp_path):
+    client, config = prepare(tmp_path, count=5)
+    store = Store(tmp_path, config["pilot_id"])
+    store.state["excluded"]["c0"] = "2026-11-21T12:00:05Z"
+    store.state["rule_changes"] = ["c1", "c1"]
+    store.save()
+    client.calls.clear()
+    result = run(tmp_path, client, Clock())
+    assert result["status"] == "stopped"
+    assert result["stop_reason"] == "rule_fee_reward_change_over_20_percent"
+    assert client.calls == []
+    assert (
+        json.loads((tmp_path / "STOP.json").read_text())["reason"]
+        == result["stop_reason"]
+    )
+
+
+@pytest.mark.parametrize("change", ["fee", "reward"])
+def test_triggering_observations_are_persisted_before_global_stop(tmp_path, change):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "baseline",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.refresh("start")
+    if change == "fee":
+        client.rate = 5
+    else:
+        original_get = client.get
+
+        def get(url, **params):
+            if url.endswith("/markets/c0"):
+                return {
+                    "maker_base_fee": 0,
+                    "taker_base_fee": 0,
+                    "rewards": {"daily_rate": 10},
+                }
+            return original_get(url, **params)
+
+        client.get = get
+    result = run(tmp_path, client, clock)
+    assert result["status"] == "stopped"
+    assert result["stop_reason"] == "rule_fee_reward_change_over_20_percent"
+    triggering = {}
+    for table in ("fees", "markets", "crosswalk"):
+        rows = previous_rows(tmp_path, table)
+        assert len(rows) == 3
+        current = [r for r in rows if r["run_id"] == result["run_id"]]
+        assert len(current) == 1
+        triggering[table] = current[0]
+        if table != "markets":
+            assert current[0]["excluded"] == "True"
+    fee = json.loads(triggering["fees"]["settings"])
+    if change == "fee":
+        assert fee["token_base_bps"] == 5
+    else:
+        assert fee["rewards"] == {"daily_rate": 10}
+        assert json.loads(triggering["markets"]["clob"])["rewards"] == fee["rewards"]
+    assert (tmp_path / "STOP.json").exists()
+    assert run(tmp_path, client, clock)["reason"] == "existing_STOP_marker"
+    assert len(previous_rows(tmp_path, "fees")) == 3

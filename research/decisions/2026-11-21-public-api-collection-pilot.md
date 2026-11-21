@@ -61,3 +61,7 @@ Made at Quant Research's request after its format audit, within the same approva
 - **Both outcome tokens.** Books and fees are collected for both the YES and NO token of each rostered market, replacing "one YES token per market". Trades are reported per condition, so a NO fill otherwise has no book. The roster itself (which markets) is unchanged. Book bytes roughly double and stay under the 2 GB cap.
 - **Re-frozen roster.** The first freeze truncated the Gamma frame at one page of 100 markets and left every category unknown. It was re-frozen once from a paginated snapshot before any collection began. The first freeze is kept on the `data` branch as superseded, and the new manifest names it.
 - **Trade pagination.** Trade polls page back to the start of the poll window. Polls that hit the page cap are flagged as possibly truncated.
+
+## Amendment — 2026-11-21, global stop rule
+
+The spec's rule "stop if rule or contract changes affect more than 20% of markets" was implemented at first for contract-setting changes only. From the first job that runs the code merged with this amendment onward, the count also includes markets whose fee or reward settings changed. Each market is counted once, against the full frozen roster of 60 markets. Jobs before that point used the narrower rule; each job's run manifest records the code commit that applied. The exact effective time is the `started_at` of the first run manifest whose `git_commit` contains this change.
