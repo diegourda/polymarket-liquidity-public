@@ -153,6 +153,15 @@ class RosterStatus:
             if condition in self.markets and row.get("gamma"):
                 obs = observation(row, GAMMA, ref)
                 gamma = json.loads(row["gamma"])
+                if len(self.markets) > 100:
+                    matches = [
+                        r
+                        for r in refs[(row["run_id"], GAMMA)]
+                        if utc_seconds(r["at"]) <= utc_seconds(row["collected_at"])
+                        and condition in gamma_payloads.get(r["sha"], {})
+                    ]
+                    if matches:
+                        obs = matches[-1]
                 events[(obs["at"], "gamma", condition)] = (condition, gamma, obs)
         for row, ref in records(self.root, "quotes", runs):
             if row.get("pilot_id") != self.pilot_id:
@@ -192,7 +201,7 @@ class RosterStatus:
             if key[1] == "gamma"
         }
         for (_, sha), obs in successful_gamma.items():
-            if sha in gamma_payloads:
+            if sha in gamma_payloads and len(self.markets) <= 100:
                 for condition in self.markets:
                     events[(obs["at"], "gamma", condition)] = (
                         condition,
