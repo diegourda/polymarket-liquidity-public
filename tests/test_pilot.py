@@ -394,6 +394,8 @@ def test_first_poll_unknown_previous_end_is_explicit(tmp_path):
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
+    monkeypatch.setattr("pmliq.pilot_collect.sample_clock", lambda phase, **kwargs: [])
+
     def fail(*args, **kwargs):
         raise AssertionError("Network prohibited in offline tests")
 
@@ -479,6 +481,48 @@ def test_runner_cadence_provenance_dedup_and_boundaries(tmp_path, monkeypatch):
         for g in gaps
     )
     assert len(list((tmp_path / "run_manifests").glob("*.json"))) == 2
+
+
+def test_clock_diagnostics_failures_are_nonfatal_and_persisted(tmp_path):
+    from pmliq.pilot_clock import sample_clock
+
+    client, _ = prepare(tmp_path)
+    clock, phases = Clock(), []
+
+    def fail(*args, **kwargs):
+        raise OSError("mock NTP denied")
+
+    def sampler(phase, **kwargs):
+        phases.append(phase)
+        return sample_clock(phase, query=fail, **kwargs)
+
+    manifest = pilot(
+        tmp_path,
+        minutes=0.1,
+        client=client,
+        socket_factory=Socket,
+        clock=clock.mono,
+        wall=clock.wall,
+        sleep=clock.sleep,
+        clock_sampler=sampler,
+    )
+    assert manifest["status"] in ("completed", "deadline") and phases == [
+        "start",
+        "end",
+    ]
+    diagnostics = manifest["clock_diagnostics"]
+    assert len(diagnostics["ntp"]) == 4 and not diagnostics["timestamps_corrected"]
+    assert all(
+        row["offset_unknown"] and "mock NTP denied" in row["error"]
+        for row in diagnostics["ntp"]
+    )
+    saved = json.loads(
+        (tmp_path / "run_manifests" / f"{manifest['run_id']}.json").read_text()
+    )
+    assert saved["clock_diagnostics"] == diagnostics
+    runs = previous_rows(tmp_path, "runs")
+    assert len(json.loads(runs[0]["clock_diagnostics"])["ntp"]) == 2
+    assert json.loads(runs[-1]["clock_diagnostics"]) == diagnostics
 
 
 @pytest.mark.parametrize("event", ["workflow_dispatch", "schedule"])

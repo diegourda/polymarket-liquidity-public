@@ -22,6 +22,7 @@ from .history import previous_rows
 from .pilot_budget import allowed, budget_usage
 from .pilot_archive import previous_capture_ends
 from .pilot_config import DEFAULT_CONFIG, load_config
+from .pilot_clock import HTTPDates, sample_clock
 from .pilot_io import (
     Deadline,
     JobStorageLimit,
@@ -36,7 +37,7 @@ from .pilot_trigger import trigger_provenance
 from .pilot_roster_status import RosterStatus
 from .roster import decode_snapshot, digest
 
-VERSION = "pilot-0.4.1"
+VERSION = "pilot-0.4.2"
 
 
 def stamp(wall):
@@ -1093,6 +1094,7 @@ def pilot(
     wall=time.time,
     sleep=time.sleep,
     budget_request=None,
+    clock_sampler=None,
 ):
     config = load_config(config_path)
     if not math.isfinite(minutes) or not 0 < minutes <= 30:
@@ -1137,6 +1139,16 @@ def pilot(
     runner = Pilot(
         store, roster, config, run_id, client, clock, wall, sleep, socket_factory
     )
+    clock_sampler = clock_sampler or sample_clock
+    http_dates = client.http_dates if isinstance(client, PublicClient) else HTTPDates()
+    manifest["clock_diagnostics"] = dict(
+        version=1,
+        timestamps_corrected=False,
+        ntp=clock_sampler("start", wall=wall),
+        http_date_resolution_seconds=1,
+        http_offset_definition="server_date_minus_local_request_response_midpoint_seconds",
+        http_dates=http_dates.summary(),
+    )
 
     def finish_stop(error):
         runner.stop_acquisition(error)
@@ -1157,7 +1169,19 @@ def pilot(
         ):
             raise StopPilot("projected_Actions_use_exceeds_1800_minutes")
         manifest["budget_reserved_minutes"] = config["budget_reserve_minutes"]
-        runner.write("runs", [{**runner.base(), **manifest}], control=True)
+        runner.write(
+            "runs",
+            [
+                {
+                    **runner.base(),
+                    **manifest,
+                    "clock_diagnostics": json.dumps(
+                        manifest["clock_diagnostics"], sort_keys=True
+                    ),
+                }
+            ],
+            control=True,
+        )
         if store.state["raw_bytes"] >= store.cap:
             raise StopPilot("raw_size_cap_2GB")
         previous_end = store.state.get("last_job_end")
@@ -1171,7 +1195,14 @@ def pilot(
         store.state["last_quotes"] = {}
         if client is None:
             runner.client = PublicClient(
-                deadline, config["end_utc"], runner.gap, clock, wall, sleep, runner.raw
+                deadline,
+                config["end_utc"],
+                runner.gap,
+                clock,
+                wall,
+                sleep,
+                runner.raw,
+                http_dates=http_dates,
             )
         if socket_factory is None:
             from .pilot_ws import MarketSocket
@@ -1208,6 +1239,8 @@ def pilot(
             store.flush()
         except StopPilot as exc:
             finish_stop(exc)
+        manifest["clock_diagnostics"]["ntp"].extend(clock_sampler("end", wall=wall))
+        manifest["clock_diagnostics"]["http_dates"] = http_dates.summary()
         finished = stamp(wall())
         store.state["last_job_end"] = finished
         store.save()
@@ -1230,7 +1263,19 @@ def pilot(
         manifest["coverage_tokens_without_quotes"] = sorted(
             set(runner.tokens) - runner.covered_tokens
         )
-        runner.write("runs", [{**runner.base(), **manifest}], control=True)
+        runner.write(
+            "runs",
+            [
+                {
+                    **runner.base(),
+                    **manifest,
+                    "clock_diagnostics": json.dumps(
+                        manifest["clock_diagnostics"], sort_keys=True
+                    ),
+                }
+            ],
+            control=True,
+        )
         folder = Path(root) / "run_manifests"
         folder.mkdir(parents=True, exist_ok=True)
         with (folder / f"{run_id}.json").open("x") as f:

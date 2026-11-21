@@ -1,5 +1,44 @@
 # Research log contract (v1)
 
+## Per-job clock diagnostics (`pilot-0.4.2`)
+
+Effective from the first job after the clock-diagnostics amendment merges.
+Immutable run manifests contain a `clock_diagnostics` object; `runs` stores
+the same structure as a JSON string. Version 1 has `timestamps_corrected=false`,
+`ntp`, `http_dates`, `http_date_resolution_seconds=1`, and
+`http_offset_definition=server_date_minus_local_request_response_midpoint_seconds`.
+The initial runs row contains start samples; final evidence adds end samples
+and HTTP summaries, including on deadline/stop/failure paths.
+
+Each `ntp` entry has `phase` (`start`/`end`), `server`, UTC ISO-8601
+`query_started_at`, `query_finished_at`, `local_send_at`, `local_receive_at`,
+`server_receive_at`, `server_transmit_at`, `offset_seconds`,
+`round_trip_delay_seconds`, `stratum`, `offset_unknown`,
+`round_trip_delay_unknown`, `stratum_unknown`, and nullable `error`.
+`server_address` contains the resolved IP/port pair (or null with
+`server_address_unknown=true`); `request_hex` and `response_hex` preserve the
+retained NTP packet bytes, including rejected responses, when available.
+Offset is `((server_receive-local_send)+(server_transmit-local_receive))/2`;
+positive means server ahead. Delay subtracts server processing time from local
+elapsed time. Missing/rejected values are null, never manufactured zeroes.
+Observed invalid strata (e.g. kiss-of-death 0) are retained with an error while
+offset/delay remain unknown. DNS/UDP waits are bounded to two seconds/phase.
+Servers are `time.google.com` and `pool.ntp.org`; unauthenticated NTP and
+asymmetric routing limit interpretation. See PILOT.md for validation checks.
+
+`http_dates` has `gamma`, `clob_books`, `data_trades` summaries, each containing
+`count`, `valid_count`, `missing_date_count`, `invalid_date_count`,
+`local_clock_step_count`, `offset_unknown` and `offset_seconds` with nullable
+`min`, `median`, `max`. An entirely empty/invalid group has null statistics and
+`offset_unknown=true`. Counts include every matching HTTP response, including
+HTTP error/retry responses, but not failures without a response. The Date
+observation uses local request/response midpoint, before raw persistence and
+parsing. A >0.1-second wall-versus-monotonic elapsed discrepancy rejects an
+observation as a local clock step. One-second Date quantization, caching/CDNs
+and transport asymmetry preclude interpreting this as precise venue clock skew.
+No additional HTTP requests, timestamp corrections or historical rewrites occur.
+
+
 ## Additive pilot amendment: roster observations and first-poll backfill
 
 Effective from the first post-merge job using this amendment's code. No existing

@@ -1,5 +1,14 @@
 # STATUS
 
+## 21 November 2026 UTC — clock diagnostics amendment
+
+Owner requested bounded, non-fatal per-job SNTP start/end observations and
+summaries of existing HTTP Date headers; diagnostic only, no timestamp
+correction. Effective from the first job after this amendment merges; see the
+[pilot decision](decisions/2026-11-21-public-api-collection-pilot.md).
+Nine historical backfill annotations were additively committed to `data` in
+`9435f91b72e15550dcb264a06af6dbd338b7144d`; rerun found 0 new / 9 existing.
+
 ## 21 November 2026 UTC — public read-only collection pilot
 
 The user approved a small, free collection pilot on Polymarket's public read-only APIs, recorded in the [pilot decision](decisions/2026-11-21-public-api-collection-pilot.md). It covers 48 hours, 21–23 November, with a frozen roster of up to 60 markets. It is a Gate 1 data-feasibility check only. **Gate 0 remains OPEN**, and no treatment or comparison is constructed. Two items are open for the user: SRC-015 (Terms of Use) and storing raw pilot data in Git on the `data` branch.
