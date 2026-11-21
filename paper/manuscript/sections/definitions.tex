@@ -88,7 +88,31 @@ $\delta\le 0.10$; larger bands are not measurable from normalized rows
 \paragraph{Prevailing state.} For an event at time $\tau$, the prevailing state
 is the latest valid snapshot with $t\le\tau$ and $\tau-t\le\Delta_{\max}$. If
 none exists the event has no prevailing state and is counted as unmatched, not
-dropped. No snapshot received after $\tau$ is ever used as prevailing.
+dropped. No snapshot received after $\tau$ is ever used as prevailing. The
+comparison of $t$ with $\tau$ crosses two clocks; \S\ref{sec:clock} sets out
+how this is handled.
+
+\paragraph{Clocks.}\label{sec:clock} Three times are recorded: the exchange
+trade time $\tau_i$ (Data API, whole seconds), the book timestamp $t^{\text{bk}}$
+(CLOB, milliseconds) and the local receipt time $t^{\text{rx}}$ (collector
+clock). The offset between the collector clock and the exchange is not measured
+\epi{verified, LOG\_FORMAT.md}, so a tolerance on $\tau-t^{\text{rx}}$ alone
+cannot rule out that a state matched as prevailing already reflects the trade.
+That error mixes post-trade information into $m^-_i$ and biases $e$ and
+$\lambda(h)$. The prevailing-state rule is therefore made conservative against
+look-ahead: a state is eligible only if $t^{\text{rx}}\le\tau_i$ \emph{and}
+$t^{\text{bk}}<\lfloor\tau_i\rfloor$, so both clocks place it strictly before
+the trade's second. Direct measurement of the collector's clock offset is being added
+to the logger from job~11 or~12 of the pilot \epi{planned, not yet done}; until
+it lands, the offset is bounded only indirectly, and earlier jobs never have a
+measured offset. Matches that pass under one clock but not the other are
+counted as \emph{clock-ambiguous} and reported. The distribution of
+$t^{\text{rx}}-t^{\text{bk}}$ per token, which combines latency, clock offset
+and book staleness, is reported before any outcome. Matching on either clock
+alone is a robustness check. That the Data API and CLOB clocks agree is
+\epi{assumption, not verified}. \open{the two-clock eligibility rule is
+proposed here and needs a dated sign-off; the 21~November parameter decision
+fixed $\Delta_{\max}$, not the clock rule}.
 The primary tolerance is $\Delta_{\max}=30$~s, two REST checkpoint
 intervals of 15~s; the legacy log contract's 180~s is a robustness check
 (\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}, fixed before any outcome was inspected).
@@ -108,8 +132,16 @@ and symmetrically $C^{\text{sell}}_{jt}(Q)=m_{jt}-\bar P^{\text{sell}}_{jt}(Q)$.
 For fixed $Q$ on an unchanged book, $\bar P^{\text{buy}}$ is weakly increasing in
 $Q$. This is a walk of displayed depth, \emph{not an observed fill}: hidden
 liquidity, cancellations during execution and queue priority are not observed.
-The all-in cost adds the applicable taker fee per share (below) once the fee
-schedule for that market and date is verified. The reference size is
+$C(Q)$ is measured against the midpoint and \emph{before fees}; it is the
+primary cost measure throughout. The \emph{fee-inclusive} cost adds the taker
+fee per share for the same hypothetical order,
+\begin{equation}
+  C^{\text{fee}}_{jt}(Q)=C_{jt}(Q)+\frac{F_{jt}(Q)}{Q},
+\end{equation}
+with $F_{jt}(Q)$ the taker fee in collateral for $Q$ shares at the walked
+prices. $C^{\text{fee}}$ is computed only for a market and date whose fee
+schedule, formula variant and charging side are verified (\S\ref{sec:fees});
+otherwise it is undefined, not set equal to $C(Q)$. The reference size is
 $Q=100$ shares, as in the project's earlier fixed-share designs (\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}).
 
 \subsection{Fills, trade sign and fill-quality measures}
@@ -125,6 +157,17 @@ transaction may collapse, so counts are approximate.
 \epi{verified, LOG\_FORMAT.md}; $s_i$ is therefore a proxy. Sensitivity to
 signing is assessed with a quote rule ($s_i=\operatorname{sign}(p_i-m^-_i)$,
 undefined at the midpoint) against the public side.
+
+\paragraph{Signing error.} Let $s^*_i$ be the true aggressor sign and
+$s_i=s^*_i\,\varepsilon_i$ the observed proxy, with $\varepsilon_i\in\{-1,+1\}$.
+For any fill-level quantity $x_i$ (such as $p_i-m^-_i$ or $m^{+h}_i-m^-_i$),
+$\E[s_i x_i]=\E[s^*_i x_i]-2\,\E[s^*_i x_i\1\{\varepsilon_i=-1\}]$. The bias
+therefore depends on which fills are mis-signed. Only under the assumption that
+errors occur with probability $\pi$ independently of $(s^*_i,x_i)$ does
+$\E[s_i x_i]=(1-2\pi)\,\E[s^*_i x_i]$ hold, an attenuation toward zero
+\epi{assumption, not verified}. Errors that concentrate in fills with large
+or small price moves can bias $e$, $r(h)$ and $\lambda(h)$ in either direction,
+so no direction of bias is asserted.
 
 \paragraph{Effective spread, realized spread, price impact.} With $m^-_i$ the
 prevailing midpoint and $m^{+h}_i$ the midpoint of the first valid state
@@ -153,7 +196,7 @@ $\lambda_i(h)$ \epi{assumption: cut-offs to be fixed with the horizon}.
 window both equally weighted and share-weighted, $\sum_i q_i r_i/\sum_i q_i$.
 The unmatched share is reported alongside every aggregate.
 
-\subsection{Fees and net measures}
+\subsection{Fees and net measures}\label{sec:fees}
 
 The fee guide archived on 20~February~2026 defines, for $C$ shares at price $p$,
 $F=C\,k\,[p(1-p)]^{\epsilon}$ with $(k,\epsilon)=(0.25,2)$ for covered crypto

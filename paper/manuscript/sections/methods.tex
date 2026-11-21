@@ -2,10 +2,54 @@
 
 \subsection{Research question and claims not made}
 The study asks how paying for displayed quotes versus paying (or charging) for
-executions changes the cost, depth and adverse-selection exposure of
-executable liquidity. Null and mixed findings are admissible. While Gate~0 is
-open the paper states no treatment effect, no fee-versus-no-fee contrast and no
-conclusion about fill quality.
+executions changes liquidity. ``Real'' liquidity is split into three questions,
+each with its own measures:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Question & Main measures\\
+\midrule
+Q1. Does the incentive increase \emph{displayed} liquidity? & $S$, $D(\delta)$\\
+Q2. Does it improve liquidity \emph{available to takers}? & $C(Q)$, $C^{\text{fee}}(Q)$, executable depth\\
+Q3. Does it improve provision \emph{after adverse selection}? & $r(h)$, $\lambda(h)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Q2 and Q3 take different sides of the same trade. Better execution for takers
+need not mean better outcomes for makers, and the reverse also holds. A fill
+rebate can compensate makers for adverse selection, raising their net realized
+spread, without lowering $C(Q)$ for takers. A quote reward can raise $D(\delta)$
+(Q1) without raising depth that survives to execution (Q2). Each question is
+reported separately and no single index combines them. Null and mixed findings
+are admissible. While Gate~0 is open the paper states no treatment effect, no
+fee-versus-no-fee contrast and no conclusion about fill quality.
+
+\subsection{Identification: the unresolved core}
+A difference in liquidity across markets is not an incentive effect. Markets
+with and without fees, or with and without quote rewards, differ in traders,
+event risk, information flow, horizon and category. The fee-enabled and no-fee
+strata in the pilot are a sampling frame for measurement, not treatment and
+control groups. The title question can be answered only through a policy change
+that moves one incentive while the other main conditions stay sufficiently
+stable, with a comparison group the change did not affect. The plan is to
+analyse one such change well, not several weakly.
+
+Two candidates are recorded in the policy ledger. Neither is yet a credible
+experiment:
+\begin{itemize}
+  \item \emph{January 2026 maker-rebate pool change} in 15-minute crypto
+  markets (ledger MR-001, MR-002): the pool share moved from 100\% to 20\% of
+  taker fees between the 9--11 and 12--18~January periods \epi{verified as
+  published}. Implementation, actual weights and payouts are \epi{unknown}, and
+  the taker fee began in the same market class four days earlier.
+  \item \emph{November 2026 maker tiers} (ledger MR-A-2026-11-20): announced for
+  20~November 23:59~UTC \epi{verified as announced; rollout unknown}. Revised
+  taker fees and taker rebates (TF-A-, OTH-A-2026-11-20) were announced for the
+  same time, so the maker incentive does not move alone.
+\end{itemize}
+Before either can be used, the affected markets, the implementation date,
+concurrent changes and a comparison group must be verified from primary
+records. A candidate that fails this is dropped rather than weakened.
 
 \subsection{Data: public read-only collection pilot}
 \paragraph{Scope.} Polymarket public endpoints only: CLOB REST books,
@@ -67,7 +111,11 @@ A fill in a planned gap, or after an observed configuration change, is never
 imputed from a neighbouring job.
 
 \subsection{Feasibility criteria (Gate~1)}
-The pilot establishes feasibility, not effects. The thresholds below were fixed
+The pilot establishes technical feasibility, not effects and not
+identification. Passing Gate~1 shows that the measures can be computed from
+public data at the stated cadence. It does not show that any comparison will
+identify an incentive effect: that is judged separately, at Gate~0 and Gate~2,
+by the policy-change design above. The thresholds below were fixed
 on 21~November~2026, before any outcome was examined
 (\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision}).
 Gate~1 passes only if all three hold:
@@ -90,19 +138,17 @@ rather than measured with weaker proxies.
 No estimand below is evaluated until Gate~0 closes and an identification card
 is accepted. Candidate primary outcomes, in order:
 \begin{enumerate}
-  \item all-in cost $C(Q)$ of the reference marketable order, by side,
-  time-weighted over valid states;
-  \item time-weighted band depth $D(\delta)$ with snapshot persistence
-  diagnostics;
-  \item the share-weighted realized half-spread $r(h)$ and price impact
-  $\lambda(h)$ of public fills.
+  \item Q2: pre-fee cost $C(Q)$ of the reference marketable order, by side,
+  time-weighted over valid states; $C^{\text{fee}}(Q)$ only where the fee
+  schedule is verified;
+  \item Q1: time-weighted band depth $D(\delta)$ and quoted spread $S$, with
+  snapshot persistence diagnostics;
+  \item Q3: the share-weighted realized half-spread $r(h)$ and price impact
+  $\lambda(h)$ of public fills, gross and, where rebates are verified, net.
 \end{enumerate}
-Comparisons across incentive regimes require a verified, market-level policy
-variation with a documented counterfactual: for example the January maker
-rebate pool change in recurring crypto contracts at fixed underlying, slot and
-time to expiry, or the announced November maker tier. Each design and its
-failure modes are documented in the project's identification cards; none is
-selected here.
+Comparisons across incentive regimes require the verified policy variation
+described above. Each design and its failure modes are documented in the
+project's identification cards; none is selected here.
 
 \subsection{Inference}
 Fill-level observations within a market and hour are dependent. Uncertainty is
@@ -115,14 +161,16 @@ fixed in a dated plan before outcomes are inspected is labelled exploratory.
 
 \subsection{Threats to measurement}
 \begin{itemize}
-  \item \emph{Signing}: the public side may not identify the aggressor;
-  misclassification biases $r$ and $\lambda$ toward zero.
+  \item \emph{Signing}: the public side may not identify the aggressor; the
+  direction of the resulting bias depends on which fills are mis-signed
+  (see \emph{Signing error} in the definitions).
   \item \emph{Sampling cadence}: snapshots every 15~s cannot show
   intra-interval book changes, so fleeting liquidity and quote survival are not
   identified at shorter scales.
   \item \emph{Clock alignment}: trade times have one-second resolution and
-  local clock offset is not measured; results are re-estimated with
-  $\pm$1--2~s alignment shifts.
+  local clock offset is not measured; the two-clock rule
+  (\S\ref{sec:clock}) guards against look-ahead, clock-ambiguous matches are
+  reported, and results are re-estimated with $\pm$1--2~s alignment shifts.
   \item \emph{Selection}: the roster is volume-ranked; fee status is confounded
   with category; trades in planned gaps are missing by design, not at random
   with respect to time of day.
