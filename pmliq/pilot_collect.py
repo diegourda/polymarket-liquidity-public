@@ -1,0 +1,695 @@
+"""Bounded public acquisition. No book reconstruction or outcome comparisons."""
+
+import base64
+import gzip
+import hashlib
+import json
+import math
+import re
+import time
+import uuid
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+
+from .collect import CLOB, GAMMA, market_category, parse_trade
+from .history import previous_rows
+from .pilot_budget import allowed, budget_usage
+from .pilot_config import DEFAULT_CONFIG, load_config
+from .pilot_io import (
+    Deadline,
+    PublicClient,
+    StopPilot,
+    Store,
+    active_window,
+    utc_seconds,
+)
+from .provenance import provenance
+from .roster import digest
+
+VERSION = "pilot-0.4.0"
+
+
+def stamp(wall):
+    return datetime.fromtimestamp(wall, timezone.utc).isoformat()
+
+
+def frozen_roster(root, pilot_id):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", pilot_id):
+        raise ValueError("Unsafe pilot ID")
+    path = Path(root) / "roster" / f"{pilot_id}.json"
+    roster = json.loads(path.read_text())
+    if roster["sha256"] != digest(roster["selected"]):
+        raise ValueError("Roster list checksum mismatch")
+    raw_path = Path(root) / roster["raw_snapshot_path"]
+    if raw_path.resolve().parent != path.resolve().parent:
+        raise ValueError("Snapshot must be next to roster")
+    compressed = raw_path.read_bytes()
+    if hashlib.sha256(compressed).hexdigest() != roster["raw_snapshot_gzip_sha256"]:
+        raise ValueError("Roster snapshot checksum mismatch")
+    raw = gzip.decompress(compressed)
+    if (
+        hashlib.sha256(raw).hexdigest() != roster["raw_snapshot_sha256"]
+        or digest(json.loads(raw)) != roster["snapshot_sha256"]
+    ):
+        raise ValueError("Roster snapshot checksum mismatch")
+    selected = roster["selected"]
+    if (
+        not selected
+        or len(selected) > 60
+        or len({m["token_id"] for m in selected}) != len(selected)
+    ):
+        raise ValueError("Roster must contain 1..60 unique YES tokens")
+    return roster, hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def top_book(book, limit=20):
+    result = {}
+    for side in ("bids", "asks"):
+        levels = book.get(side)
+        for level in levels if levels is not None else []:
+            price, size = float(level["price"]), float(level["size"])
+            if not (
+                math.isfinite(price)
+                and 0 <= price <= 1
+                and math.isfinite(size)
+                and size >= 0
+            ):
+                raise ValueError("Invalid book level")
+        result[side] = (
+            None
+            if levels is None
+            else sorted(
+                levels, key=lambda x: float(x["price"]), reverse=side == "bids"
+            )[:limit]
+        )
+    bid = float(result["bids"][0]["price"]) if result["bids"] else None
+    ask = float(result["asks"][0]["price"]) if result["asks"] else None
+    valid = bid is not None and ask is not None and ask >= bid
+    return dict(
+        bids=json.dumps(result["bids"]),
+        asks=json.dumps(result["asks"]),
+        best_bid=bid,
+        best_ask=ask,
+        mid=(bid + ask) / 2 if valid else None,
+        spread=ask - bid if valid else None,
+        book_incomplete=not valid,
+        levels_unknown=result["bids"] is None or result["asks"] is None,
+        book_crossed=bid is not None and ask is not None and bid > ask,
+        book_timestamp=book.get("timestamp"),
+        book_hash=book.get("hash"),
+    )
+
+
+def settings(gamma, clob, fee):
+    # Do not infer fees, rebates or program coverage from category or missing data.
+    return dict(
+        fees_enabled=gamma.get("feesEnabled"),
+        fee_type=gamma.get("feeType"),
+        fee_schedule=gamma.get("feeSchedule"),
+        token_base_bps=fee.get("base_fee"),
+        maker_base_bps=clob.get("maker_base_fee"),
+        taker_base_bps=clob.get("taker_base_fee"),
+        gamma_maker_bps=gamma.get("makerBaseFee"),
+        gamma_taker_bps=gamma.get("takerBaseFee"),
+        rewards=clob.get("rewards"),
+        clob_rewards=gamma.get("clobRewards"),
+        rebate_rate=gamma.get("rebateRate"),
+        fee_version=clob.get("fee_version"),
+    )
+
+
+def contract_settings(gamma, clob):
+    return dict(
+        condition=gamma.get("conditionId"),
+        tokens=gamma.get("clobTokenIds"),
+        outcomes=gamma.get("outcomes"),
+        question=gamma.get("question"),
+        description=gamma.get("description"),
+        resolution_source=gamma.get("resolutionSource"),
+        exchange=clob.get("exchange"),
+        exchange_version=clob.get("exchange_version"),
+        contract_address=clob.get("contract_address"),
+        neg_risk=gamma.get("negRisk"),
+    )
+
+
+class Pilot:
+    def __init__(
+        self, store, roster, config, run_id, client, clock, wall, sleep, socket_factory
+    ):
+        self.store, self.roster, self.config, self.run_id = (
+            store,
+            roster,
+            config,
+            run_id,
+        )
+        self.client, self.clock, self.wall, self.sleep = client, clock, wall, sleep
+        self.markets = {m["condition_id"]: m for m in roster["selected"]}
+        self.tokens = {m["token_id"]: m for m in roster["selected"]}
+        self.counts, self.errors = Counter(), 0
+        self.socket_factory, self.socket = socket_factory, None
+        self.seen = {
+            r["trade_key"]
+            for r in previous_rows(store.root, "fills")
+            if r.get("trade_key")
+        }
+        self.last_poll = {}
+        self.ws_notices = 0
+        self.covered_tokens = set()
+        self.capture_started_at = None
+        self.capture_finished_at = None
+
+    def write(self, table, rows, control=False):
+        self.store.write(table, rows, self.run_id, control=control)
+        self.counts[table] += len(rows)
+
+    def base(self, at=None):
+        return dict(
+            run_id=self.run_id,
+            pilot_id=self.config["pilot_id"],
+            collected_at=at or stamp(self.wall()),
+        )
+
+    def gap(self, kind, reason, token=None, start=None, end=None):
+        self.write(
+            "gaps",
+            [
+                dict(
+                    **self.base(),
+                    gap_type=kind,
+                    reason=reason,
+                    token_id=token,
+                    gap_start=start,
+                    gap_end=end,
+                )
+            ],
+            control=True,
+        )
+
+    def raw(self, source, content):
+        self.write(
+            "raw_http",
+            [
+                dict(
+                    **self.base(),
+                    source=source,
+                    sha256=hashlib.sha256(content).hexdigest(),
+                    payload_base64=base64.b64encode(content).decode(),
+                )
+            ],
+        )
+
+    def safe(self, operation, kind):
+        try:
+            return operation()
+        except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+            self.errors += 1
+            self.gap("endpoint_error", f"{kind}:{type(exc).__name__}")
+            return None
+
+    def refresh(self, phase):
+        ids = list(self.markets)
+        snapshot = self.client.get(GAMMA + "/markets", condition_ids=ids, limit=100)
+        gamma_by_id = {m["conditionId"]: m for m in snapshot}
+        for condition, market in self.markets.items():
+            if condition in self.store.state["excluded"]:
+                continue
+            gamma = gamma_by_id.get(condition)
+            if gamma is None:
+                self.gap("metadata_missing", condition)
+                continue
+            self.safe(
+                lambda: self.market_settings(market, gamma, phase), "market_settings"
+            )
+
+    def market_settings(self, market, gamma, phase):
+        condition, token = market["condition_id"], market["token_id"]
+        clob = self.client.get(CLOB + "/markets/" + condition)
+        fee = self.client.get(CLOB + "/fee-rate", token_id=token)
+        current, contract = settings(gamma, clob, fee), contract_settings(gamma, clob)
+        old = self.store.state["baseline"].get(condition)
+        if old and current != old["fees"]:
+            self.store.state["excluded"][condition] = stamp(self.wall())
+            self.write(
+                "fee_regimes",
+                [
+                    dict(
+                        **self.base(),
+                        condition_id=condition,
+                        previous=json.dumps(old["fees"], sort_keys=True),
+                        new=json.dumps(current, sort_keys=True),
+                        excluded_from=stamp(self.wall()),
+                        reason="fee_or_reward_change",
+                    )
+                ],
+            )
+        if old and contract != old["contract"]:
+            changed = self.store.state["rule_changes"]
+            if condition not in changed:
+                changed.append(condition)
+            self.gap("rule_contract_change", condition)
+            if len(changed) / len(self.markets) > 0.2:
+                raise StopPilot("rule_contract_change_over_20_percent")
+        if old is None:
+            self.store.state["baseline"][condition] = dict(
+                fees=current, contract=contract
+            )
+            self.write(
+                "fee_regimes",
+                [
+                    dict(
+                        **self.base(),
+                        condition_id=condition,
+                        previous=None,
+                        new=json.dumps(current, sort_keys=True),
+                        excluded_from=None,
+                        reason="initial",
+                    )
+                ],
+            )
+        self.store.save()
+        self.write(
+            "fees",
+            [
+                dict(
+                    **self.base(),
+                    condition_id=condition,
+                    token_id=token,
+                    phase=phase,
+                    settings=json.dumps(current, sort_keys=True),
+                    unknown_fields=json.dumps(
+                        [k for k, v in current.items() if v is None]
+                    ),
+                    excluded=condition in self.store.state["excluded"],
+                )
+            ],
+        )
+        self.write(
+            "markets",
+            [
+                dict(
+                    **self.base(),
+                    condition_id=condition,
+                    token_id=token,
+                    phase=phase,
+                    category=market_category(gamma),
+                    tick_size=clob.get("minimum_tick_size"),
+                    min_order_size=clob.get("minimum_order_size"),
+                    neg_risk=gamma.get("negRisk"),
+                    end_date=gamma.get("endDate"),
+                    taker_rebate_program_covered=None,
+                    taker_rebate_program_unknown=True,
+                    taker_rebate_program_source="OTH-004; no explicit public coverage field validated",
+                    gamma=json.dumps(gamma, sort_keys=True),
+                    clob=json.dumps(clob, sort_keys=True),
+                )
+            ],
+        )
+        observed = stamp(self.wall())
+        first_seen = self.store.state.setdefault("first_seen", {}).setdefault(
+            condition, observed
+        )
+        self.write(
+            "crosswalk",
+            [
+                dict(
+                    **self.base(observed),
+                    condition_id=condition,
+                    token_id=token,
+                    outcome="YES",
+                    contract_version=clob.get("exchange_version"),
+                    contract_version_unknown=clob.get("exchange_version") is None,
+                    first_seen_utc=first_seen,
+                    last_seen_utc=observed,
+                    observed_at=observed,
+                    fee_settings=json.dumps(
+                        {
+                            k: v
+                            for k, v in current.items()
+                            if k not in ("rewards", "clob_rewards")
+                        },
+                        sort_keys=True,
+                    ),
+                    reward_settings=json.dumps(
+                        {k: current[k] for k in ("rewards", "clob_rewards")},
+                        sort_keys=True,
+                    ),
+                    settings_unknown_fields=json.dumps(
+                        [k for k, v in current.items() if v is None]
+                    ),
+                    active=gamma.get("active"),
+                    active_unknown=gamma.get("active") is None,
+                    closed=gamma.get("closed"),
+                    closed_unknown=gamma.get("closed") is None,
+                    expired=gamma.get("expired"),
+                    expired_unknown=gamma.get("expired") is None,
+                    excluded=condition in self.store.state["excluded"],
+                )
+            ],
+        )
+        self.store.save()
+
+    def active_tokens(self):
+        return [
+            t
+            for t, m in self.tokens.items()
+            if m["condition_id"] not in self.store.state["excluded"]
+        ]
+
+    def book(self, book, source, at=None):
+        token = str(book.get("asset_id", ""))
+        if token not in self.active_tokens():
+            return
+        received = at or stamp(self.wall())
+        previous = self.store.state["last_quotes"].get(token)
+        expected = (
+            self.config["checkpoint_seconds"]
+            if source == "rest_checkpoint"
+            else self.config["fallback_seconds"]
+        )
+        if (
+            source != "ws_book"
+            and previous
+            and self.wall() - utc_seconds(previous) > expected * 1.5
+        ):
+            self.gap("missed_poll", source, token, previous, received)
+        if source != "ws_book":
+            self.store.state["last_quotes"][token] = received
+        self.write(
+            "quotes",
+            [
+                dict(
+                    **self.base(received),
+                    condition_id=self.tokens[token]["condition_id"],
+                    token_id=token,
+                    source=source,
+                    sequence=None,
+                    sequence_unknown=True,
+                    **top_book(book, self.config["levels_per_side"]),
+                )
+            ],
+        )
+        self.covered_tokens.add(token)
+
+    def books(self):
+        tokens = self.active_tokens()
+        if not tokens:
+            return
+        source = (
+            "rest_checkpoint"
+            if self.socket and self.socket.connected
+            else "rest_fallback"
+        )
+        books = self.client.books(tokens)
+        returned = {str(book.get("asset_id")) for book in books}
+        for token in set(tokens) - returned:
+            self.gap("missed_poll", "book_absent_from_batch", token)
+        for book in books:
+            self.safe(lambda: self.book(book, source), "parse_book")
+        self.store.save()
+
+    def trades(self, condition):
+        token = self.markets[condition]["token_id"]
+        if condition in self.store.state["excluded"]:
+            return
+        started = stamp(self.wall())
+        lower = self.last_poll.get(condition, started)
+        if self.wall() - utc_seconds(lower) > self.config["trade_seconds"] * 1.5:
+            self.gap("missed_poll", "trades", token, lower, started)
+        data = self.client.get(
+            "https://data-api.polymarket.com/v2/trades", condition=condition, limit=500
+        )
+        trades = data if isinstance(data, list) else data["data"]
+        rows, duplicates, poll_keys = [], 0, set()
+        for trade in trades:
+            row = parse_trade(trade)
+            if row["condition_id"] != condition:
+                raise ValueError(
+                    "Trade endpoint ignored condition filter or omitted condition_id"
+                )
+            if row["trade_key"] in self.seen or row["trade_key"] in poll_keys:
+                duplicates += 1
+                continue
+            row.update(
+                **self.base(),
+                condition_id=condition,
+                poll_window_start=lower,
+                poll_window_end=started,
+                poll_finished_at=stamp(self.wall()),
+                fee_unknown=row["fee_rate_bps"] is None,
+                fee_paid_unknown=row["fee_paid"] is None,
+                rebate_unknown=row["rebate"] is None,
+            )
+            rows.append(row)
+            poll_keys.add(row["trade_key"])
+        self.write("fills", rows)
+        self.seen.update(r["trade_key"] for r in rows)
+        self.write(
+            "trade_polls",
+            [
+                dict(
+                    **self.base(),
+                    condition_id=condition,
+                    poll_window_start=lower,
+                    poll_window_end=started,
+                    returned=len(trades),
+                    duplicates=duplicates,
+                    new_rows=len(rows),
+                    coverage_unknown=True,
+                    possibly_truncated=len(trades) >= 500,
+                )
+            ],
+        )
+        self.last_poll[condition] = started
+
+    def events(self):
+        for kind, payload, at in self.socket.drain():
+            if kind != "frame":
+                self.gap(kind, json.dumps(payload))
+                if kind == "ws_error" and payload.get("status") in (401, 403):
+                    raise StopPilot("websocket_requires_auth_or_forbidden")
+                if kind == "ws_error" and payload.get("status") in (429, 451):
+                    self.ws_notices += 1
+                    if self.ws_notices >= 2:
+                        raise StopPilot("repeated_websocket_rate_limit_or_terms_notice")
+                if kind in ("ws_drop", "ws_error", "ws_message_drop"):
+                    self.gap(
+                        "fallback", "15_second_rest; WS states invalid until checkpoint"
+                    )
+                continue
+            self.write(
+                "raw_ws",
+                [
+                    dict(
+                        **self.base(at),
+                        source="clob_market_ws",
+                        payload=payload,
+                        sha256=hashlib.sha256(payload.encode()).hexdigest(),
+                    )
+                ],
+            )
+            try:
+                events = json.loads(payload)
+                for event in events if isinstance(events, list) else [events]:
+                    if event.get("event_type") == "book":
+                        self.book(event, "ws_book", at)
+                    elif event.get("event_type") in (
+                        "price_change",
+                        "last_trade_price",
+                    ):
+                        self.write(
+                            "book_events",
+                            [
+                                dict(
+                                    **self.base(at),
+                                    event_type=event["event_type"],
+                                    payload=json.dumps(event, sort_keys=True),
+                                    reconstruction_validated=False,
+                                )
+                            ],
+                        )
+            except (ValueError, KeyError, TypeError, AttributeError):
+                self.gap("ws_message_drop", "malformed_event")
+
+    def capture(self, deadline):
+        if self.clock() >= deadline or not self.active_tokens():
+            return
+        self.socket = self.socket_factory(self.active_tokens())
+        self.socket.start()
+        self.capture_started_at = stamp(self.wall())
+        next_book = self.clock()
+        next_trade = {c: self.clock() + i * 0.5 for i, c in enumerate(self.markets)}
+        reconnect = self.clock() + 15
+        heartbeat = self.clock() + 10
+        was_connected = False
+        try:
+            while self.clock() < deadline:
+                self.events()
+                if self.clock() >= heartbeat:
+                    self.socket.ping()
+                    heartbeat = self.clock() + 10
+                connected = self.socket.connected
+                if was_connected and not connected:
+                    next_book = self.clock()
+                was_connected = connected
+                if not connected and self.clock() >= reconnect:
+                    self.socket.stop()
+                    self.gap("ws_reconnect", "public market channel")
+                    self.socket = self.socket_factory(self.active_tokens())
+                    self.socket.start()
+                    reconnect = self.clock() + 15
+                if self.clock() >= next_book:
+                    due = next_book
+                    self.safe(self.books, "books")
+                    cadence = (
+                        self.config["checkpoint_seconds"]
+                        if connected
+                        else self.config["fallback_seconds"]
+                    )
+                    next_book = due + cadence
+                    if next_book <= self.clock():
+                        self.gap("missed_poll", "books_scheduler_overrun")
+                        next_book = self.clock() + cadence
+                condition, due = min(next_trade.items(), key=lambda item: item[1])
+                if due <= self.clock() < deadline:
+                    self.safe(lambda: self.trades(condition), "trades")
+                    next_trade[condition] = due + self.config["trade_seconds"]
+                    if next_trade[condition] <= self.clock():
+                        self.gap(
+                            "missed_poll",
+                            "trades_scheduler_overrun",
+                            self.markets[condition]["token_id"],
+                        )
+                        next_trade[condition] = (
+                            self.clock() + self.config["trade_seconds"]
+                        )
+                self.sleep(max(0, min(0.25, deadline - self.clock())))
+        finally:
+            self.socket.stop()
+            self.events()
+            self.capture_finished_at = stamp(self.wall())
+
+
+def pilot(
+    root="data",
+    config_path=DEFAULT_CONFIG,
+    minutes=30,
+    client=None,
+    socket_factory=None,
+    clock=time.monotonic,
+    wall=time.time,
+    sleep=time.sleep,
+    budget_request=None,
+):
+    config = load_config(config_path)
+    if not math.isfinite(minutes) or not 0 < minutes <= 30:
+        raise ValueError("Capture minutes must be in (0, 30]")
+    if not active_window(wall(), config["start_utc"], config["end_utc"]):
+        return dict(status="outside_approved_window")
+    if (Path(root) / "STOP.json").exists():
+        return dict(status="stopped", reason="existing_STOP_marker")
+    roster, roster_hash = frozen_roster(root, config["pilot_id"])
+    store = Store(root, config["pilot_id"], config["raw_cap_bytes"])
+    started = stamp(wall())
+    deadline = min(
+        clock() + min(minutes, config["capture_minutes"]) * 60,
+        clock() + utc_seconds(config["end_utc"]) - wall(),
+    )
+    run_id = uuid.uuid4().hex
+    config = dict(config, requested_minutes=minutes)
+    manifest = dict(
+        **provenance(config),
+        run_id=run_id,
+        pilot_id=config["pilot_id"],
+        logger_version=VERSION,
+        started_at=started,
+        finished_at=None,
+        roster_sha256=roster_hash,
+        upstream_hash=roster["sha256"],
+        raw_snapshot_sha256=roster["raw_snapshot_sha256"],
+        markets_subscribed=len(roster["selected"]),
+        budget_reserved_minutes=0,
+        status="started",
+        errors=0,
+        coverage="Duty-cycled public snapshots/events; no sequence validation or reconstruction; trade completeness UNKNOWN",
+    )
+    runner = Pilot(
+        store, roster, config, run_id, client, clock, wall, sleep, socket_factory
+    )
+    try:
+        runs = previous_rows(root, "runs")
+        used, source = budget_usage(runs, started, budget_request)
+        manifest.update(budget_used_minutes=used, budget_source=source)
+        if not allowed(
+            used, config["budget_reserve_minutes"], config["budget_ceiling_minutes"]
+        ):
+            raise StopPilot("projected_Actions_use_exceeds_1800_minutes")
+        manifest["budget_reserved_minutes"] = config["budget_reserve_minutes"]
+        runner.write("runs", [{**runner.base(), **manifest}], control=True)
+        if store.state["raw_bytes"] >= store.cap:
+            raise StopPilot("raw_size_cap_2GB")
+        previous_end = store.state.get("last_job_end")
+        runner.gap(
+            "planned_job_boundary",
+            "duty_cycle_or_initial_boundary",
+            start=previous_end,
+            end=started,
+        )
+        # Do not compare book cadence across the explicitly planned job boundary.
+        store.state["last_quotes"] = {}
+        if client is None:
+            runner.client = PublicClient(
+                deadline, config["end_utc"], runner.gap, clock, wall, sleep, runner.raw
+            )
+        if socket_factory is None:
+            from .pilot_ws import MarketSocket
+
+            runner.socket_factory = MarketSocket
+        runner.safe(lambda: runner.refresh("start"), "metadata_start")
+        # Reserve bounded time for the mandatory end fee/metadata observation.
+        ending_reserve = min(45, len(roster["selected"]) * 0.5 + 2)
+        runner.capture(max(clock(), deadline - ending_reserve))
+        runner.safe(lambda: runner.refresh("end"), "metadata_end")
+        manifest["status"] = "completed"
+    except Deadline:
+        manifest["status"] = "deadline"
+        runner.gap("job_deadline", "request stopped at capture/window boundary")
+    except StopPilot as exc:
+        store.stop(str(exc))
+        manifest.update(status="stopped", stop_reason=str(exc))
+        runner.gap("stop", str(exc))
+    except Exception as exc:
+        manifest.update(status="failed", error_type=type(exc).__name__)
+        runner.errors += 1
+        raise
+    finally:
+        finished = stamp(wall())
+        store.state["last_job_end"] = finished
+        store.save()
+        manifest.update(
+            finished_at=finished,
+            errors=runner.errors,
+            row_counts=dict(runner.counts),
+            excluded_markets=store.state["excluded"],
+            raw_bytes=store.state["raw_bytes"],
+            actual_duration_seconds=wall() - utc_seconds(started),
+            capture_started_at=runner.capture_started_at,
+            capture_finished_at=runner.capture_finished_at,
+        )
+        runner.gap(
+            "planned_job_boundary", "capture_ended; next_start_UNKNOWN", start=finished
+        )
+        manifest["row_counts"] = dict(runner.counts, runs=runner.counts["runs"] + 1)
+        manifest["coverage_tokens_with_quotes"] = sorted(runner.covered_tokens)
+        manifest["coverage_tokens_without_quotes"] = sorted(
+            set(runner.tokens) - runner.covered_tokens
+        )
+        runner.write("runs", [{**runner.base(), **manifest}], control=True)
+        folder = Path(root) / "run_manifests"
+        folder.mkdir(parents=True, exist_ok=True)
+        with (folder / f"{run_id}.json").open("x") as f:
+            json.dump(manifest, f, sort_keys=True, indent=2)
+    return manifest

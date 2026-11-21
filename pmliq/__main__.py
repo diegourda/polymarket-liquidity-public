@@ -1,7 +1,9 @@
 import argparse
+import json
 
 from .collect import collect
 from .history import EXPECTED_SECONDS
+from .pilot_config import DEFAULT_CONFIG
 
 
 def main():
@@ -21,6 +23,10 @@ def main():
     p.add_argument("--data-dir", default="data")
     p.add_argument("--pilot-id", default="public-20261121")
     p.add_argument("--snapshot-limit", type=int, default=500)
+    pilot_parser = sub.add_parser("pilot")
+    pilot_parser.add_argument("--data-dir", default="data")
+    pilot_parser.add_argument("--minutes", type=float, default=30)
+    pilot_parser.add_argument("--config", default=str(DEFAULT_CONFIG))
     args = parser.parse_args()
     if args.command == "collect":
         if (
@@ -39,6 +45,10 @@ def main():
             args.interval,
             args.expected_seconds,
         )
+    elif args.command == "pilot":
+        from .pilot_collect import pilot
+
+        print(json.dumps(pilot(args.data_dir, args.config, args.minutes)))
     elif args.command == "roster":
         from .roster import roster
 

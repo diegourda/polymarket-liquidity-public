@@ -36,7 +36,9 @@ def select_roster(markets):
                 raise ValueError("inactive_or_closed")
             if type(market.get("feesEnabled")) is not bool:
                 raise ValueError("unknown_fee_flag")
-            volume = float(market.get("volume24hr") or 0)
+            if market.get("volume24hr") is None:
+                raise ValueError("unknown_volume")
+            volume = float(market["volume24hr"])
             if not 5000 <= volume < float("inf"):
                 raise ValueError("volume_floor_or_invalid")
             outcomes, tokens = market["outcomes"], market["clobTokenIds"]

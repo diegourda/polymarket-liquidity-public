@@ -1,0 +1,31 @@
+"""Versioned acquisition bounds, not assertions of observed policy execution."""
+
+import json
+import os
+from pathlib import Path
+
+DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "configs/pilot/public.json"
+
+
+def load_config(path=DEFAULT_CONFIG):
+    from .pilot_io import utc_seconds
+
+    config = json.loads(Path(path).read_text())
+    start, end = config["start_utc"], config["end_utc"]
+    config["start_utc"] = os.getenv("PILOT_START_UTC", start)
+    config["end_utc"] = os.getenv("PILOT_END_UTC", end)
+    if not (
+        utc_seconds(start)
+        <= utc_seconds(config["start_utc"])
+        < utc_seconds(config["end_utc"])
+        <= utc_seconds(end)
+    ):
+        raise ValueError("Environment may shorten, never extend, approved window")
+    if not 0 < config["capture_minutes"] <= 30:
+        raise ValueError("Capture must be at most 30 minutes")
+    if (
+        config["budget_ceiling_minutes"] > 1800
+        or config["raw_cap_bytes"] > 2_000_000_000
+    ):
+        raise ValueError("Config exceeds free-pilot resource ceiling")
+    return config
