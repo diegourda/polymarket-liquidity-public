@@ -1,0 +1,44 @@
+{
+  "run_id": "settlement-test-source-20261119T013005Z-9b18690c",
+  "created_at_utc": "2026-11-19T01:30:06.368212+00:00",
+  "scope": "Venue-authored public test source at exact revision. Read-only documentary inspection of test assertions; no chain or market observations.",
+  "cap_bytes": 450000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/test/MatchOrders.t.sol",
+      "started_utc": "2026-11-19T01:30:05.403439+00:00",
+      "path": "data/raw/settlement-test-source-20261119T013005Z-9b18690c/match-tests.body",
+      "http_status": 200,
+      "bytes": 43054,
+      "complete": true,
+      "sha256": "19c196461521a27801fa5186c908f7fdb754c7a7aab51e02e50b290c39370bde",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/test/MatchOrders.t.sol",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:30:05.752168+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/test/MatchOrdersCtfCollateralAdapter.t.sol",
+      "started_utc": "2026-11-19T01:30:05.752202+00:00",
+      "path": "data/raw/settlement-test-source-20261119T013005Z-9b18690c/ctf-tests.body",
+      "http_status": 200,
+      "bytes": 14442,
+      "complete": true,
+      "sha256": "f0196760ea0729b4efd2fa69ac0d784c23ae7833e579a81b1c723f5d8af0748f",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/test/MatchOrdersCtfCollateralAdapter.t.sol",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:30:06.054295+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/test/MatchOrdersNegRiskCtfCollateralAdapter.t.sol",
+      "started_utc": "2026-11-19T01:30:06.054325+00:00",
+      "path": "data/raw/settlement-test-source-20261119T013005Z-9b18690c/neg-risk-tests.body",
+      "http_status": 200,
+      "bytes": 15387,
+      "complete": true,
+      "sha256": "e599a15fe5e8cd7757dfaa7acfbb264978e82ccef16e5dc50a1544755440cba4",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/test/MatchOrdersNegRiskCtfCollateralAdapter.t.sol",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:30:06.367617+00:00"
+    }
+  ]
+}

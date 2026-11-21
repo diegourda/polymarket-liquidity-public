@@ -1,0 +1,21 @@
+{
+  "run_id": "fomc-news-20261119T035307Z-a6dde836",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261118a.htm",
+      "started_utc": "2026-11-19T03:53:07.746845+00:00",
+      "ended_utc": "2026-11-19T03:53:08.165632+00:00",
+      "http_status": "200",
+      "final_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261118a.htm",
+      "content_type": [
+        "text/html"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 82540,
+      "sha256": "42523969fc2b87e78e0b8e8647790c0026d710a53f2c271037332aa8dc31cde1",
+      "path": "data/raw/fomc-news-20261119T035307Z-a6dde836/minutes.body"
+    }
+  ]
+}

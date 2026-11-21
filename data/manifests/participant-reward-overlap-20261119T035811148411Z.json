@@ -1,0 +1,48 @@
+{
+  "run_id": "participant-reward-overlap-20261119T035811148411Z",
+  "created_at_utc": "2026-11-19T03:58:11.751964+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "mode": "exploratory",
+  "question": "Do the published July participant narrative and tables identify market-level overlap or a reconciled credit?",
+  "sample": "One self-selected operator, five deliberately targeted rewarded markets, July 7 to 9 2026. Source CC BY 4.0 for studies. No unit ledger, transaction or wallet records opened.",
+  "estimand": "Descriptive overlap between named market earnings and filled markets reported for the session; no verified receipt timestamp or independently located discharge.",
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/tlafargue/polymarket-research/8a808e1e3b286d37f4709f726fe374a07d3ce671/studies/2026-07-09-rewards-pilot-live.md",
+      "final_url": "https://raw.githubusercontent.com/tlafargue/polymarket-research/8a808e1e3b286d37f4709f726fe374a07d3ce671/studies/2026-07-09-rewards-pilot-live.md",
+      "started_utc": "2026-11-19T03:58:11.148730+00:00",
+      "ended_utc": "2026-11-19T03:58:11.438500+00:00",
+      "http_status": 200,
+      "bytes": 6993,
+      "content_type": "text/plain; charset=utf-8",
+      "name": "published-report",
+      "complete": true,
+      "path": "data/raw/participant-reward-overlap-20261119T035811148411Z/published-report.body",
+      "sha256": "ec15b27b6ba8c176c81b8dda2519e3c4ad038db0501d60635d5dda2df4d1909f"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/tlafargue/polymarket-research/8a808e1e3b286d37f4709f726fe374a07d3ce671/LICENSE.md",
+      "final_url": "https://raw.githubusercontent.com/tlafargue/polymarket-research/8a808e1e3b286d37f4709f726fe374a07d3ce671/LICENSE.md",
+      "started_utc": "2026-11-19T03:58:11.439132+00:00",
+      "ended_utc": "2026-11-19T03:58:11.750867+00:00",
+      "http_status": 200,
+      "bytes": 707,
+      "content_type": "text/plain; charset=utf-8",
+      "name": "release-license",
+      "complete": true,
+      "path": "data/raw/participant-reward-overlap-20261119T035811148411Z/release-license.body",
+      "sha256": "fb4dacb120be55cd5265731c5f6bcd0578deae30fc7a20f55dfbb00dac62d99c"
+    }
+  ],
+  "replay_python_from_repo_root": "from pathlib import Path\nfrom fractions import Fraction as F\nfrom datetime import datetime,timezone,timedelta\nimport json,re,hashlib\nfor rec in manifest['requests']:\n    b=Path(rec['path']).read_bytes();assert hashlib.sha256(b).hexdigest()==rec['sha256'] and len(b)==rec['bytes']\nt=Path(manifest['requests'][0]['path']).read_text(encoding='utf8')\nearn={};events=set()\nfor line in t.splitlines():\n    if not line.startswith('|'):continue\n    cells=[x.strip() for x in line.strip('|').split('|')]\n    if len(cells)==4 and cells[1].startswith('$') and cells[2].startswith('$'):earn[cells[0]]=F(cells[2][1:])\n    if len(cells)==5 and re.match(r'0[78] ',cells[0]):events.add(cells[1])\nassert set(earn)==events=={'Databricks','Padres','Glean','Ken Martin','Heart Attack'}\nassert sum(earn.values())==F('2.759') and sum(x for x in earn.values() if x<1)==F('1.091')\nassert '| 07 17:23 | Padres | 10sh YES @0.18' in t and '| 07 20:13 | Databricks | 50sh NO @0.72' in t\nassert earn['Padres']==F('.237') and earn['Databricks']==F('.213') and 50*F('.72')==36 and 10*F('.18')==F('1.80')\nassert '16:47 UTC' in t and '11:15 UTC Jul 9' in t and 'Every market paid every day' in t and 'paid to the deposit-wallet funder' in t\nassert '0.9997' in t and '$7.52' in t and '$2.76' in t and '$4.53' in t\nstart=datetime(2026,7,7,16,47,tzinfo=timezone.utc);end=datetime(2026,7,9,11,15,tzinfo=timezone.utc)\nassert (end-start)==timedelta(hours=42,minutes=28)\nday_sum=F('2.76')+F('4.53');diff=F('7.52')-day_sum\nassert diff==F('.23') and day_sum*(1-F('.9997'))==F('.002187') and day_sum/F('.9997')-day_sum < F('.0022')\nassert diff-3*F('.005')==F('.215')\nprint(json.dumps(dict(self_selected_named_markets=len(events),named_markets_with_reported_earnings_and_fill_episode=len(set(earn)&events),sub_dollar_lines=sum(x<1 for x in earn.values()),sub_dollar_total='1.091',printed_day_one_line_sum='2.759',daily_totals_residual='0.23',session_duration_minutes=2548,receipt_time=None),sort_keys=True))",
+  "results": {
+    "daily_totals_residual": "0.23",
+    "named_markets_with_reported_earnings_and_fill_episode": 5,
+    "printed_day_one_line_sum": "2.759",
+    "receipt_time": null,
+    "self_selected_named_markets": 5,
+    "session_duration_minutes": 2548,
+    "sub_dollar_lines": 4,
+    "sub_dollar_total": "1.091"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "run_id": "april-published-tables-20261119T031744Z-00e375e3",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://api.github.com/repos/philippdubach/polymarket-trade-direction-replication/git/trees/HEAD?recursive=1",
+      "started_utc": "2026-11-19T03:17:44.337542+00:00",
+      "ended_utc": "2026-11-19T03:17:44.908598+00:00",
+      "http_status": "200",
+      "final_url": "https://api.github.com/repos/philippdubach/polymarket-trade-direction-replication/git/trees/HEAD?recursive=1",
+      "content_type": [
+        "application/json; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 66546,
+      "sha256": "4387b894c5a39b647dbdae276a264dfdbeddc9a52b7332fd50b725b24825634b",
+      "path": "data/raw/april-published-tables-20261119T031744Z-00e375e3/tree.body"
+    }
+  ]
+}

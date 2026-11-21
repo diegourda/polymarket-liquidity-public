@@ -1,0 +1,87 @@
+{
+  "run_id": "fee-month-documents-20261119T033022028699Z",
+  "created_at_utc": "2026-11-19T03:30:22.028699+00:00",
+  "scope": "Document research only: paper, typesetting archive, publisher sources and existing public outputs. No market or trade records requested.",
+  "responses": [
+    {
+      "name": "qin-source",
+      "url": "https://arxiv.org/src/2606.04217v2",
+      "requested_utc": "2026-11-19T03:30:22.031015+00:00",
+      "path": "data/raw/fee-month-documents-20261119T033022028699Z/qin-source.body",
+      "status": 200,
+      "final_url": "https://arxiv.org/src/2606.04217v2",
+      "bytes": 1061002,
+      "sha256": "106cab21b575aa7ff0668a49d392ba58218da0cf989350bd44969c434bde50d0"
+    },
+    {
+      "name": "qin-html",
+      "url": "https://arxiv.org/html/2606.04217v2",
+      "requested_utc": "2026-11-19T03:30:22.031583+00:00",
+      "path": "data/raw/fee-month-documents-20261119T033022028699Z/qin-html.body",
+      "status": 200,
+      "final_url": "https://arxiv.org/html/2606.04217v2",
+      "bytes": 340333,
+      "sha256": "781707e66446da995e9592d95eae1ae2bc5582d91cffaf41d83065abb79651ca"
+    },
+    {
+      "name": "release-root",
+      "url": "https://huggingface.co/api/datasets/TimeSeventeen/Polymarket-v1/tree/main",
+      "requested_utc": "2026-11-19T03:30:22.031912+00:00",
+      "path": "data/raw/fee-month-documents-20261119T033022028699Z/release-root.body",
+      "status": 200,
+      "final_url": "https://huggingface.co/api/datasets/TimeSeventeen/Polymarket-v1/tree/main",
+      "bytes": 700,
+      "sha256": "390f6c011ea15680ea79bec556c82c6292f0b7565d360f4df70d36356402cfec"
+    },
+    {
+      "name": "vultax-article",
+      "url": "https://vultax.com/research/how-does-polymarket-make-money",
+      "requested_utc": "2026-11-19T03:30:22.032198+00:00",
+      "path": "data/raw/fee-month-documents-20261119T033022028699Z/vultax-article.body",
+      "status": 200,
+      "final_url": "https://vultax.com/research/how-does-polymarket-make-money",
+      "bytes": 365547,
+      "sha256": "4b78a10d427026de4ea0f55943bfb025de234f5ba774f524c92c65d29610ce79"
+    },
+    {
+      "name": "vultax-proof",
+      "url": "https://vultax.com/datasets/research-proof-library-public-2026-10-28/articles/how-does-polymarket-make-money.md",
+      "requested_utc": "2026-11-19T03:30:22.284937+00:00",
+      "path": "data/raw/fee-month-documents-20261119T033022028699Z/vultax-proof.body",
+      "status": 200,
+      "final_url": "https://vultax.com/datasets/research-proof-library-public-2026-10-28/articles/how-does-polymarket-make-money.md",
+      "bytes": 2808,
+      "sha256": "fc364bc6b4bdc3aeed6147216e83c2ea2d12c586e93906c8ce222e389e0074cf"
+    },
+    {
+      "name": "vultax-category",
+      "url": "https://vultax.com/research/how-does-polymarket-make-money/data.json?dataset=by-category-table",
+      "requested_utc": "2026-11-19T03:30:22.309171+00:00",
+      "path": "data/raw/fee-month-documents-20261119T033022028699Z/vultax-category.body",
+      "status": 200,
+      "final_url": "https://vultax.com/research/how-does-polymarket-make-money/data.json?dataset=by-category-table",
+      "bytes": 10476,
+      "sha256": "612658e68d11d031ccc5f7b0eb35949dfa7f09164e269df82a65b7ed9eb29f66"
+    },
+    {
+      "name": "venue-changelog",
+      "url": "https://docs.polymarket.com/changelog/predictions.md",
+      "requested_utc": "2026-11-19T03:30:22.465866+00:00",
+      "path": "data/raw/fee-month-documents-20261119T033022028699Z/venue-changelog.body",
+      "status": 200,
+      "final_url": "https://docs.polymarket.com/changelog/predictions.md",
+      "bytes": 38906,
+      "sha256": "4b338fd5df97e148ae517c88915af33e8203cae94c1afbe886e963384b1641dc"
+    },
+    {
+      "name": "frozen-card",
+      "url": "https://huggingface.co/datasets/TimeSeventeen/Polymarket-v1/raw/6aee7f317e0edc524386ae97a4882c9272509e15/README.md",
+      "requested_utc": "2026-11-19T03:30:22.484343+00:00",
+      "path": "data/raw/fee-month-documents-20261119T033022028699Z/frozen-card.body",
+      "status": 200,
+      "final_url": "https://huggingface.co/datasets/TimeSeventeen/Polymarket-v1/raw/6aee7f317e0edc524386ae97a4882c9272509e15/README.md",
+      "bytes": 24443,
+      "sha256": "b83f9875a7600e0a5d5e5fa50d1c7de6cc7880f0877214da59a9b560a12a5cba"
+    }
+  ]
+}

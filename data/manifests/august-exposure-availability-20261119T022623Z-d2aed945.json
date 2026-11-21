@@ -1,0 +1,32 @@
+{
+  "run_id": "august-exposure-availability-20261119T022623Z-d2aed945",
+  "created_at_utc": "2026-11-19T02:26:30.156469+00:00",
+  "scope": "Independent availability API returns archive metadata only. No market payload or archived market settings fetched.",
+  "cap_bytes": 14000,
+  "requests": [
+    {
+      "url": "https://archive.org/wayback/available?url=https%3A%2F%2Fclob.polymarket.com%2Frewards%2Fmarkets%2Fcurrent&timestamp=20260821174500",
+      "started_utc": "2026-11-19T02:26:23.653144+00:00",
+      "path": "data/raw/august-exposure-availability-20261119T022623Z-d2aed945/current-list.body",
+      "http_status": 200,
+      "bytes": 193,
+      "complete": true,
+      "sha256": "ff5fe9274d07d4a042dd69696064e8905ac2f55066a471e0a2949a9bcb4c2bc9",
+      "final_url": "https://archive.org/wayback/available?url=https%3A%2F%2Fclob.polymarket.com%2Frewards%2Fmarkets%2Fcurrent&timestamp=20260821174500",
+      "content_type": "application/json",
+      "ended_utc": "2026-11-19T02:26:29.310312+00:00"
+    },
+    {
+      "url": "https://archive.org/wayback/available?url=https%3A%2F%2Fdocs.polymarket.com%2Fprograms%2Fliquidity-rewards&timestamp=20260821174500",
+      "started_utc": "2026-11-19T02:26:29.310341+00:00",
+      "path": "data/raw/august-exposure-availability-20261119T022623Z-d2aed945/public-guide.body",
+      "http_status": 200,
+      "bytes": 307,
+      "complete": true,
+      "sha256": "878b8e8cc4b37ad8745ae10ac3bb207a5eff6f2ee4952e590c9bfb92b22a001b",
+      "final_url": "https://archive.org/wayback/available?url=https%3A%2F%2Fdocs.polymarket.com%2Fprograms%2Fliquidity-rewards&timestamp=20260821174500",
+      "content_type": "application/json",
+      "ended_utc": "2026-11-19T02:26:30.156192+00:00"
+    }
+  ]
+}

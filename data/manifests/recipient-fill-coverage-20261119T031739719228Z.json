@@ -1,0 +1,48 @@
+{
+  "run_id": "recipient-fill-coverage-20261119T031739719228Z",
+  "created_at_utc": "2026-11-19T03:17:39.719228+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "research_plan_version": "Retrospective documentary test of the payment-first protocol's coverage requirement. The published outcomes were observable beforehand. No candidate account selected.",
+  "mode": "exploratory",
+  "question": "How often can extending the scope of fill histories change the classification of recipients in a published trading-selected frame?",
+  "estimand": "Minimum recipients unseen as makers in 25 sampled BTC cycles who are classified as makers somewhere in the wider August trade histories; minimum all-market reward dollars attached to those recipients, independent of where earned.",
+  "sample": "Table B2 Panel B payment dates 7-31 August 2026, 1,040 recipients among 16,128 trading-selected wallet addresses. B3 notes define the wider fill history across markets for the same interval. Fixed denominator of 523 recipients lacking a narrow maker label.",
+  "treatment_definition": null,
+  "outcomes": [
+    "recipient count",
+    "reported nominal whole USD of all-market rewards to recipients",
+    "percentage of narrow-unclassified recipients"
+  ],
+  "input_manifests": {
+    "data/manifests/approach-source-documents-20261119T022232Z-25ae412e.json": "4cf89c57de230e55a2f3abd577d6b1135c7d5390d028063d6aed36f0d47900c3"
+  },
+  "config_hash": "fec3015a9f370696ae459b1ddcb1c41d7ca83bc66a89e4fd7da5d13ee586fd4d",
+  "environment_lock_hash": null,
+  "environment_note": "Python 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]; pdftotext version 25.07.0",
+  "random_seed": null,
+  "estimator": "Finite-set intersection lower bound from published margins. At most the entire wider negative set can appear among the narrow unclassified set. Same argument for nonnegative money under a common valuation, using rounded table amounts.",
+  "inference": "Arithmetic conditional on the author's reported frame, counts, scope and deduplication. Obtains a lower bound without assuming that the two queries nested perfectly. No sampling error model.",
+  "outputs": [
+    "results in this manifest"
+  ],
+  "results": {
+    "cohort_wallets": 16128,
+    "paid_wallets": 1040,
+    "all_rewards_usd": 324311,
+    "narrow_makers": 517,
+    "narrow_makers_rewards_usd": 230849,
+    "wide_makers": 1002,
+    "wide_makers_rewards_usd": 323013,
+    "narrow_unclassified": 523,
+    "their_rewards_usd": 93462,
+    "min_with_wider_maker_fill": 485,
+    "min_rewards_to_those_wallets_usd": 92164,
+    "min_percent_of_narrow_unclassified": 92.7
+  },
+  "known_limitations": [
+    "The authors' underlying payment and fill histories are available on request. Completeness, role assignment, timing and account coverage are reported by the author and were not independently verified.",
+    "The 25 selected five-minute BTC contracts covered a subset of dates' trading opportunities. The wider query includes other contracts across markets. A broad fill cannot establish a same-condition, same-earning-period or post-credit execution. Most or all of the reward money attached to a maker could have been earned elsewhere.",
+    "The selected frame starts with wallets that traded BTC. It cannot estimate inactivity among all reward recipients. The cash statistic measures aggregate all-market receipts of reclassified wallets and uses whole-dollar published figures."
+  ],
+  "replay_python_from_repo_root": "from pathlib import Path\nfrom fractions import Fraction\nimport hashlib, json, re, subprocess\nm=Path('data/manifests/approach-source-documents-20261119T022232Z-25ae412e.json')\nassert hashlib.sha256(m.read_bytes()).hexdigest()=='4cf89c57de230e55a2f3abd577d6b1135c7d5390d028063d6aed36f0d47900c3'\nr=next(r for r in json.loads(m.read_text())['requests'] if r['path'].endswith('/appendix.body'))\np=Path(r['path'])\nassert r['complete'] and p.stat().st_size==r['bytes'] and hashlib.sha256(p.read_bytes()).hexdigest()==r['sha256']\nt=' '.join(subprocess.check_output(['pdftotext','-raw',str(p),'-']).decode('utf-8').split())\npanel=t.split('Panel B. Rewards paid from 7 to 31 August, by source of the wallet ')[1].split('Notes:')[0]\ndef numbers(pattern,text):\n    return [int(s.replace(',','')) for s in re.search(pattern,text).groups()]\ncohort, recipients, dollars=numbers(r'All wallets ([0-9,]+) ([0-9,]+) [0-9.]+ ([0-9,]+)',panel)\nnarrow, narrow_dollars=numbers(r'seen as makers [0-9,]+ ([0-9,]+) [0-9.]+ ([0-9,]+)',panel)\nmissing, missing_dollars=numbers(r'The maker row is a range because ([0-9,]+) recipients with \\$([0-9,]+) of rewards made no maker fill',t)\nassert 'Makers are the wallets on the maker side of a fill in the 25 complete histories.' in t\nassert 'from its complete fill history for 7 to 31 August, both sides queried' in t\nassert 'every reward payment dated 7 to 31 August to the 16,128 wallets of Table B2' in t\nassert (cohort,recipients,dollars,narrow,narrow_dollars,missing,missing_dollars)==(16128,1040,324311,517,230849,38,1298)\noutside=recipients-narrow\noutside_dollars=dollars-narrow_dollars\n# The intersection with wider negatives can remove at most their entire count and receipts.\nminimum=outside-missing\nminimum_dollars=outside_dollars-missing_dollars\nassert (outside,outside_dollars,minimum,minimum_dollars)==(523,93462,485,92164)\nresult=dict(cohort_wallets=cohort,paid_wallets=recipients,all_rewards_usd=dollars,narrow_makers=narrow,narrow_makers_rewards_usd=narrow_dollars,wide_makers=recipients-missing,wide_makers_rewards_usd=dollars-missing_dollars,narrow_unclassified=outside,their_rewards_usd=outside_dollars,min_with_wider_maker_fill=minimum,min_rewards_to_those_wallets_usd=minimum_dollars,min_percent_of_narrow_unclassified=round(float(100*Fraction(minimum,outside)),1))\nprint(json.dumps(result))"
+}

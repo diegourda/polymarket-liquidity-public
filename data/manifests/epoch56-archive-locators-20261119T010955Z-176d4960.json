@@ -1,0 +1,44 @@
+{
+  "run_id": "epoch56-archive-locators-20261119T010955Z-176d4960",
+  "created_at_utc": "2026-11-19T01:09:59.926412+00:00",
+  "scope": "Wayback availability index only. Request capture locators for one public manual on either side of the epoch-56 file revision and its documented epoch configuration URL. No epoch payloads, wallets or scores.",
+  "cap_bytes": 32768,
+  "requests": [
+    {
+      "url": "https://archive.org/wayback/available?url=polymarket.github.io/slate-docs/&timestamp=20230331",
+      "started_utc": "2026-11-19T01:09:55.933039+00:00",
+      "path": "data/raw/epoch56-archive-locators-20261119T010955Z-176d4960/manual-before.body",
+      "http_status": 200,
+      "bytes": 265,
+      "complete": true,
+      "sha256": "6a04ce486d33a9980b99242d576e7101b24b5d8cdb0e555a74a991e8e7097298",
+      "final_url": "https://archive.org/wayback/available?url=polymarket.github.io/slate-docs/&timestamp=20230331",
+      "content_type": "application/json",
+      "ended_utc": "2026-11-19T01:09:57.121499+00:00"
+    },
+    {
+      "url": "https://archive.org/wayback/available?url=polymarket.github.io/slate-docs/&timestamp=20230408",
+      "started_utc": "2026-11-19T01:09:57.121528+00:00",
+      "path": "data/raw/epoch56-archive-locators-20261119T010955Z-176d4960/manual-after.body",
+      "http_status": 200,
+      "bytes": 265,
+      "complete": true,
+      "sha256": "322812dfb8919d726f041cdb03755ae0364a69726258d823a29450cd686a895a",
+      "final_url": "https://archive.org/wayback/available?url=polymarket.github.io/slate-docs/&timestamp=20230408",
+      "content_type": "application/json",
+      "ended_utc": "2026-11-19T01:09:58.297842+00:00"
+    },
+    {
+      "url": "https://archive.org/wayback/available?url=strapi-matic.poly.market/reward-epoches/56&timestamp=20230407",
+      "started_utc": "2026-11-19T01:09:58.297867+00:00",
+      "path": "data/raw/epoch56-archive-locators-20261119T010955Z-176d4960/epoch-config.body",
+      "http_status": 200,
+      "bytes": 285,
+      "complete": true,
+      "sha256": "726370c14fe6c91ed47cec5b8e61e69ac10935d1bbd741a1beaf38c084d54419",
+      "final_url": "https://archive.org/wayback/available?url=strapi-matic.poly.market/reward-epoches/56&timestamp=20230407",
+      "content_type": "application/json",
+      "ended_utc": "2026-11-19T01:09:59.926047+00:00"
+    }
+  ]
+}

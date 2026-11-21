@@ -1,0 +1,57 @@
+{
+  "run_id": "november-pool-test-20261119T015342766874Z",
+  "created_at_utc": "2026-11-19T01:53:42.766874+00:00",
+  "mode": "falsification",
+  "research_plan_version": "Prospective pre-cutover financial diagnostic supplement. Published rule and July data observable, post-change November behavior was still in the future. No actual roster or post-cutover payment.",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "question": "What could distinguish the old market-day pool from personal fee tiers for two makers?",
+  "estimand": "Accrued collateral rebate on a fixed eligible gross-fee contribution and common-ratio restriction in a homogeneous old market-day.",
+  "sample": "Two illustrative same-market makers of independently known tier, each generating 100 units in eligible fees. Separate Sports conditional equivalence example.",
+  "treatment_definition": "Eligible market-day common pool versus announced account tier percentage of attributable gross taker fees.",
+  "outcomes": [
+    "legacy and proposed maker accrual",
+    "within-post contrast and temporal changes"
+  ],
+  "input_manifests": {
+    "data/manifests/documentary-20261119T010347Z-494698ee.json": "5e21ece942b8483d187791f7ba1e3b4c88405f01e4fa0e8a32529ae0449a6a62",
+    "research/identification_cards/2026-11-19-november-prospective-protocol.md": "03822f84ea0920d34f5443ad83ccdf385066d262af3015d52cc332b395d6256c",
+    "research/audits/2026-11-17-gate0-source-resolution.md": "0dee95a96f6050031d5ff6a136de3b772a0d48509607c7884fc1c83c6a5e0485"
+  },
+  "config_hash": "09548393be344c74cdcfcecbe2adc5771226b17ab45d42a754e8b701216b7cfa",
+  "environment_lock_hash": null,
+  "environment_note": "Python standard library 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "random_seed": null,
+  "estimator": "Exact rational schedule arithmetic and common-multiplier identity.",
+  "inference": "No real first stage or behavioral estimate.",
+  "outputs": {
+    "research/identification_cards/2026-11-19-november-pool-versus-tier.md": "09548393be344c74cdcfcecbe2adc5771226b17ab45d42a754e8b701216b7cfa",
+    "research/audits/coauthor-decisions-current.md": "f541b83ff87860bfcbd1b48adc5a686b72242b6e3b33c1c51cb5c9659772dd04",
+    "output/pdf/coauthor-decisions-current.pdf": "e4cb3bd7fbbd85a04c2fa580d4d55fa3c91c6dca86809ae55783caa7b5934334",
+    "research/STATUS.md": "1908e7da94f292a8e3096ded6f24e7c090c669a42936f81c573cd36084e5bf13"
+  },
+  "known_limitations": [
+    "Condition-specific historical parameters and launch activation unknown. No actual credited participant, accrual or verified roster.",
+    "Rounding or other adjustments may obscure a true zero. Cannot infer assignment from inactivity. Examples use reconciled fee bases and funding shares."
+  ],
+  "review": "A separate same-model reviewer checked assumptions, sports exceptions, threshold censoring, assignment and identity without implementing the run. Coauthor approval pending.",
+  "verification": "2,028 exact pooled accrual invariants plus hand-checked scenarios. Full suite 46 tests and 30 subtests passed offline. Two PDF pages rendered and inspected. Phase 1 proposal patch applies. No live source data queried.",
+  "replay_python_from_repo_root": "from fractions import Fraction as Q\nfrom pathlib import Path\nimport json, hashlib\nroot=Path(\"data/raw/documentary-20261119T010347Z-494698ee\")\ncap=json.loads(Path(\"data/manifests/documentary-20261119T010347Z-494698ee.json\").read_bytes())\nfor r in cap[\"requests\"]:\n    if Path(r[\"path\"]).name in {\"maker.body\",\"november.body\"}:\n        assert hashlib.sha256(Path(r[\"path\"]).read_bytes()).hexdigest()==r[\"sha256\"]\nlegacy=(root/\"maker.body\").read_text(encoding=\"utf8\")\nannounced=(root/\"november.body\").read_text(encoding=\"utf8\")\nassert \"| Other / General | 25% |\" in legacy and \"| Sports | 15% |\" in legacy\nassert \"rebate = (your_fee_equivalent / total_fee_equivalent) * rebate_pool\" in legacy\nassert \"| Other / General | 0.05 |\" in announced\ndef tier(label):\n    line=next(x for x in announced.splitlines() if x.startswith(\"| \"+label+\" |\") and \"million\" in x and \"%\" in x)\n    return Q(line.split(\"|\")[-2].strip().removesuffix(\"%\"))/100\nr1,r4=tier(\"Tier 1\"),tier(\"Tier 4\")\nassert (r1,r4)==(Q(3,100),Q(15,100))\nF=100\nbefore=[Q(1,4)*F]*2\nafter=[Q(0),r1*F]\nassert before==[25,25] and after==[0,3]\nassert [b-a for a,b in zip(before,after)]==[-25,-22] and after[1]-after[0]==3\nassert r4*F==Q(15,100)*F==15\nn=0\nfor e1 in range(1,14):\n    for e2 in range(1,14):\n        for rest in (0,1,8):\n            for pool in (0,1,17,125):\n                rates=[Q(pool*e,e1+e2+rest) for e in (e1,e2)]\n                assert rates[0]*e2==rates[1]*e1\n                n+=1\nprint(json.dumps(dict(common_pool_checks=n,pre=[25,25],post=[0,3],reform_difference=[-25,-22],post_cutoff_contrast=3,sports_equivalence=15)))",
+  "results": {
+    "common_pool_checks": 2028,
+    "pre": [
+      25,
+      25
+    ],
+    "post": [
+      0,
+      3
+    ],
+    "reform_difference": [
+      -25,
+      -22
+    ],
+    "post_cutoff_contrast": 3,
+    "sports_equivalence": 15
+  },
+  "editable_brief_snapshot": "# Who earned the reward, and what liquidity did they supply?\n\n## A. Trace one settled quote reward\n\nDiego, the first priority is one credit selected from the provider's ordered inventory, before opening trades. We have a verified trade and a documented reward distributor. We still need a payment statement tying a recipient to the entitled maker, the conditions, earning periods, and adjustments that produced that credit.\n\n### Which record would advance the pilot?\n\nFreeze one consenting account, one International condition, one earning day and the settlement interval. Use the first eligible credit. An earlier payment with uncertain eligibility keeps selection open. A weekly payment may combine several days. Polymarket's client already described daily earnings in April 2024, when weekly payout guidance was still in use. Ask which precise earning rows the transfer discharged. [April earnings interface](https://github.com/Polymarket/clob-client/blob/edd55ef4f0a477126a0b56a4a3266fc4e1f579f6/src/types.ts#L394-L409)\n\nThe official TypeScript client drops the condition field when it converts a reward row into an activity object. Two raw rows carrying different conditions can produce identical SDK outputs. The transaction hash and wallet survive, but repeated payments to the same wallet in one transaction need unique transfer locators. A usable export identifies its source layer and includes the issuer's itemized settlement. [Official SDK](https://github.com/Polymarket/ts-sdk/blob/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/data/activity.ts#L762-L773)\n\nA 28-night operator report pools quote rewards with maker rebates. A separate index documents individual receiving transfers, but its records do not say which market earned the money. Both can support cross-checks. Neither justifies selecting a payment or opening a wallet's trades. [Participant report](https://clydescan.com/blog/how-much-can-you-earn-polymarket-liquidity-rewards)\n\nThe proposed pilot costs $0 and covers one payment, up to 25 earning rows and 8 MiB. The inquiry stays unsent. If a market split is partial, report the supportable amount or range. If signed adjustments make every allocation impossible, seek the issuer's offset rule. An unknown program denominator precludes an overlap percentage.\n\n### What can we say about executions?\n\nAfter reconciliation, one positive passive fill by the entitled account during the earning period establishes overlap. Verified absence requires complete match-time coverage for both outcomes and applicable routes. The public trades feed defaults to taker rows. A wallet with no results under that filter still has unknown passive activity. Measure activity after receipt separately. An order already resting at payment can execute afterwards.\n\nOur July replay verified 115.07 taker shares for 26.3027 pUSD, including a fee of 0.9873. Both a flat 3.90% of principal and the published price-dependent formula with coefficient 0.05 reproduce that fee. The two resting buyers received 15.07 and 100 complementary shares. The receipt gives no split of the taker fee between them. Their reward eligibility and payments remain unknown. [Published trade, appendix B](https://arxiv.org/html/2610.06412v1)\n\n## B. Can the November maker comparison survive?\n\nThe announced change is 20 November at 23:59 UTC. The first tier begins at 200,000 units of trailing maker weighted volume and pays 3% of eligible taker fees generated. Keep a common pre-follow-up landmark and the whole prelisted roster, including people with no subsequent fills. [Fee and rebate announcement](https://docs.polymarket.com/programs/fee-and-rebate-changes-november-2026)\n\n### What would establish the tier?\n\nTwo makers can each trade 820,000 shares for 410,000 in principal and land on opposite sides of the cutoff. With all executions at 0.50 the score is 205,000. Dividing the same shares equally between 0.40 and 0.60 gives 196,800. Obtain a dated issuer score or eligible matched shares by price with enough timing detail to handle 30-day expiry. Use independently verified price ranges when they suffice to establish which side of the cutoff the maker occupies.\n\nTwo itemized maker statements in the same market-day could distinguish the rules. Suppose each maker generates 100 in eligible fees in Other / General. With a 25% pool funded on the same fee base and matching allocation shares, each formerly earned 25. The announced first cutoff would give them 0 and 3. Both amounts fall even though the maker above the cutoff earns more than the maker below it. Verify positive fee contributions, genuine zero accrual, launch seeding, rounding, Combo treatment, taker net costs and signer capacity. Preparation costs $0. Acquisition cost remains unknown. [Old pool formula](https://docs.polymarket.com/programs/maker-rebates)\n\n### C. What would establish usable liquidity?\n\nXu's 2 August release describes 436 book sweeps about 150 seconds apart. Subject to data rights and book validation, it could test the cost of buying or selling 100 shares at observed times. Report full fillability, missing observations and cost conditional on full size. The release omits owners. The same depth can conceal different reward shares. For recovery after a sweep, track the depleted side at the old best price or better. An empty book at 10 seconds and a refill by second 20 still allow an earlier refill that disappeared. Report sweeps per covered market-hour. Acquisition cost is unknown. [Release scope and data rights](https://github.com/joyce-xy-xu/polymarket-lp-research/blob/c833f31ab269f524f772eddeef0247457e76196c/DATA_PROVENANCE.md)\n\n### Decisions for Diego\n\nReview the pending Phase 1 corrections and the proposed 24-hour passive-share outcome and material effect size. The roster must be fixed before follow-up. None has been verified. If that window passes, later statements can still validate payments. A newly selected historical cohort would require a retrospective analysis. The quote-payment inquiry remains unsent. Gate 0 stays open.\n"
+}

@@ -1,0 +1,70 @@
+{
+  "run_id": "november-candidate-inputs-20261119T021243073548Z",
+  "created_at_utc": "2026-11-19T02:12:43.073548+00:00",
+  "mode": "exploratory",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "research_plan_version": "Prospective candidate supplement to November feasibility v1. Pre-reform rows historically observable but unopened. Post-reform outcomes in future at retrieval.",
+  "question": "Which immutable data inputs could fix candidate maker-wallet and condition pairs ex ante and what is still missing for tier or payment validation?",
+  "estimand": "Population defined by a passive execution on the fixed Polygon V2 archive date. No count or effect estimated.",
+  "sample": "Time Seventeen V2 c0bd06725be3e9a400240c1da43df09bea54f131 at the latest day in all three pinned layer listings. Proposed unit is one address and condition pair with at least one verified passive leg.",
+  "treatment_definition": null,
+  "outcomes": [
+    "candidate source date, file identities and sizes",
+    "published volume and reward field semantics",
+    "synthetic score ambiguity and precision scenario"
+  ],
+  "input_manifests": {
+    "data/manifests/prelandmark-source-pointers-20261119T020743Z-fb5556f9.json": "f359364bff9e2b83ff9dded16d3bc223d0eb5494c8c0b05c1ee72adafb4d6ec6",
+    "data/manifests/prelandmark-release-index-20261119T020804Z-bbeebfaf.json": "95dc856e72c98227b8dc33ec137aacbe6b84efceef95a65e4f296af1146fc40c",
+    "data/manifests/prelandmark-dataset-revisions-20261119T020825Z-7fbf81bc.json": "320cd365cf4964f9113e72e42425e2e09d30dab7e3c2b23ae4bc52098e1f4ddb",
+    "data/manifests/prelandmark-pinned-cards-20261119T020832Z-e02631be.json": "ee29592dfd092d77bafb3981a583d41bfcbf55c32883633eae9ceb0745bc9cec",
+    "data/manifests/prelandmark-archive-inventory-20261119T020908Z-1e784664.json": "026e742bf14b40d9fd5af6dee124ec6c67d62972b7b1e02462af441707ff8354",
+    "data/manifests/venue-v2-schema-discovery-20261119T020957Z-4f849f7d.json": "b6e7c33918ec31dacf4c63077dc3ab4ad4bc93c08d2483e3a9ac009b83c953f6",
+    "research/identification_cards/2026-11-19-november-prospective-protocol.md": "03822f84ea0920d34f5443ad83ccdf385066d262af3015d52cc332b395d6256c"
+  },
+  "config_hash": "9c7f74f58a7e415d30e82fef4127343015b04f3b26cbb04566049fb4f7afb286",
+  "environment_lock_hash": null,
+  "environment_note": "Python standard library 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "random_seed": null,
+  "estimator": "Intersection of published partition dates and exact-rational fee score fixtures. Hypothetical normal two-sided 5% size, 80% power calculation.",
+  "inference": "Documentary timing and deterministic candidate input identity. No roster materialization or estimation.",
+  "known_limitations": [
+    "Digital object IDs are publisher-provided. No Parquet downloaded or hash of its actual bytes verified. Unpinned feature metadata. No within-day completeness/role validation or landmark tier.",
+    "A reviewed outcome, material target and verified pre-follow-up roster remain outstanding. No payout decomposition or real account data."
+  ],
+  "verification": "Independent readers reviewed source inventory, signed arithmetic and prospective design; full offline suite 46 tests and 30 subtests passed. Both PDF pages inspected, pending phase 1 patch applies.",
+  "replay_python_from_repo_root": "import hashlib, json\nfrom datetime import date, timedelta\nfrom fractions import Fraction as F\nfrom pathlib import Path\nfrom statistics import NormalDist\np=Path(\"data/raw/prelandmark-archive-inventory-20261119T020908Z-1e784664\")\nlayers={}\nfor name in (\"OrderFilled\",\"daily_aligned\",\"daily_aligned_multi\"):\n    rows=json.loads((p/(name+\".body\")).read_bytes())\n    layers[name]={date.fromisoformat(Path(r[\"path\"]).stem.replace(\"_\",\"-\")):r for r in rows}\n    assert len(rows)==len(layers[name]) and all(r[\"type\"]==\"file\" for r in rows)\ncommon=max(set.intersection(*(set(r) for r in layers.values())))\nassert str(common)==\"2026-11-10\"\nfor name,rows in layers.items():\n    days=set(rows)\n    missing={min(days)+timedelta(days=i) for i in range((max(days)-min(days)).days+1)} - days\n    expected=(224,date(2026,11,12),set()) if name==\"OrderFilled\" else (221,common,{date(2026,10,29)})\n    assert (len(rows),max(days),missing)==expected\nfiles=[dict(path=r[common][\"path\"],size=r[common][\"size\"],published_lfs_sha256=r[common][\"lfs\"][\"oid\"]) for r in layers.values()]\nassert sum(f[\"size\"] for f in files)==263676982\napi=json.loads(Path(\"data/raw/venue-v2-schema-discovery-20261119T020957Z-4f849f7d/api-schema.body\").read_bytes())\ncols=api[\"components\"][\"schemas\"][\"UserPnlPoint\"][\"properties\"]\nassert cols[\"sponsored_income\"][\"description\"].strip(\".`\")==\"reward_income + yield_income + referral_income\"\nassert all(x in cols for x in (\"maker_rebate\",\"timestamp\",\"source_block\",\"reward_income\"))\nq=500000\nfor prices,expected in [([F(1,2),F(1,2)],250000),([F(1,5),F(4,5)],160000)]:\n    assert sum(q*p for p in prices)==500000 and sum(q*p*(1-p) for p in prices)==expected\nassert F(800000,4)==200000\nnormal=NormalDist()\nse=100/(normal.inv_cdf(.975)+normal.inv_cdf(.80))\nassert round(se,1)==35.7\nprint(json.dumps(dict(files=files,common_date=str(common),scores=[250000,160000],illustrative_max_se_shares=se)))",
+  "results": {
+    "files": [
+      {
+        "path": "OrderFilled/2026_11_10.parquet",
+        "size": 221742672,
+        "published_lfs_sha256": "ba079e16c32439bb85f96cb81438bb783ef221466633744a88df6edb0bdfc6d5"
+      },
+      {
+        "path": "daily_aligned/2026_11_10.parquet",
+        "size": 35363431,
+        "published_lfs_sha256": "d7cf8240f872fe40a7d08f7ee7554315ecc3976044ef7d2ed4544e0d1ad6c678"
+      },
+      {
+        "path": "daily_aligned_multi/2026_11_10.parquet",
+        "size": 6570879,
+        "published_lfs_sha256": "be66d4cc198a43a8e2e9c1031696c23e4ca769213f7ca21399a02cf007e729d7"
+      }
+    ],
+    "common_date": "2026-11-10",
+    "scores": [
+      250000,
+      160000
+    ],
+    "illustrative_max_se_shares": 35.69407753634418
+  },
+  "outputs": {
+    "research/identification_cards/2026-11-19-november-candidate-frame-by-reference.md": "9c7f74f58a7e415d30e82fef4127343015b04f3b26cbb04566049fb4f7afb286",
+    "research/audits/coauthor-decisions-current.md": "322db1961aedfaf74ab7fc5c2b56593abf37b1f61b0588180a7fa38fef104470",
+    "output/pdf/coauthor-decisions-current.pdf": "bcf32f20afecd0247d354a0c6390fec2fd39455f0b1b865e65157604483f1b45",
+    "research/STATUS.md": "64c55e8562939ea80adcda272747d60006c2215eb962ee18047724bba64e8cce",
+    "research/source_registry.md": "314233a9eed84d5e6d0a198d4a405cb188253c1b7b3a0bd209659cf05268e60c"
+  },
+  "editable_brief_snapshot": "# Who earned the reward, and what liquidity did they supply?\n\n## A. Trace one settled quote reward\n\nDiego, the first priority is one credit selected from the provider's ordered inventory, before opening trades. We have a verified trade and a documented reward distributor. We still need a payment statement tying a recipient to the entitled maker, the conditions, earning periods, and adjustments that produced that credit.\n\n### Which record would advance the pilot?\n\nFreeze one consenting account, one International condition, one earning day and the settlement interval. Use the first eligible credit. An earlier payment with uncertain eligibility keeps selection open. A weekly payment may combine several days. Polymarket's client already described daily earnings in April 2024, when weekly payout guidance was still in use. Ask which precise earning rows the transfer discharged. [April earnings interface](https://github.com/Polymarket/clob-client/blob/edd55ef4f0a477126a0b56a4a3266fc4e1f579f6/src/types.ts#L394-L409)\n\nThe official TypeScript client drops the condition field when it converts a reward row into an activity object. Two raw rows carrying different conditions can produce identical SDK outputs. The transaction hash and wallet survive, but repeated payments to the same wallet in one transaction need unique transfer locators. A usable export identifies its source layer and includes the issuer's itemized settlement. [Official SDK](https://github.com/Polymarket/ts-sdk/blob/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/data/activity.ts#L762-L773)\n\nA participant's 28-night report combines quote rewards and maker rebates. A transfer index can locate receipts but omits the earning market. The venue's cumulative \u201csponsored income\u201d includes rewards, yield and referral income. Use the separate reward field for a wallet-total check, and the issuer's statement for the paid market and day. [Official account schema](https://data-api.polymarket.com/v2/openapi.json)\n\nThe proposed pilot costs $0 and covers one payment, up to 25 earning rows and 8 MiB. The inquiry stays unsent. If a market split is partial, report the supportable amount or range. If signed adjustments make every allocation impossible, seek the issuer's offset rule. An unknown program denominator precludes an overlap percentage.\n\n### What can we say about executions?\n\nAfter reconciliation, one positive passive fill by the entitled account during the earning period establishes overlap. Verified absence requires complete match-time coverage for both outcomes and applicable routes. The public trades feed defaults to taker rows. A wallet with no results under that filter still has unknown passive activity. Measure activity after receipt separately. An order already resting at payment can execute afterwards.\n\nOur July replay verified 115.07 taker shares for 26.3027 pUSD, including a fee of 0.9873. Both a flat 3.90% of principal and the published price-dependent formula with coefficient 0.05 reproduce that fee. The two resting buyers received 15.07 and 100 complementary shares. The receipt gives no split of the taker fee between them. Their reward eligibility and payments remain unknown. [Published trade, appendix B](https://arxiv.org/html/2610.06412v1)\n\n## B. Can the November maker comparison survive?\n\nThe announced change is 20 November at 23:59 UTC. The first tier begins at 200,000 units of trailing maker weighted volume and pays 3% of eligible taker fees generated. Keep a common pre-follow-up landmark and the whole prelisted roster, including people with no subsequent fills. [Fee and rebate announcement](https://docs.polymarket.com/programs/fee-and-rebate-changes-november-2026)\n\n### What would establish the tier?\n\nWe pinned the 10 November source files and a candidate rule covering every wallet\u2013market pair with a verified passive fill that day. The last raw file is dated 12 November. No wallet list has been verified. Two makers can have identical shares, turnover and fill count yet fall on opposite sides of the cutoff. Obtain dated scores or a complete 30-day history of eligible fills up to the common observation time. [Pinned archive and scope](https://huggingface.co/datasets/TimeSeventeen/Polymarket-v2/blob/c0bd06725be3e9a400240c1da43df09bea54f131/README.md)\n\nTwo itemized maker statements in the same market-day could distinguish the rules. Suppose each maker generates 100 in eligible fees in Other / General. With a 25% pool funded on the same fee base and matching allocation shares, each formerly earned 25. The announced first cutoff would give them 0 and 3. Both amounts fall even though the maker above the cutoff earns more than the maker below it. Verify positive fee contributions, genuine zero accrual, launch seeding, rounding, Combo treatment, taker net costs and signer capacity. Preparation costs $0. Acquisition cost remains unknown. [Old pool formula](https://docs.polymarket.com/programs/maker-rebates)\n\n### C. What would establish usable liquidity?\n\nXu's 2 August release describes 436 book sweeps about 150 seconds apart. Subject to data rights and book validation, it could test the cost of buying or selling 100 shares at observed times. Report full fillability, missing observations and cost conditional on full size. The release omits owners. The same depth can conceal different reward shares. For recovery after a sweep, track the depleted side at the old best price or better. An empty book at 10 seconds and a refill by second 20 still allow an earlier refill that disappeared. Report sweeps per covered market-hour. Acquisition cost is unknown. [Release scope and data rights](https://github.com/joyce-xy-xu/polymarket-lp-research/blob/c833f31ab269f524f772eddeef0247457e76196c/DATA_PROVENANCE.md)\n\n### Decisions for Diego\n\nReview the Phase 1 corrections. For November, decide whether 100 additional passive shares per wallet\u2013market pair over 24 hours would matter economically. This equals one standard order. Pre-period variation must show whether the estimate can be precise enough. The candidate source is fixed, but a verified roster before follow-up remains outstanding. Later statements can still validate payments. Gate 0 stays open.\n"
+}

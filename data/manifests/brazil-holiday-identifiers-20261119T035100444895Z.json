@@ -1,0 +1,58 @@
+{
+  "run_id": "brazil-holiday-identifiers-20261119T035100444895Z",
+  "scope": "Publication methodology scripts only, read as text. No data methods executed, no unit data.",
+  "requests": [
+    {
+      "name": "fetch_pm_chain",
+      "started_utc": "2026-11-19T03:51:00.447801+00:00",
+      "ended_utc": "2026-11-19T03:51:00.565844+00:00",
+      "url": "https://arxiv.org/src/2611.00338v1/anc/code/fetch_pm_chain.py",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc/code/fetch_pm_chain.py",
+      "http_status": 200,
+      "content_type": "text/x-python",
+      "bytes": 6954,
+      "path": "data/raw/brazil-holiday-identifiers-20261119T035100444895Z/fetch_pm_chain.body",
+      "sha256": "ffa664b61fcc38448d054331622d6e9104e4e5fc996b72d5c31c0cc8155ad0f8",
+      "complete": true
+    },
+    {
+      "name": "fetch_pm_dataapi",
+      "started_utc": "2026-11-19T03:51:00.448211+00:00",
+      "ended_utc": "2026-11-19T03:51:00.565361+00:00",
+      "url": "https://arxiv.org/src/2611.00338v1/anc/code/fetch_pm_dataapi.py",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc/code/fetch_pm_dataapi.py",
+      "http_status": 200,
+      "content_type": "text/x-python",
+      "bytes": 4617,
+      "path": "data/raw/brazil-holiday-identifiers-20261119T035100444895Z/fetch_pm_dataapi.body",
+      "sha256": "d01fe72fcdf7f996839be15f99c7ca30e36efec326d60dc74ab0ef02dbe51b94",
+      "complete": true
+    },
+    {
+      "name": "fetch_prices",
+      "started_utc": "2026-11-19T03:51:00.448520+00:00",
+      "ended_utc": "2026-11-19T03:51:00.668667+00:00",
+      "url": "https://arxiv.org/src/2611.00338v1/anc/code/fetch_prices.py",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc/code/fetch_prices.py",
+      "http_status": 200,
+      "content_type": "text/x-python",
+      "bytes": 5687,
+      "path": "data/raw/brazil-holiday-identifiers-20261119T035100444895Z/fetch_prices.body",
+      "sha256": "1bf02a343a939628f5623111cd53eaf701637efcf0ee9ebff8ca0ba2cf847f16",
+      "complete": true
+    },
+    {
+      "name": "build_pm_trades",
+      "started_utc": "2026-11-19T03:51:00.566003+00:00",
+      "ended_utc": "2026-11-19T03:51:01.383358+00:00",
+      "url": "https://arxiv.org/src/2611.00338v1/anc/code/build_pm_trades.py",
+      "final_url": "https://arxiv.org/src/2611.00338v1/anc/code/build_pm_trades.py",
+      "http_status": 200,
+      "content_type": "text/x-python",
+      "bytes": 19140,
+      "path": "data/raw/brazil-holiday-identifiers-20261119T035100444895Z/build_pm_trades.body",
+      "sha256": "64d9877a01469b496caea58f9a42d5fd3becca51d499dbaaac71ac14e8e6fa5b",
+      "complete": true
+    }
+  ]
+}

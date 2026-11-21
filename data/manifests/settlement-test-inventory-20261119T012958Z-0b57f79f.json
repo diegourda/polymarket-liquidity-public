@@ -1,0 +1,32 @@
+{
+  "run_id": "settlement-test-inventory-20261119T012958Z-0b57f79f",
+  "created_at_utc": "2026-11-19T01:29:59.866149+00:00",
+  "scope": "Versioned venue repository tree and type definitions only for source verification. Historical code, no wallet observations.",
+  "cap_bytes": 500000,
+  "requests": [
+    {
+      "url": "https://api.github.com/repos/Polymarket/ctf-exchange-v2/git/trees/ccc0596074f4dfd62c944fbca4de252893b82b4b?recursive=1",
+      "started_utc": "2026-11-19T01:29:58.716876+00:00",
+      "path": "data/raw/settlement-test-inventory-20261119T012958Z-0b57f79f/tree.body",
+      "http_status": 200,
+      "bytes": 32516,
+      "complete": true,
+      "sha256": "3b5501f07555afe9669a77e73667d77ac086d0e3a8312937dc2ba3237957babc",
+      "final_url": "https://api.github.com/repos/Polymarket/ctf-exchange-v2/git/trees/ccc0596074f4dfd62c944fbca4de252893b82b4b?recursive=1",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:29:59.555113+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/exchange/libraries/Structs.sol",
+      "started_utc": "2026-11-19T01:29:59.555166+00:00",
+      "path": "data/raw/settlement-test-inventory-20261119T012958Z-0b57f79f/structs.body",
+      "http_status": 200,
+      "bytes": 3099,
+      "complete": true,
+      "sha256": "533fe017a934e9f7500519961f1b7d350c2e76732ca66cb837bd82406854c8c2",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/exchange/libraries/Structs.sol",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:29:59.865809+00:00"
+    }
+  ]
+}

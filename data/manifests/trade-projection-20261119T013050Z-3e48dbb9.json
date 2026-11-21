@@ -1,0 +1,32 @@
+{
+  "run_id": "trade-projection-20261119T013050Z-3e48dbb9",
+  "created_at_utc": "2026-11-19T01:30:51.497835+00:00",
+  "scope": "TypeScript authenticated account parser and published suite only at the pinned revision. No authenticated methods executed.",
+  "cap_bytes": 500000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/clob/account.ts",
+      "started_utc": "2026-11-19T01:30:50.974744+00:00",
+      "path": "data/raw/trade-projection-20261119T013050Z-3e48dbb9/account.body",
+      "http_status": 200,
+      "bytes": 12663,
+      "complete": true,
+      "sha256": "fcec9300bc15a534e3876a61c604226777549d878b3b389564fc9c0227004768",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/clob/account.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:30:51.191874+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/clob/account.test.ts",
+      "started_utc": "2026-11-19T01:30:51.191907+00:00",
+      "path": "data/raw/trade-projection-20261119T013050Z-3e48dbb9/tests.body",
+      "http_status": 200,
+      "bytes": 5403,
+      "complete": true,
+      "sha256": "3f7218eda9c8b590770faac5f16f261b63e1733f850cf875a9287b3b3a62ea1c",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/clob/account.test.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:30:51.497432+00:00"
+    }
+  ]
+}

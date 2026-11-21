@@ -1,0 +1,44 @@
+{
+  "run_id": "prelandmark-release-index-20261119T020804Z-bbeebfaf",
+  "created_at_utc": "2026-11-19T02:08:05.130080+00:00",
+  "scope": "Catalog entries, revision and original publisher documentation only. No data files or API account rows.",
+  "cap_bytes": 180000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/coreyjoshuamiller/prediction-market-public-metrics/611b73e5951d18f7b2c0e05be436af34ce21fb47/README.md",
+      "started_utc": "2026-11-19T02:08:04.103943+00:00",
+      "path": "data/raw/prelandmark-release-index-20261119T020804Z-bbeebfaf/metrics-readme.body",
+      "http_status": 200,
+      "bytes": 11573,
+      "complete": true,
+      "sha256": "23aeda482af3b61b002f16821ebe68edea7f3630908388027e43860fce8df33a",
+      "final_url": "https://raw.githubusercontent.com/coreyjoshuamiller/prediction-market-public-metrics/611b73e5951d18f7b2c0e05be436af34ce21fb47/README.md",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T02:08:04.469597+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/coreyjoshuamiller/prediction-market-public-metrics/git/commits/611b73e5951d18f7b2c0e05be436af34ce21fb47",
+      "started_utc": "2026-11-19T02:08:04.469627+00:00",
+      "path": "data/raw/prelandmark-release-index-20261119T020804Z-bbeebfaf/metrics-commit.body",
+      "http_status": 200,
+      "bytes": 1324,
+      "complete": true,
+      "sha256": "ea56e1281bb8d09c4d60b0d4273b6324ca1b24a623551f1da6eddf49ab9120de",
+      "final_url": "https://api.github.com/repos/coreyjoshuamiller/prediction-market-public-metrics/git/commits/611b73e5951d18f7b2c0e05be436af34ce21fb47",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T02:08:04.822013+00:00"
+    },
+    {
+      "url": "https://huggingface.co/api/datasets?search=polymarket&sort=lastModified&direction=-1&limit=100",
+      "started_utc": "2026-11-19T02:08:04.822037+00:00",
+      "path": "data/raw/prelandmark-release-index-20261119T020804Z-bbeebfaf/hf-trade-archives.body",
+      "http_status": 200,
+      "bytes": 128977,
+      "complete": true,
+      "sha256": "37a62d7dc340627016ceed70e68815e6581b6f2c6c89dff01067dd3ca057db51",
+      "final_url": "https://huggingface.co/api/datasets?search=polymarket&sort=lastModified&direction=-1&limit=100",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T02:08:05.129736+00:00"
+    }
+  ]
+}

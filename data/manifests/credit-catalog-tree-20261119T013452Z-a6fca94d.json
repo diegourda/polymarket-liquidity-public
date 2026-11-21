@@ -1,0 +1,20 @@
+{
+  "run_id": "credit-catalog-tree-20261119T013452Z-a6fca94d",
+  "created_at_utc": "2026-11-19T01:34:53.068201+00:00",
+  "scope": "Pinned public documentation tree only. No data calls.",
+  "cap_bytes": 850000,
+  "requests": [
+    {
+      "url": "https://api.github.com/repos/joinQuantish/docs/git/trees/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7?recursive=1",
+      "started_utc": "2026-11-19T01:34:52.339194+00:00",
+      "path": "data/raw/credit-catalog-tree-20261119T013452Z-a6fca94d/tree.body",
+      "http_status": 200,
+      "bytes": 145510,
+      "complete": true,
+      "sha256": "3d380a5b155c7762efd9f705cd28deb6af3432b439e278010e7996e3810a1146",
+      "final_url": "https://api.github.com/repos/joinQuantish/docs/git/trees/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7?recursive=1",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:34:53.067769+00:00"
+    }
+  ]
+}

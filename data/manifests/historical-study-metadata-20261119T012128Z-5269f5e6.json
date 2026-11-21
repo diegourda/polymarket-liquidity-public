@@ -1,0 +1,56 @@
+{
+  "run_id": "historical-study-metadata-20261119T012128Z-5269f5e6",
+  "created_at_utc": "2026-11-19T01:21:37.088535+00:00",
+  "scope": "Public research release inventory/licence metadata, institution-hosted study, and revision availability only. No wallet records or notebook outputs requested.",
+  "cap_bytes": 12000000,
+  "requests": [
+    {
+      "url": "https://api.github.com/repos/singhparshant/polymarketData/git/trees/aaec5034dc2995018b973234b46bde0805bc0d08?recursive=1",
+      "started_utc": "2026-11-19T01:21:28.543645+00:00",
+      "path": "data/raw/historical-study-metadata-20261119T012128Z-5269f5e6/tree.body",
+      "http_status": 200,
+      "bytes": 9954,
+      "complete": true,
+      "sha256": "ba92c056b95d2da503da9d3b5916fb72a7bd13f03da7cb80e72542c59724b19c",
+      "final_url": "https://api.github.com/repos/singhparshant/polymarketData/git/trees/aaec5034dc2995018b973234b46bde0805bc0d08?recursive=1",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:21:28.750277+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/singhparshant/polymarketData",
+      "started_utc": "2026-11-19T01:21:28.750305+00:00",
+      "path": "data/raw/historical-study-metadata-20261119T012128Z-5269f5e6/repo.body",
+      "http_status": 200,
+      "bytes": 5522,
+      "complete": true,
+      "sha256": "49788a85153153348de071edfccd3ad3bdf7b7178cd4dfe670c5c3abb6c7aed8",
+      "final_url": "https://api.github.com/repos/singhparshant/polymarketData",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:21:28.922613+00:00"
+    },
+    {
+      "url": "https://business.columbia.edu/sites/default/files-efs/citation_file_upload/ssrn-5714122.pdf",
+      "started_utc": "2026-11-19T01:21:28.922637+00:00",
+      "path": "data/raw/historical-study-metadata-20261119T012128Z-5269f5e6/columbia.body",
+      "http_status": 200,
+      "bytes": 12000001,
+      "complete": false,
+      "sha256": "c54ef57e5e10e15688387be00a5b38a3fff987c510509518c22ac7f961ad47ae",
+      "final_url": "https://business.columbia.edu/sites/default/files-efs/citation_file_upload/ssrn-5714122.pdf",
+      "content_type": "application/pdf",
+      "ended_utc": "2026-11-19T01:21:36.924148+00:00"
+    },
+    {
+      "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5714122",
+      "started_utc": "2026-11-19T01:21:36.924172+00:00",
+      "path": "data/raw/historical-study-metadata-20261119T012128Z-5269f5e6/ssrn.body",
+      "http_status": 403,
+      "bytes": 5557,
+      "complete": true,
+      "sha256": "e9145fa08475a71179ca1dfce4475854740c819bcb5aab19fb8f463e98e77c3f",
+      "final_url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5714122",
+      "content_type": "text/html; charset=UTF-8",
+      "ended_utc": "2026-11-19T01:21:37.088199+00:00"
+    }
+  ]
+}

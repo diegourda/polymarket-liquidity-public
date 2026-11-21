@@ -1,0 +1,72 @@
+{
+  "run_id": "published-credit-review-20261119T013806757188Z",
+  "created_at_utc": "2026-11-19T01:38:06.757188+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "research_plan_version": "Documentary source verification after public outcomes; frozen S2 selection retained.",
+  "mode": "exploratory",
+  "question": "Can either published source identify the first eligible account-condition-day quote payment?",
+  "estimand": "Earliest possible first positive combined-income payout night in a self-published series; whether published credit schemas supply ordered cash legs and independent earning components.",
+  "population_denominator": "One operator's 28 reported UTC payout nights, earliest 12 grouped and last 16 individually displayed. No sampled eligible payment, trades, or cross-source account match.",
+  "treatment_definition": null,
+  "outcomes": [
+    "range of first positive combined-income night",
+    "reconciled printed amounts in USD",
+    "available keys and missing component links"
+  ],
+  "sample": "Original written study and schema definitions only, no live endpoints.",
+  "estimator": "Exact decimal sums and all six-positive-night subsets of 12 nights.",
+  "inference": "Deterministic conditional on self-reported counts and printed figures, without sampling confidence intervals.",
+  "random_seed": null,
+  "config_hash": "d2bb001287afca450e51618dcbf2f52f8be5111d63287009805bea1ca6020185",
+  "environment_lock_hash": null,
+  "environment_note": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)] and Python standard library for source checks; ReportLab renderer unchanged.",
+  "input_manifests": {
+    "data/manifests/payout-source-discovery-20261119T013442Z-f19c1984.json": "269ec05672e5dd11eef8db547ec1af48120f2c5ed1f4b7e3bfe75f2f3b4a672d",
+    "data/manifests/credit-catalog-tree-20261119T013452Z-a6fca94d.json": "adb186ca1288e2b63c95ae6e94493798089fbc2bd5c2d2c9831e8feefa9b4a94",
+    "data/manifests/credit-register-spec-20261119T013459Z-49b0669f.json": "87ec9370db5fb3826f3de661bd6e8ec0f6faa983502fbc925d4d2a1bfc1bc6c6",
+    "data/manifests/credit-register-schema-20261119T013516Z-cbdd75f3.json": "7aeb357f2d6e5fc288e9a532c9f617d90158f0cdaa6917add37ff798d896fdc0"
+  },
+  "verification": {
+    "indexed_sources": "all captured bodies confirmed against lengths and SHA-256",
+    "published_positive_nights": 22,
+    "first_12_positive_nights": 6,
+    "admissible_date_subsets": 924,
+    "earliest_first_positive": "2026-07-21",
+    "latest_first_positive": "2026-07-27",
+    "last_16_sum_usd": "384.63",
+    "last_15_printed_sum_usd": "349.46",
+    "published_example_last_15_usd": "349.45",
+    "all_period_printed_usd": "451.85",
+    "public_daily_schema": [
+      "date",
+      "usd"
+    ],
+    "independence": "Two separate AI reviewers assessed original sources, one per publisher. No external human review.",
+    "lit_inventory": "38 unique sequential IDs, uniform parsed row widths",
+    "software": "40 tests and 30 subtests passed; original proposed Phase 1 patch still applies",
+    "pdf": "Rendered and inspected two A4 pages; repeat rendering byte-identical."
+  },
+  "outputs": [
+    "research/audits/2026-11-19-published-payout-registers.md",
+    "research/audits/coauthor-decisions-current.md",
+    "output/pdf/coauthor-decisions-current.pdf",
+    "research/literature_matrix.csv",
+    "research/literature_search_log.md",
+    "research/novelty_memo.md"
+  ],
+  "worktree_hashes": {
+    "research/audits/2026-11-19-published-payout-registers.md": "7bac75875094e106d132f6e5825e97963a87fcf22976e23ff80d594b3cdb7549",
+    "research/audits/coauthor-decisions-current.md": "c2a7f58a7875524be237c453a157e03730b6c43992880b0a097d7f4a66ac1fe5",
+    "output/pdf/coauthor-decisions-current.pdf": "4bc136163ea96911d170de6ad3a27803c265b1b93449e0aad2417b7021e9237f",
+    "research/literature_matrix.csv": "9463801d6854e8443fca834997073424f45c1b87de3ff54b2f051fdc8a063c90",
+    "research/literature_search_log.md": "e4641885acc170836991b3ea111a682c34cbcfeca4b1cdce4163b533788704c6",
+    "research/novelty_memo.md": "911becca98ca2f9120ae5922a23b22675e133fac438fa9059d72789c03a93839"
+  },
+  "editable_brief_snapshot": "# Who earned the reward, and what liquidity did they supply?\n\n## A. Trace one settled quote reward\n\nDiego, the first priority is one credit selected from the provider's ordered inventory, before opening trades. We have a verified trade and a documented reward distributor. We still need a payment statement tying a recipient to the entitled maker, the conditions, earning periods, and adjustments that produced that credit.\n\n### Which record would advance the pilot?\n\nFreeze one consenting account, one International condition, one earning day and the settlement interval. Use the first eligible credit. An earlier payment with uncertain eligibility keeps selection open. A weekly payment may combine several days. Polymarket's client already described daily earnings in April 2024, when weekly payout guidance was still in use. Ask which precise earning rows the transfer discharged. [April earnings interface](https://github.com/Polymarket/clob-client/blob/edd55ef4f0a477126a0b56a4a3266fc4e1f579f6/src/types.ts#L394-L409)\n\nThe official TypeScript client drops the condition field when it converts a reward row into an activity object. Two raw rows carrying different conditions can produce identical SDK outputs. The transaction hash and wallet survive, but repeated payments to the same wallet in one transaction need unique transfer locators. A usable export identifies its source layer and includes the issuer's itemized settlement. [Official SDK](https://github.com/Polymarket/ts-sdk/blob/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/data/activity.ts#L762-L773)\n\nA 28-night operator report pools quote rewards with maker rebates. A separate index documents individual receiving transfers, but its records do not say which market earned the money. Both can support cross-checks. Neither justifies selecting a payment or opening a wallet's trades. [Participant report](https://clydescan.com/blog/how-much-can-you-earn-polymarket-liquidity-rewards)\n\nThe proposed pilot costs $0 and covers one payment, up to 25 earning rows and 8 MiB. The inquiry stays unsent. If a market split is partial, report the supportable amount or range. If signed adjustments make every allocation impossible, seek the issuer's offset rule. An unknown program denominator precludes an overlap percentage.\n\n### What can we say about executions?\n\nAfter reconciliation, one positive passive fill by the entitled account during the earning period establishes overlap. Verified absence requires complete match-time coverage for both outcomes and applicable routes. The public trades feed defaults to taker rows. A wallet with no results under that filter still has unknown passive activity. Measure activity after receipt separately. An order already resting at payment can execute afterwards.\n\nOur July replay verified 115.07 taker shares for 26.3027 pUSD, including a fee of 0.9873. Two resting buyers received 15.07 and 100 complementary shares. Starting from either buyer would select someone who traded. The market name, reward eligibility and subsequent payments remain unknown. [Published trade, appendix B](https://arxiv.org/html/2610.06412v1)\n\n## B. Can the November maker comparison survive?\n\nThe announced change is 20 November at 23:59 UTC. The first tier begins at 200,000 units of trailing maker weighted volume and pays 3% of eligible taker fees generated. Keep a common pre-follow-up landmark and the whole prelisted roster, including people with no subsequent fills. [Fee and rebate announcement](https://docs.polymarket.com/programs/fee-and-rebate-changes-november-2026)\n\n### What would establish the tier?\n\nTwo makers can each trade 820,000 shares for 410,000 in principal and land on opposite sides of the cutoff. With all executions at 0.50 the score is 205,000. Dividing the same shares equally between 0.40 and 0.60 gives 196,800. Obtain a dated issuer score or eligible matched shares by price with enough timing detail to handle 30-day expiry. Use independently verified price ranges when they suffice to establish which side of the cutoff the maker occupies.\n\nVerify launch seeding, effective time, rounding, fee-paying Combo treatment, changes in the taker's net costs, and the separate signer order-capacity tier. Then test the predicted rate against independently itemized credits for makers generating positive fees on each side. Preparation costs $0. Acquisition cost remains unknown. If assignment, payment evidence, comparability or precision fails, retain the supported financial reconciliation and descriptive activity. [Signer capacity schedule](https://docs.polymarket.com/api-reference/trading-rate-limits)\n\n### C. What would establish usable liquidity?\n\nWhere books pass gap, clock and lifecycle checks, test the displayed cost and fillability of a proposed 100-share order at fixed times. After a sweep, measure when positive depth returns on the depleted side at the previous best price or better. One share restores access to that price for one share. Report the size restored, sweeps per covered market-hour and gaps. Without trustworthy books, use only verified execution accounting. Book access and validation costs are unknown.\n\n### Decisions for Diego\n\nReview the pending Phase 1 corrections. Before November outcomes are inspected, decide whether subsequent 24-hour passive shares per prelisted wallet\u2013condition pair and a specified economically meaningful effect justify the comparison. The team can continue testing source semantics and accounting offline. No real quote payment has yet passed selection. Gate 0 remains open.\n",
+  "known_limitations": [
+    "Mixed quote rewards and maker rebates; no actual recipient log verified from this report.",
+    "Vendor historical completeness and program attribution unverified; examples in pinned credit schema refer to maker rebates.",
+    "Start date gap cannot distinguish late payments from partial vendor coverage without dated issuer evidence.",
+    "No study participant, written provider permission, independent statement or exact approved intake scope."
+  ]
+}

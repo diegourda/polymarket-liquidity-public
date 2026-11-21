@@ -1,0 +1,35 @@
+{
+  "run_id": "august-announcement-links-20261119T031905315707Z",
+  "created_at_utc": "2026-11-19T03:19:05.315707+00:00",
+  "scope": "Public institutional announcement and destination; no orders or data files",
+  "responses": [
+    {
+      "name": "july-incentive",
+      "url": "https://publish.twitter.com/oembed?url=https://twitter.com/devjoshstevens/status/2082820700876746877",
+      "method": "GET",
+      "requested_utc": "2026-11-19T03:19:05.316204+00:00",
+      "status": 200,
+      "final_url": "https://publish.x.com/oembed?url=https://twitter.com/devjoshstevens/status/2082820700876746877",
+      "path": "data/raw/august-announcement-links-20261119T031905315707Z/july-incentive.body",
+      "bytes": 1196,
+      "sha256": "64c1cf8bd73d754528e9cb5ddf2cc6ff10c95905d9c495f881704f0b8867873c",
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:19:06 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "last-modified": "Thu, 19 Nov 2026 03:19:06 GMT"
+      }
+    },
+    {
+      "name": "august-target",
+      "url": "https://t.co/hbqU580nZ7",
+      "method": "HEAD",
+      "requested_utc": "2026-11-19T03:19:05.835206+00:00",
+      "error": "The read operation timed out"
+    }
+  ],
+  "distribution_note": {
+    "original_sha256": "812ac7c8715074fb31ad77133bdac53a3d5c6e78e168f37ff474461e190f054d",
+    "original_path": "data/manifests/august-announcement-links-20261119T031905315707Z.json",
+    "scope": "Shareable derivative. Selected response metadata and source locators are retained. The exact acquisition manifest is held locally."
+  }
+}
