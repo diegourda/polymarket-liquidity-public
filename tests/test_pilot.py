@@ -1459,3 +1459,32 @@ def test_array_sampling_preserves_empty_and_malformed_frames(
     runner.process_events([("frame", payload, "2026-11-21T12:00:05Z")])
     assert previous_rows(tmp_path, "raw_ws")[0]["payload"] == payload
     assert runner.needs_resync is malformed
+
+
+@pytest.mark.parametrize("malformed_first", [True, False])
+def test_sampler_reserves_slots_only_after_normalization(tmp_path, malformed_first):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    change = dict(event_type="price_change", market="c0", price_changes=[])
+    events = [42, change] if malformed_first else [change, 42]
+    runner.process_events([("frame", json.dumps(events), "2026-11-21T12:00:05Z")])
+    assert ("c0" in runner.ws_sample_at) is not malformed_first
+    runner.process_events([("frame", json.dumps([change]), "2026-11-21T12:00:06Z")])
+    kept = previous_rows(tmp_path, "book_events")
+    assert len(kept) == 1
+    assert kept[0]["collected_at"] == (
+        "2026-11-21T12:00:06Z" if malformed_first else "2026-11-21T12:00:05Z"
+    )
+    assert runner.needs_resync

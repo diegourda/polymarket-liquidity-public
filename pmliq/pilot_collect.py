@@ -738,6 +738,7 @@ class Pilot:
                 decoded = None
             events = decoded if isinstance(decoded, list) else [decoded]
             selected = []
+            reserved_at = dict(self.ws_sample_at)
             for index, event in enumerate(events):
                 if (
                     isinstance(event, dict)
@@ -746,13 +747,13 @@ class Pilot:
                 ):
                     market = event["market"]
                     at_seconds = utc_seconds(at)
-                    previous = self.ws_sample_at.get(market)
+                    previous = reserved_at.get(market)
                     if previous is not None and at_seconds - previous < self.config.get(
                         "ws_price_change_seconds", 10
                     ):
                         self.ws_sample_skips[market] += 1
                         continue
-                    self.ws_sample_at[market] = at_seconds
+                    reserved_at[market] = at_seconds
                 selected.append((index, event))
             if events and not selected:
                 self.ws_sample_frames_skipped += 1
@@ -792,6 +793,10 @@ class Pilot:
                                 )
                             ],
                         )
+                        if event["event_type"] == "price_change" and isinstance(
+                            event.get("market"), str
+                        ):
+                            self.ws_sample_at[event["market"]] = utc_seconds(at)
             except (ValueError, KeyError, TypeError, AttributeError):
                 self.gap("ws_message_drop", "malformed_event")
                 self.needs_resync = True
