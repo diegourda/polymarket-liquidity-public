@@ -146,6 +146,18 @@ class RosterStatus:
             )
 
         events = {}
+        if len(self.markets) > 100:
+            for (run_id, source), observations in refs.items():
+                if source != GAMMA:
+                    continue
+                for obs in observations:
+                    for condition, fields in gamma_payloads.get(obs["sha"], {}).items():
+                        if condition in self.markets:
+                            events[(obs["at"], "gamma_fields", condition)] = (
+                                condition,
+                                fields,
+                                obs,
+                            )
         for row, ref in records(self.root, "markets", runs):
             if row.get("pilot_id") != self.pilot_id:
                 continue
@@ -234,6 +246,12 @@ class RosterStatus:
         ):
             if source == "gamma":
                 self.gamma(identity, value, obs, report=False)
+            elif source == "gamma_fields":
+                self.markets[identity].update(
+                    last_gamma_fields=value,
+                    last_gamma_observed_at=obs["at"],
+                    last_gamma_raw_sha256=obs["sha"],
+                )
             elif source == "transition":
                 self.restore_transition(identity)
             else:
