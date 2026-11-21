@@ -17,3 +17,7 @@ The Terms are cleared only for:
 - internal analysis of that pilot's data.
 
 Not cleared: any wider or later collection, and any redistribution of raw data. Both need Diego's written scope first. This is the owner's scope decision, not a legal determination about the Terms.
+
+## 3. Independent-review outreach
+
+Diego sent the Gate 0 independent-review ask to Philipp Dubach on 21 November 2026. The review has not yet been received. Gate 0 remains **OPEN** on independent review and final pilot coverage.
