@@ -1,8 +1,12 @@
 # STATUS
 
+## 21 November 2026 UTC — post-pilot raw-data storage
+
+Poke decided under Diego's delegation that raw post-pilot data stay out of git, including the `data` branch: historical pulls go on the logger's VM and forward-roster shards to this repository's private GitHub release assets, both with SHA-256 manifests; a private Hugging Face dataset is the backup. Nothing is redistributed. No REPRO-01 exception is needed; see the [storage decision](decisions/2026-11-21-post-pilot-raw-data-storage.md). Gate 0 remains **OPEN** on independent review and final pilot coverage.
+
 ## 21 November 2026 UTC — SRC-015 scope widening
 
-Diego selected "Widen, include PMData free" on the sign-off card, as relayed by Poke. The [decision](decisions/2026-11-21-src015-scope-widening.md) widens scope to public read-only historical Polymarket trades around vetted policy changes, a larger category-matched forward roster and PMData's free historical-book tier. It remains free and internal-analysis only, with no credentials beyond a PMData free account and no raw-data redistribution; derived results may be published as PMData's license allows. The card's personal-research, not company, license basis is not independently verified. Post-pilot acquisition still needs a storage decision; the raw-data storage exception remains pilot-only. No rate-limit or terms relaxation is granted. Gate 0 remains **OPEN** on independent review and final pilot coverage.
+Diego selected "Widen, include PMData free" on the sign-off card, as relayed by Poke. The [decision](decisions/2026-11-21-src015-scope-widening.md) widens scope to public read-only historical Polymarket trades around vetted policy changes, a larger category-matched forward roster and PMData's free historical-book tier. It remains free and internal-analysis only, with no credentials beyond a PMData free account and no raw-data redistribution; derived results may be published as PMData's license allows. The card's personal-research, not company, license basis is not independently verified. Post-pilot storage is governed by the separate [storage decision](decisions/2026-11-21-post-pilot-raw-data-storage.md); the raw-data storage exception remains pilot-only. No rate-limit or terms relaxation is granted. Gate 0 remains **OPEN** on independent review and final pilot coverage.
 
 ## 21 November 2026 UTC — clock diagnostics amendment
 

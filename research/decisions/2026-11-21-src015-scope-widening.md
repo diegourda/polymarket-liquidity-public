@@ -27,6 +27,6 @@ This record does not invent a procedure for vetting policy changes.
 
 This decision supersedes the pilot-only limit in [§2 of the 21 November owner sign-offs](2026-11-21-gate0-owner-signoffs.md#2-src-015-terms-of-use-data-rights-scope) **for the three items above only**, subject to these conditions. It is not general clearance for other acquisition or redistribution.
 
-It makes **no storage decision for post-pilot acquisition**. The [raw-data storage exception](2026-11-21-pilot-raw-data-storage-exception.md) stays pilot-only; later acquisition still needs a storage decision.
+Post-pilot acquisition is governed by Poke's separate [post-pilot raw-data storage decision](2026-11-21-post-pilot-raw-data-storage.md), dated 21 November 2026 under Diego's delegation. The [raw-data storage exception](2026-11-21-pilot-raw-data-storage-exception.md) stays pilot-only; raw post-pilot data stay out of git, including the `data` branch.
 
 There is **no rate-limit or terms relaxation**. Gate 0 stays **OPEN** on independent review and final pilot coverage.
