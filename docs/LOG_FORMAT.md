@@ -207,6 +207,15 @@ HTTP responses preserve them. Duplicate/new_rows counts refer to these two
 tokens only. Run manifests/runs add `tokens_subscribed` integer; markets_subscribed
 remains the number of markets, not the doubled token count. No complementary
 book mirroring or double-counting across outcome tokens is performed.
+Trade polling uses offset pages (config trade_page_size=500, trade_page_cap=5).
+New trade_polls columns: `pages_fetched` integer; `window_start_reached` boolean;
+`endpoint_exhausted` boolean (short/empty page); `oldest_fill_ts` nullable Unix
+seconds float; `oldest_fill_ts_unknown` boolean; `trade_order_unknown` boolean.
+possibly_truncated means neither boundary nor exhaustion established before cap
+or stalled paging. Gap types add trade_page_cap, trade_pagination_stalled,
+trade_pagination_incomplete, trade_order_unknown. Time-boundary completion requires
+observed nonincreasing, nonmissing timestamps across pages; this is not proof of
+atomic pagination or completeness. Raw pages are archived through raw_http.
 
 `settings` keys: `fees_enabled` nullable boolean; `fee_type` nullable string;
 `fee_schedule` nullable source JSON (rate/exponent/version/rebate fields retained,

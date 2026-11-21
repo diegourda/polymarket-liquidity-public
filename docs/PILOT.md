@@ -106,9 +106,12 @@ at 20 levels; raw response archives are untruncated for auditability.
 Trades use Data API **/v2/trades?condition=**, not retired v1 or `market=`.
 Polling is every 30 seconds per condition, staggered by 0.5 seconds. Request
 pacing is at most two Data API calls/second and five CLOB/Gamma calls/second.
-Overruns are logged, not silently described as 30-second coverage. One page
-(500 trades) is requested: full-page polls are flagged possibly_truncated;
-completeness remains UNKNOWN. Bounds are local poll observation bounds, not
+Overruns are logged, not silently described as 30-second coverage. Trade polls
+page by offset, up to five pages of 500, until descending exchange timestamps
+reach poll_window_start or results run out. A page cap or stalled pagination
+sets possibly_truncated and emits a typed gap. Missing/nonmonotone timestamps
+prevent declaring the time boundary reached. Pagination parameters and actual
+server ordering remain live-unverified; completeness remains UNKNOWN. Bounds are local poll observation bounds, not
 an assertion that the server filtered exchange-time windows. Dedupe uses
 trade_key across jobs and within each response. No fee is imputed as zero.
 

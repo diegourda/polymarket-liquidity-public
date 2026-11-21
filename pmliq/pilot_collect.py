@@ -461,10 +461,58 @@ class Pilot:
         lower = self.last_poll.get(condition, started)
         if self.wall() - utc_seconds(lower) > self.config["trade_seconds"] * 1.5:
             self.gap("missed_poll", "trades", token, lower, started)
-        data = self.client.get(
-            "https://data-api.polymarket.com/v2/trades", condition=condition, limit=500
+        trades, page_hashes, times = [], set(), []
+        pages, reached, exhausted, order_unknown = 0, False, False, False
+        previous_time = None
+        page_size, page_cap = (
+            self.config["trade_page_size"],
+            self.config["trade_page_cap"],
         )
-        trades = data if isinstance(data, list) else data["data"]
+        for page in range(page_cap):
+            data = self.client.get(
+                "https://data-api.polymarket.com/v2/trades",
+                condition=condition,
+                limit=page_size,
+                offset=page * page_size,
+            )
+            batch = data if isinstance(data, list) else data["data"]
+            pages += 1
+            fingerprint = digest(batch)
+            if batch and fingerprint in page_hashes:
+                self.gap("trade_pagination_stalled", condition, token, lower, started)
+                break
+            page_hashes.add(fingerprint)
+            trades.extend(batch)
+            for trade in batch:
+                try:
+                    exchange_time = float(trade["timestamp"])
+                    if not math.isfinite(exchange_time):
+                        raise ValueError("Nonfinite trade time")
+                    if previous_time is not None and exchange_time > previous_time:
+                        order_unknown = True
+                    previous_time = exchange_time
+                    times.append(exchange_time)
+                except (KeyError, TypeError, ValueError):
+                    order_unknown = True
+            reached = bool(
+                batch and not order_unknown and previous_time <= utc_seconds(lower)
+            )
+            exhausted = len(batch) < page_size
+            if reached or exhausted:
+                break
+        truncated = not (reached or exhausted)
+        if truncated:
+            self.gap(
+                "trade_page_cap"
+                if pages >= page_cap
+                else "trade_pagination_incomplete",
+                condition,
+                token,
+                lower,
+                started,
+            )
+        if order_unknown:
+            self.gap("trade_order_unknown", condition, token, lower, started)
         rows, duplicates, poll_keys = [], 0, set()
         filtered_non_roster_token = 0
         for trade in trades:
@@ -512,7 +560,13 @@ class Pilot:
                     filtered_non_roster_token=filtered_non_roster_token,
                     new_rows=len(rows),
                     coverage_unknown=True,
-                    possibly_truncated=len(trades) >= 500,
+                    possibly_truncated=truncated,
+                    pages_fetched=pages,
+                    window_start_reached=reached,
+                    endpoint_exhausted=exhausted,
+                    oldest_fill_ts=min(times) if times else None,
+                    oldest_fill_ts_unknown=not times,
+                    trade_order_unknown=order_unknown,
                 )
             ],
         )

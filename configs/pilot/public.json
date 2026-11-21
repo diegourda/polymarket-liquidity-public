@@ -9,6 +9,8 @@
   "checkpoint_seconds": 60,
   "fallback_seconds": 15,
   "trade_seconds": 30,
+  "trade_page_size": 500,
+  "trade_page_cap": 5,
   "levels_per_side": 20,
   "regime_boundaries": [
     {

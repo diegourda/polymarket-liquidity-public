@@ -651,3 +651,59 @@ def test_locked_book_flag():
     book["asks"][0]["price"] = ".6"
     assert top_book(book)["book_locked"] is False
     assert top_book({})["book_locked"] is False
+
+
+@pytest.mark.parametrize("hit_cap", [False, True])
+def test_trade_pagination_to_window_or_cap(tmp_path, hit_cap):
+    from pmliq.pilot_collect import stamp
+
+    client, config = prepare(tmp_path)
+    config.update(trade_page_size=2, trade_page_cap=3)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.last_poll["c0"] = stamp(clock.wall() - 20)
+    calls = []
+
+    def get(url, **params):
+        calls.append(params)
+        page = params["offset"] // 2
+        ages = (
+            [page * 2 + 1, page * 2 + 2]
+            if hit_cap
+            else ([1, 2] if page == 0 else [10, 30])
+        )
+        return {
+            "data": [
+                dict(
+                    condition_id="c0",
+                    token_id="t0",
+                    timestamp=clock.wall() - age,
+                    side="BUY",
+                    size=1,
+                    price=0.5,
+                )
+                for age in ages
+            ]
+        }
+
+    client.get = get
+    runner.trades("c0")
+    assert [p["offset"] for p in calls] == ([0, 2, 4] if hit_cap else [0, 2])
+    poll = previous_rows(tmp_path, "trade_polls")[0]
+    assert poll["possibly_truncated"] == str(hit_cap)
+    assert poll["window_start_reached"] == str(not hit_cap)
+    assert poll["oldest_fill_ts_unknown"] == "False"
+    assert (
+        "trade_page_cap" in {g["gap_type"] for g in previous_rows(tmp_path, "gaps")}
+    ) == hit_cap

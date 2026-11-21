@@ -23,6 +23,10 @@ def load_config(path=DEFAULT_CONFIG):
         raise ValueError("Environment may shorten, never extend, approved window")
     if not 0 < config["capture_minutes"] <= 30:
         raise ValueError("Capture must be at most 30 minutes")
+    if not (
+        1 <= config["trade_page_size"] <= 500 and 1 <= config["trade_page_cap"] <= 10
+    ):
+        raise ValueError("Trade page size/cap outside bounded pilot limits")
     if (
         config["budget_ceiling_minutes"] > 1800
         or config["raw_cap_bytes"] > 2_000_000_000
