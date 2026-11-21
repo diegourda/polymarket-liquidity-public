@@ -1,7 +1,8 @@
 name: Collect public liquidity data
 on:
-  schedule:
-    - cron: '*/30 * * * *'
+  # Disabled pending Phase 2 acquisition scope decision.
+  # schedule:
+  #   - cron: '*/30 * * * *'
   workflow_dispatch:
 permissions:
   contents: write

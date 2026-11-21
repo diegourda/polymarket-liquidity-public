@@ -57,8 +57,12 @@ outcome shares. The report states sample coverage and unmatched proxy counts.
 
 ## Schedule and data branch
 
-`.github/workflows/collect.yml` runs every 30 minutes and via workflow_dispatch.
-After code is merged to main/default branch, enable Actions and allow the
+`.github/workflows/collect.yml` ships **workflow_dispatch only**. The 30-minute
+cron is commented out pending the **Phase 2 acquisition scope decision** in
+Diego's existing research project. Do not enable recurring collection or run
+additional manual acquisition until that scope is approved. The local cron
+below is a dormant example, not an installed schedule.
+After approval and code merge to main/default branch, enable Actions and allow the
 workflow contents write permission. GitHub cron is best-effort, not exact.
 It checks out code from main, restores data from the separate `data` branch,
 collects, and commits **only data/** there (creates an orphan branch if absent).
