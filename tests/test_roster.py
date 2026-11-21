@@ -1,4 +1,6 @@
 import json
+import gzip
+import hashlib
 
 import pytest
 
@@ -53,11 +55,19 @@ def test_one_snapshot_frozen(tmp_path, markets):
         def get(self, url, **params):
             self.calls += 1
             assert url.endswith("/markets") and "offset" not in params
+            self.last_response_bytes = json.dumps(markets, indent=2).encode()
             return markets
 
     client = Fixture()
     manifest = roster(tmp_path, "fixture", client=client)
     assert manifest["sha256"] == digest(manifest["selected"])
+    snapshot_path = tmp_path / manifest["raw_snapshot_path"]
+    assert gzip.decompress(snapshot_path.read_bytes()) == client.last_response_bytes
+    assert (
+        hashlib.sha256(client.last_response_bytes).hexdigest()
+        == manifest["raw_snapshot_sha256"]
+    )
+    assert json.loads(gzip.decompress(snapshot_path.read_bytes())) == markets
     assert client.calls == 1
     with pytest.raises(FileExistsError):
         roster(tmp_path, "fixture", client=client)

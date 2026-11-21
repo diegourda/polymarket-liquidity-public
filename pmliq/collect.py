@@ -51,6 +51,7 @@ class Client:
                     time.sleep(2**attempt)
                     response.raise_for_status()
                 response.raise_for_status()
+                self.last_response_bytes = response.content
                 return response.json()
             except (requests.RequestException, ValueError):
                 if attempt == 2 or (

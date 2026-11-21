@@ -1,6 +1,7 @@
 """One Gamma snapshot, no fills/books, deterministic frozen pilot selection."""
 
 import hashlib
+import gzip
 import json
 import re
 from collections import Counter, defaultdict
@@ -95,7 +96,8 @@ def roster(root="data", pilot_id="public-20261121", snapshot_limit=500, client=N
     if path.exists():
         raise FileExistsError("Roster already frozen; never rebuild this pilot")
     built_at = now()
-    markets = (client or Client(0.5)).get(
+    client = client or Client(0.5)
+    markets = client.get(
         GAMMA + "/markets",
         active="true",
         closed="false",
@@ -103,6 +105,11 @@ def roster(root="data", pilot_id="public-20261121", snapshot_limit=500, client=N
         ascending="false",
         limit=snapshot_limit,
     )
+    raw = client.last_response_bytes
+    snapshot_path = path.with_name(f"{pilot_id}.gamma.json.gz")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with snapshot_path.open("xb") as f:
+        f.write(gzip.compress(raw, mtime=0))
     selected, excluded = select_roster(markets)
     manifest = dict(
         pilot_id=pilot_id,
@@ -110,6 +117,9 @@ def roster(root="data", pilot_id="public-20261121", snapshot_limit=500, client=N
         rule_version=RULE_VERSION,
         rule=RULE,
         snapshot_sha256=digest(markets),
+        raw_snapshot_path=str(snapshot_path.relative_to(Path(root))),
+        raw_snapshot_sha256=hashlib.sha256(raw).hexdigest(),
+        raw_snapshot_gzip_sha256=hashlib.sha256(snapshot_path.read_bytes()).hexdigest(),
         snapshot_limit=snapshot_limit,
         snapshot_count=len(markets),
         coverage="Single API response only; universe completeness UNKNOWN; no pagination.",
