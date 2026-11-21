@@ -2,6 +2,7 @@ import gzip
 import hashlib
 import json
 from collections import Counter
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -707,3 +708,19 @@ def test_trade_pagination_to_window_or_cap(tmp_path, hit_cap):
     assert (
         "trade_page_cap" in {g["gap_type"] for g in previous_rows(tmp_path, "gaps")}
     ) == hit_cap
+
+
+def test_rotating_crons_match_pilot_documentation():
+    root = Path(__file__).resolve().parent.parent
+    workflow = (root / ".github/workflows/collect.yml").read_text()
+    docs = (root / "docs/PILOT.md").read_text()
+    for cron in (
+        "0 0-23/4 * * *",
+        "15 1-23/4 * * *",
+        "30 2-23/4 * * *",
+        "45 3-23/4 * * *",
+    ):
+        assert f"    - cron: '{cron}'" in workflow
+        assert f"`{cron}`" in docs
+    assert "  schedule:" in workflow and "  # schedule:" not in workflow
+    assert "timeout-minutes: 35" in workflow

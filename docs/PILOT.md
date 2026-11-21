@@ -149,8 +149,11 @@ than completed-duration-only estimation. A job stops when used + 35 > 1,800.
 Fallback cannot observe unrelated workflows or unlogged crashes; its source
 label explicitly records that limitation. No billing mutation or paid resources.
 
-The four rotated hourly crons remain commented out until explicit activation:
-`:00 / :15 / :30 / :45` rotating every four hours. Workflow timeout is 35 minutes,
+The four rotated hourly crons are enabled in the workflow:
+`0 0-23/4 * * *`, `15 1-23/4 * * *`, `30 2-23/4 * * *`,
+`45 3-23/4 * * *` (UTC). They take effect from the default branch after merge;
+actual starts can be delayed and are logged, never inferred from cron.
+Workflow timeout is 35 minutes,
 with a config window gate before setup. Run records have actual start/end UTC,
 row counts, covered/uncovered tokens, errors, config/lock/code/roster hashes and
 an immutable JSON manifest under data/run_manifests. An always-run persistence
