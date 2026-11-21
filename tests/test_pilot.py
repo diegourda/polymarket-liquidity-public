@@ -505,3 +505,33 @@ def test_pilot_regimes_do_not_contaminate_legacy_history(tmp_path):
     runner.refresh("end")
     assert len(previous_rows(tmp_path, "pilot_fee_regimes")) == 2
     assert changes([legacy], previous_rows(tmp_path, "fee_regimes")) == []
+
+
+def test_trades_keep_only_frozen_yes_token(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    common = dict(condition_id="c0", side="BUY", size=1, price=0.5, timestamp=1)
+    client.get = lambda *a, **k: {
+        "data": [
+            dict(common, token_id="t0"),
+            dict(common, token_id="n0"),
+            dict(common, token_id=None),
+        ]
+    }
+    runner.trades("c0")
+    assert [r["token_id"] for r in previous_rows(tmp_path, "fills")] == ["t0"]
+    poll = previous_rows(tmp_path, "trade_polls")[0]
+    assert poll["filtered_non_roster_token"] == "2"
+    assert poll["returned"] == "3" and poll["new_rows"] == "1"

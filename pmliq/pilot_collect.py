@@ -424,12 +424,16 @@ class Pilot:
         )
         trades = data if isinstance(data, list) else data["data"]
         rows, duplicates, poll_keys = [], 0, set()
+        filtered_non_roster_token = 0
         for trade in trades:
             row = parse_trade(trade)
             if row["condition_id"] != condition:
                 raise ValueError(
                     "Trade endpoint ignored condition filter or omitted condition_id"
                 )
+            if str(row["token_id"]) != token:
+                filtered_non_roster_token += 1
+                continue
             if row["trade_key"] in self.seen or row["trade_key"] in poll_keys:
                 duplicates += 1
                 continue
@@ -457,6 +461,7 @@ class Pilot:
                     poll_window_end=started,
                     returned=len(trades),
                     duplicates=duplicates,
+                    filtered_non_roster_token=filtered_non_roster_token,
                     new_rows=len(rows),
                     coverage_unknown=True,
                     possibly_truncated=len(trades) >= 500,
