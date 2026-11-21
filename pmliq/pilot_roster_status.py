@@ -47,6 +47,7 @@ class RosterStatus:
             )
             state["token_presence"][token] = None
         self.covered_runs = set()
+        self.checkpoint_at = None
         self.loaded = False
 
     def load(self):
@@ -66,19 +67,38 @@ class RosterStatus:
             for condition in self.markets.keys() & saved["markets"].keys():
                 self.markets[condition] = saved["markets"][condition]
             self.covered_runs = set(saved["covered_runs"])
+            self.checkpoint_at = latest["collected_at"]
         self.seed()
-        for row, _ in records(self.root, "roster_status"):
-            if row["pilot_id"] == self.pilot_id and row["condition_id"] in self.markets:
-                state = self.markets[row["condition_id"]]
-                prior = state["reported"].get(row["source"])
-                if prior is None or utc_seconds(row["collected_at"]) > utc_seconds(
-                    prior["at"]
-                ):
-                    state["reported"][row["source"]] = dict(
-                        present=row["present"] == "True",
-                        missing=json.loads(row["missing_token_ids"]),
-                        at=row["collected_at"],
-                    )
+
+    def restore_transition(self, row):
+        state = self.markets[row["condition_id"]]
+        present = row["present"] == "True"
+        missing = json.loads(row["missing_token_ids"])
+        state[row["source"]] = dict(
+            present=present,
+            missing=missing,
+            first_unobserved_at=row["first_unobserved_at"] or None,
+            first_unobserved_raw_sha256=row["first_unobserved_raw_sha256"] or None,
+        )
+        state["reported"][row["source"]] = dict(
+            present=present, missing=missing, at=row["collected_at"]
+        )
+        if row["source"] == "books":
+            for token, prior in state["token_presence"].items():
+                if token in missing:
+                    state["token_presence"][token] = False
+                elif present or prior is False:
+                    state["token_presence"][token] = True
+        last_gamma_at = row["last_gamma_observed_at"] or None
+        if last_gamma_at and (
+            state["last_gamma_observed_at"] is None
+            or utc_seconds(last_gamma_at) > utc_seconds(state["last_gamma_observed_at"])
+        ):
+            state.update(
+                last_gamma_fields=json.loads(row["last_gamma_fields"]),
+                last_gamma_observed_at=last_gamma_at,
+                last_gamma_raw_sha256=row["last_gamma_raw_sha256"] or None,
+            )
 
     def seed(self):
         refs = defaultdict(list)
@@ -179,11 +199,24 @@ class RosterStatus:
                         gamma_payloads[sha].get(condition),
                         obs,
                     )
+        for row, ref in records(self.root, "roster_status"):
+            if (
+                row["pilot_id"] == self.pilot_id
+                and row["condition_id"] in self.markets
+                and (
+                    self.checkpoint_at is None
+                    or utc_seconds(row["collected_at"])
+                    > utc_seconds(self.checkpoint_at)
+                )
+            ):
+                events[(row["collected_at"], "transition", ref)] = (row, None, None)
         for (_, source, _), (identity, value, obs) in sorted(
             events.items(), key=lambda item: (utc_seconds(item[0][0]), *item[0][1:])
         ):
             if source == "gamma":
                 self.gamma(identity, value, obs, report=False)
+            elif source == "transition":
+                self.restore_transition(identity)
             else:
                 self.books(
                     [identity], {identity} if value else set(), obs, report=False

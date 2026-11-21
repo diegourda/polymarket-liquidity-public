@@ -2,6 +2,8 @@ import base64
 import hashlib
 import json
 
+import pytest
+
 from pmliq.history import previous_rows
 from pmliq.pilot_io import Store
 from pmliq.pilot_roster_status import BOOKS, FIELDS, GAMMA, RosterStatus, reason
@@ -251,3 +253,47 @@ def test_missing_raw_evidence_keeps_earliest_time_and_unknown_sha(tmp_path):
     status.gamma("c", None, observation("01:00"))
     assert emitted[0]["first_unobserved_at"] == observation("00:00")["at"]
     assert emitted[0]["first_unobserved_raw_sha256_unknown"] is True
+
+
+@pytest.mark.parametrize("source", ["gamma", "books"])
+@pytest.mark.parametrize("later_evidence", [False, True])
+def test_transition_alone_recovers_episode_and_gamma_provenance(
+    tmp_path, source, later_evidence
+):
+    emitted = []
+    initial = RosterStatus(tmp_path, PILOT, TOKENS, emitted.append)
+    initial.gamma(
+        "c", {"umaResolutionStatus": "proposed"}, observation("00:00", "gamma-sha")
+    )
+    if source == "gamma":
+        initial.gamma("c", None, observation("00:10", "absence-sha"))
+    else:
+        initial.books(list(TOKENS), set(), observation("00:10", "absence-sha"))
+    store = Store(tmp_path, PILOT)
+    store.write(
+        "roster_status", [dict(run_id="a" * 32, pilot_id=PILOT, **emitted[0])], "a" * 32
+    )
+    if later_evidence:
+        row = dict(
+            run_id="b" * 32,
+            pilot_id=PILOT,
+            collected_at=observation("00:30")["at"],
+            gap_type="metadata_missing" if source == "gamma" else "missed_poll",
+            reason="c" if source == "gamma" else "book_absent_from_batch",
+            token_id="yes",
+        )
+        store.write("gaps", [row], "b" * 32)
+    recovered_rows = []
+    recovered = RosterStatus(tmp_path, PILOT, TOKENS, recovered_rows.append)
+    recovered.load()
+    if source == "gamma":
+        recovered.gamma("c", None, observation("00:40", "new-sha"))
+    else:
+        recovered.books(list(TOKENS), set(), observation("00:40", "new-sha"))
+    state = json.loads(recovered.checkpoint("c" * 32))["markets"]["c"]
+    assert state[source]["first_unobserved_at"] == observation("00:10")["at"]
+    assert state[source]["first_unobserved_raw_sha256"] == "absence-sha"
+    assert state["last_gamma_observed_at"] == observation("00:00")["at"]
+    assert state["last_gamma_raw_sha256"] == "gamma-sha"
+    assert state["last_gamma_fields"]["umaResolutionStatus"] == "proposed"
+    assert recovered_rows == []
