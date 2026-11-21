@@ -1,0 +1,194 @@
+\section{Methods}\label{sec:methods}
+
+\subsection{Research question and claims not made}
+The study asks how paying for displayed quotes versus paying (or charging) for
+executions changes liquidity. ``Real'' liquidity is split into three questions,
+each with its own measures:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Question & Main measures\\
+\midrule
+Q1. Does the incentive increase \emph{displayed} liquidity? & $S$, $D(\delta)$\\
+Q2. Does it improve liquidity \emph{available to takers}? & $C(Q)$, $C^{\text{fee}}(Q)$, executable depth\\
+Q3. Does it improve provision \emph{after adverse selection}? & $r(h)$, $\lambda(h)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Q2 and Q3 take different sides of the same trade. Better execution for takers
+need not mean better outcomes for makers, and the reverse also holds. A fill
+rebate can compensate makers for adverse selection, raising their net realized
+spread, without lowering $C(Q)$ for takers. A quote reward can raise $D(\delta)$
+(Q1) without raising depth that survives to execution (Q2). Each question is
+reported separately and no single index combines them. Null and mixed findings
+are admissible. While Gate~0 is open the paper states no treatment effect, no
+fee-versus-no-fee contrast and no conclusion about fill quality.
+
+\subsection{Identification: the unresolved core}
+A difference in liquidity across markets is not an incentive effect. Markets
+with and without fees, or with and without quote rewards, differ in traders,
+event risk, information flow, horizon and category. The fee-enabled and no-fee
+strata in the pilot are a sampling frame for measurement, not treatment and
+control groups. The title question can be answered only through a policy change
+that moves one incentive while the other main conditions stay sufficiently
+stable, with a comparison group the change did not affect. The plan is to
+analyse one such change well, not several weakly.
+
+Two candidates are recorded in the policy ledger. Neither is yet a credible
+experiment:
+\begin{itemize}
+  \item \emph{January 2026 maker-rebate pool change} in 15-minute crypto
+  markets (ledger MR-001, MR-002): the pool share moved from 100\% to 20\% of
+  taker fees between the 9--11 and 12--18~January periods \epi{verified as
+  published}. Implementation, market-level activation, actual weights and
+  payouts are \epi{unknown}. Three changes fall within two weeks in the same
+  class: the taker fee (stated 5~January), the pool share (12~January) and a
+  switch from volume to fee weighting dated 19~January by a later archive. The
+  proposed comparison (successive contracts at the same underlying, UTC slot and
+  time to expiry) leaves about one weekend per rate. Verdict: not yet a
+  single-policy event. The 100\% to 20\% contrast is usable for Q2 only if
+  per-market activation, stable taker charges and quote rules, and historical
+  books for those contracts are verified. These conditions remain unresolved
+  in the \href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/audits/2026-11-21-january-rebate-pool-verification.md}{official-source audit of 21~November~2026}.
+  \item \emph{November 2026 maker tiers} (ledger MR-A-2026-11-20): announced
+  effective
+  20~November 23:59~UTC \epi{verified as announced; rollout unknown}. Revised
+  taker fees and taker rebates (TF-A-, OTH-A-2026-11-20) were announced for the
+  same minute, and the exchange contract rollout is planned from 23~November.
+  Verdict: fails as a calendar event. Only a within-market comparison of
+  makers just above and below the 200{,}000 maker-score cutoff remains
+  plausible. It needs account-level scores that public data do not provide, and
+  it is exposed to bunching at the cutoff and to wallet migration.
+\end{itemize}
+Before either can be used, the affected markets, the implementation date,
+concurrent changes and a comparison group must be verified from primary
+records. A candidate that fails this is dropped rather than weakened. Neither candidate changes a quote reward, so neither ranks quote-based
+against fill-based incentives. At best each identifies the response to a change
+in fill-based terms, and the quote-versus-fill comparison stays open.
+
+\subsection{Data: public read-only collection pilot}
+\paragraph{Scope.} Polymarket public endpoints only: CLOB REST books,
+CLOB market WebSocket, Data API \texttt{/v2/trades}, Gamma metadata and CLOB
+fee fields. No accounts, credentials, orders or own-account data. Window:
+21~November~2026 12:00~UTC to 23~November~2026 12:00~UTC, chosen to lie in a
+single rule regime after the 20~November maker-tier cutover
+\epi{verified as announced, SRC-020, ledger MR-A-2026-11-20; rollout unknown} and before the planned 23~November
+exchange rollout \epi{planned; execution unknown}.
+
+\paragraph{Roster.} Up to 60 active binary markets frozen from one paginated
+Gamma snapshot before collection, by rule and without looking at books, fills
+or fees: up to 30 no-fee and 30 fee-enabled markets with 24-hour volume of at
+least 5{,}000~USDC, taken by top-volume rank within each category. Both outcome tokens are collected. The rule, list and SHA-256 hash are
+in an immutable manifest; a first freeze that truncated the snapshot is kept
+as superseded.
+
+\paragraph{Schedule.} One job per hour, each capturing for at most 30 minutes
+within a 28~MB storage allowance; the remainder of each hour is a planned gap.
+Within a job: REST book checkpoints every 15~s, WebSocket book messages,
+\texttt{price\_change} events retained at most once per market per 10~s, trade
+polls every 30~s per condition with cursor pagination up to five pages, and fee
+and metadata snapshots at job start and end. Collection parameters changed
+after job~1 and again after job~2 (book cadence, depth retained, trade-poll
+interval, per-job storage); each job's run manifest records its code commit and
+configuration hash, and analyses condition on that configuration.
+
+\paragraph{Exclusions and stop rules.} A market whose fee or reward settings
+change is excluded from the first observation of the change onward. Collection
+stops on a rate-limit or terms notice, an endpoint requiring authentication,
+total raw size above 2~GB, or a rule or contract change affecting more than
+20\% of the roster.
+
+\paragraph{Storage.} Raw responses and frames are stored byte-for-byte with
+SHA-256 hashes on a separate \texttt{data} branch, never on the main branch.
+This departs from the repository rule that raw data are not tracked in Git.
+It is a dated exception for the 48-hour pilot only; any later acquisition needs
+a storage decision first
+(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-pilot-raw-data-storage-exception.md}{storage exception of 21~November~2026}).
+
+\subsection{Data-quality pipeline}
+Each stage writes a manifest (input hashes, code commit, row counts):
+\begin{enumerate}
+  \item \emph{Integrity}: verify file and payload hashes against the run
+  manifests; resolve duplicate-payload references.
+  \item \emph{Coverage}: per token and job, count snapshots, the longest
+  within-job interval between snapshots, and typed gaps (planned job
+  boundary, WebSocket loss, REST miss, missing book). Report coverage by
+  calendar hour, stratum and market before any outcome is computed.
+  \item \emph{Book validity}: shares of missing, empty, one-sided, crossed and
+  locked states; book timestamp versus receipt time to detect stale books.
+  \item \emph{Fills}: deduplicate on \texttt{trade\_key}; report raw-to-unique
+  ratios, polls flagged as possibly truncated, and fills falling in planned
+  gaps (which have no prevailing state by construction).
+  \item \emph{Matching}: share of fills with a prevailing state and with a
+  horizon state, by token and job.
+\end{enumerate}
+A fill in a planned gap, or after an observed configuration change, is never
+imputed from a neighbouring job.
+
+\subsection{Feasibility criteria (Gate~1)}
+The pilot establishes technical feasibility, not effects and not
+identification. Passing Gate~1 shows that the measures can be computed from
+public data at the stated cadence. It does not show that any comparison will
+identify an incentive effect: that is judged separately, at Gate~0 and Gate~2,
+by the policy-change design above. The thresholds below were fixed
+on 21~November~2026, before any outcome was examined
+(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision}).
+Gate~1 passes only if all three hold:
+\begin{enumerate}
+  \item[(i)] \emph{Matching}: in at least 30 of the 60 roster markets, at least
+  50\% of deduplicated fills have both a prevailing state within
+  $\Delta_{\max}=30$~s and a horizon state at $h=120$~s within $\Delta_h=30$~s,
+  so that $r_i(h)$ and $\lambda_i(h)$ are estimable per market;
+  \item[(ii)] \emph{Cadence}: the median within-job interval between REST
+  snapshots is at most 30~s for each collected token;
+  \item[(iii)] \emph{Executability}: in at least 30 of the 60 roster markets, an
+  order of $Q=100$ shares is fillable on displayed depth in at least 50\% of
+  valid book states, so $C(Q)$ is reported without a dominant
+  insufficient-depth category.
+\end{enumerate}
+If these fail, the executable-liquidity question is revised
+rather than measured with weaker proxies.
+
+\subsection{Estimands, conditional on Gate~0}
+No estimand below is evaluated until Gate~0 closes and an identification card
+is accepted. Candidate primary outcomes, in order:
+\begin{enumerate}
+  \item Q2: pre-fee cost $C(Q)$ of the reference marketable order, by side,
+  time-weighted over valid states; $C^{\text{fee}}(Q)$ only where the fee
+  schedule is verified;
+  \item Q1: time-weighted band depth $D(\delta)$ and quoted spread $S$, with
+  snapshot persistence diagnostics;
+  \item Q3: the share-weighted realized half-spread $r(h)$ and price impact
+  $\lambda(h)$ of public fills, gross and, where rebates are verified, net.
+\end{enumerate}
+Comparisons across incentive regimes require the verified policy variation
+described above. Each design and its failure modes are documented in the
+project's identification cards; none is selected here.
+
+\subsection{Inference}
+Fill-level observations within a market and hour are dependent. Uncertainty is
+clustered at the market level at minimum, with a block bootstrap over hours as
+a check; with at most 60 markets, cluster counts are reported with every
+interval. Effect sizes are reported with intervals in price units. Horizons
+other than the primary $h$, alternative signing rules and alternative
+$\Delta_{\max}$ are robustness checks and labelled as such. Any analysis not
+fixed in a dated plan before outcomes are inspected is labelled exploratory.
+
+\subsection{Threats to measurement}
+\begin{itemize}
+  \item \emph{Signing}: the public side may not identify the aggressor; the
+  direction of the resulting bias depends on which fills are mis-signed
+  (see \emph{Signing error} in the definitions).
+  \item \emph{Sampling cadence}: snapshots every 15~s cannot show
+  intra-interval book changes, so fleeting liquidity and quote survival are not
+  identified at shorter scales.
+  \item \emph{Clock alignment}: trade times have one-second resolution and
+  local clock offset is not measured; the two-clock rule
+  (\S\ref{sec:clock}) guards against look-ahead, clock-ambiguous matches are
+  reported, and results are re-estimated with $\pm$1--2~s alignment shifts.
+  \item \emph{Selection}: the roster is volume-ranked; fee status is confounded
+  with category; trades in planned gaps are missing by design, not at random
+  with respect to time of day.
+  \item \emph{Fees}: advertised fee parameters are not charges; net measures
+  are undefined without a verified schedule.
+\end{itemize}
