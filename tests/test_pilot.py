@@ -750,3 +750,44 @@ def test_taker_rebate_not_inferred_from_advertised_fee_or_rebate(tmp_path):
     assert all(row["taker_rebate_program_covered"] == "" for row in rows)
     assert all(row["taker_rebate_program_unknown"] == "True" for row in rows)
     assert all("OTH-004" in row["taker_rebate_program_source"] for row in rows)
+
+
+def test_later_book_batch_failure_preserves_quotes_and_forces_resync(tmp_path):
+    client, config, clock = Client(32), load_config(), Clock()
+    for market in client.markets[:16]:
+        market["feesEnabled"] = True
+    client.last_response_bytes = json.dumps(client.markets).encode()
+    roster(tmp_path, config["pilot_id"], client=client)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.socket = Socket(list(runner.tokens))
+    original_books, calls = client.books, []
+
+    def books(tokens):
+        calls.append(tokens)
+        if len(calls) == 2:
+            raise requests.Timeout("second batch failed")
+        return original_books(tokens)
+
+    client.books = books
+    runner.books()
+    assert len(previous_rows(tmp_path, "quotes")) == 60
+    assert runner.needs_resync and runner.errors == 1
+    gaps = previous_rows(tmp_path, "gaps")
+    assert {g["token_id"] for g in gaps} == set(calls[1])
+    assert all(g["reason"] == "book_batch_error:Timeout" for g in gaps)
+    runner.books()
+    assert not runner.needs_resync
+    quotes = previous_rows(tmp_path, "quotes")
+    assert len(quotes) == 124
+    assert all(q["source"] == "rest_fallback" for q in quotes[60:])

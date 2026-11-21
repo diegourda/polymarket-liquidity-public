@@ -440,16 +440,33 @@ class Pilot:
             if self.socket and self.socket.connected and not self.needs_resync
             else "rest_fallback"
         )
-        books = []
+        complete = True
         for offset in range(0, len(tokens), 60):
-            books.extend(self.client.books(tokens[offset : offset + 60]))
-        returned = {str(book.get("asset_id")) for book in books}
-        for token in set(tokens) - returned:
-            self.gap("missed_poll", "book_absent_from_batch", token)
-        complete = set(tokens) <= returned
-        for book in books:
-            if self.safe(lambda: self.book(book, source), "parse_book") is not True:
+            batch_tokens = tokens[offset : offset + 60]
+            self.needs_resync = True
+            try:
+                books = self.client.books(batch_tokens)
+                returned = {str(book.get("asset_id")) for book in books}
+            except (
+                requests.RequestException,
+                ValueError,
+                KeyError,
+                TypeError,
+                AttributeError,
+            ) as exc:
+                self.errors += 1
                 complete = False
+                for token in batch_tokens:
+                    self.gap(
+                        "missed_poll", f"book_batch_error:{type(exc).__name__}", token
+                    )
+                continue
+            for token in set(batch_tokens) - returned:
+                self.gap("missed_poll", "book_absent_from_batch", token)
+                complete = False
+            for book in books:
+                if self.safe(lambda: self.book(book, source), "parse_book") is not True:
+                    complete = False
         self.needs_resync = not complete or not (self.socket and self.socket.connected)
         self.store.save()
 
