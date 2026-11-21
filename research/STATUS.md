@@ -2,7 +2,7 @@
 
 ## 21 November 2026 UTC — manuscript definitions and methods draft
 
-A LaTeX draft of the definitions and methods sections is in [`paper/manuscript/`](../paper/manuscript/). It fixes vocabulary, units and measurement procedures only and reports no estimates or comparisons; Gate 0 remains OPEN. The primary book-age tolerance, markout horizon, reference order size and Gate 1 feasibility thresholds are marked open and must be fixed and dated before outcomes are inspected.
+A LaTeX draft of the definitions and methods sections is in [`paper/manuscript/`](../paper/manuscript/). It fixes vocabulary, units and measurement procedures only and reports no estimates or comparisons; Gate 0 remains OPEN. Measurement parameters were fixed before outcomes were inspected ([decision](decisions/2026-11-21-measurement-parameters.md)); Gate 1 thresholds remain open. Raw pilot data may stay on the `data` branch for the 48-hour pilot only ([exception](decisions/2026-11-21-pilot-raw-data-storage-exception.md)).
 
 ## 21 November 2026 UTC — public read-only collection pilot
 

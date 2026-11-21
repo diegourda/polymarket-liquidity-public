@@ -89,9 +89,9 @@ $\delta\le 0.10$; larger bands are not measurable from normalized rows
 is the latest valid snapshot with $t\le\tau$ and $\tau-t\le\Delta_{\max}$. If
 none exists the event has no prevailing state and is counted as unmatched, not
 dropped. No snapshot received after $\tau$ is ever used as prevailing.
-\open{$\Delta_{\max}$ to be fixed before outcome inspection; the legacy log
-contract uses 180~s, and pilot REST checkpoints arrive about every 15~s within a
-job}.
+The primary tolerance is $\Delta_{\max}=30$~s, two REST checkpoint
+intervals of 15~s; the legacy log contract's 180~s is a robustness check
+(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}, fixed before any outcome was inspected).
 
 \subsection{Executable cost of a reference order}
 
@@ -109,8 +109,8 @@ For fixed $Q$ on an unchanged book, $\bar P^{\text{buy}}$ is weakly increasing i
 $Q$. This is a walk of displayed depth, \emph{not an observed fill}: hidden
 liquidity, cancellations during execution and queue priority are not observed.
 The all-in cost adds the applicable taker fee per share (below) once the fee
-schedule for that market and date is verified. \open{reference size $Q$; the
-project's earlier designs use $Q=100$ shares}.
+schedule for that market and date is verified. The reference size is
+$Q=100$ shares, as in the project's earlier fixed-share designs (\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}).
 
 \subsection{Fills, trade sign and fill-quality measures}
 
@@ -141,8 +141,8 @@ $h$, and $\lambda_i(h)$ is its loss to subsequent price movement (adverse
 selection). Conventional full-spread measures are $2e_i$ and $2r_i(h)$. These
 measures exclude fees, rebates and rewards. A fill lacking $m^-_i$ or
 $m^{+h}_i$ has an undefined measure and enters the unmatched count.
-\open{primary horizon $h$ and its tolerance; the legacy contract default is
-$h=120$~s}.
+The primary horizon is $h=120$~s (the legacy contract default), with
+$h=15$~min secondary; both use the tolerance $\Delta_h=30$~s (\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}).
 
 \paragraph{Boundary and resolution.} Markouts whose horizon crosses market
 close or resolution are undefined; near-boundary fills ($m^-_i<0.05$ or

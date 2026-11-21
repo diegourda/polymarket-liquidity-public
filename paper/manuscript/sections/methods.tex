@@ -41,8 +41,10 @@ total raw size above 2~GB, or a rule or contract change affecting more than
 
 \paragraph{Storage.} Raw responses and frames are stored byte-for-byte with
 SHA-256 hashes on a separate \texttt{data} branch, never on the main branch.
-\open{keeping raw data in Git departs from the repository rule and awaits the
-owner's ruling}.
+This departs from the repository rule that raw data are not tracked in Git.
+It is a dated exception for the 48-hour pilot only; any later acquisition needs
+a storage decision first
+(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-pilot-raw-data-storage-exception.md}{storage exception of 21~November~2026}).
 
 \subsection{Data-quality pipeline}
 Each stage writes a manifest (input hashes, code commit, row counts):
