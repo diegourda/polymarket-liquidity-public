@@ -77,3 +77,55 @@ To keep the remaining jobs (to 23 Nov 12:00) under the cap, jobs from the merge 
 - Trade polls: 30 s → 60 s, cursor-paginated, up to 5 pages.
 - WebSocket `price_change` retention: at most one frame per market per 10 s, with skipped counts logged. Retained events are therefore not a continuous book stream.
 - Capture size target: about 20 MB on disk per job. The global cap counts all committed bytes and stays authoritative, so a busy job may capture for less than 30 minutes.
+
+## Amendment — 2026-11-21, after measured job 2
+
+Authorized by the user's implementation instruction. Effective from the first
+run manifest whose started_at is after this amendment's merge, using the merged
+code/config recorded by git_commit and config_hash. Existing jobs, data,
+manifests and roster are unchanged. This is a feasibility/resource amendment,
+not a change to Gate 0, treatment definitions, outcomes or identification.
+
+Changes from the preceding storage/trade amendment:
+
+- REST checkpoints: **120 s -> 15 s**; fallback stays 15 s.
+- Normalized depth: **10 levels per side -> every level within inclusive
+  +/-$0.10 of the full two-sided mid**. Where mid is unavailable (including a
+  crossed book), retain at most 20 levels per side and flag
+  band_eligibility_unknown. Raw archival responses remain untruncated.
+- Trade polls: **60 s -> 30 s**, with the existing cursor pagination/page cap.
+- Capture allocation: the previous approximately 20 MB/job planning allowance
+  (implemented as a 16 MB capture target plus end/tail reserve) becomes
+  **28 MB/job total**, with a **25 MB capture target and 3 MB end/tail reserve**.
+  Job-local size exhaustion is recorded and does not stop later jobs globally;
+  the existing measured-data 2 GB cap remains authoritative. Busy jobs can
+  still end early; the command's 30-minute ceiling includes metadata.
+- WS loss remains logged but invalidates WS continuity only, not independently
+  valid REST snapshots. Resynchronization is per token, so missing books cannot
+  keep healthy tokens' REST snapshots in fallback. REST missing-book gaps stay
+  token-scoped and are not suppressed. No cron or gate changes.
+
+Measured basis: job 2, run 5df2f39e7e264e50b33e1bddcf9d0b90, added
+**16,424,960 allocated bytes for 22m46s of capture** before the old target ended
+capture. All 10,672 REST snapshots already used the 15-second fallback cadence.
+Offline depth recompression and conservative scaling to 30 minutes estimated
+about 24.94 MB/job for the band plus 30-second trades. This is a projection, not
+proof of future volume or full-duration coverage. With 785,784,832 bytes already
+committed, including trigger annotations, **28 MB x 37 further jobs gives
+1,821,784,832 bytes (~1.82 GB)** and **178,215,168 bytes margin** below 2 GB.
+
+Archived missing-book investigation: both absent tokens belong to the frozen
+Brisbane Roar FC vs. Sydney FC draw market, condition
+0x40bd1def67a1650a4615cecbe8b009d1bb131e5fbd4576a360b6955835fd602e.
+The frozen Gamma token IDs exactly match job 1's archived CLOB token IDs.
+That CLOB response at 12:08:44 UTC says active=true, closed=false,
+enable_order_book=true and accepting_orders=true; Gamma still says open at
+12:38. The event had ended and UMA resolution was proposed, but neither fact
+establishes final market resolution. Job 2 lacks that condition in both Gamma
+refresh responses, emits metadata_missing, and misses each token in all 92 REST
+sweeps. There is no job-2 CLOB metadata response for this condition because the
+collector skips CLOB metadata when Gamma omits it. Therefore wrong frozen IDs
+are contradicted by the archived evidence; later closure/removal is possible
+but **unverified**, and permanent unbookability is **unknown**. No live call was
+made and no permanent exclusion is inferred. The general per-token resync fix
+retains retries and real gaps while removing the whole-run fallback dependency.

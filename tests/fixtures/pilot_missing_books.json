@@ -1,0 +1,16 @@
+{
+  "condition_id": "0x40bd1def67a1650a4615cecbe8b009d1bb131e5fbd4576a360b6955835fd602e",
+  "question": "Will Brisbane Roar FC vs. Sydney FC end in a draw?",
+  "clob_observed_at": "2026-11-21T12:08:44.666798+00:00",
+  "active": true,
+  "closed": false,
+  "enable_order_book": true,
+  "accepting_orders": true,
+  "token_ids": [
+    "96556663574156351396003901541762784487222384699853878907444067218664724144572",
+    "63051393339271425944287184158080935309493299844383451288637724209925290072224"
+  ],
+  "job2_sweeps_missing_each_token": 92,
+  "job2_metadata_missing": true,
+  "permanent_unavailability_unknown": true
+}

@@ -153,12 +153,12 @@ def test_runner_cadence_provenance_dedup_and_boundaries(tmp_path, monkeypatch):
     assert result["actual_duration_seconds"] <= 132
     assert result["started_at"] != result["finished_at"]
     assert result["capture_started_at"] and result["capture_finished_at"]
-    assert len([x for x in client.calls if x[0] == "books"]) == 2
+    assert len([x for x in client.calls if x[0] == "books"]) == 9
     polls = previous_rows(tmp_path, "trade_polls")
-    assert len(polls) == 3
+    assert len(polls) == 5
     assert len(previous_rows(tmp_path, "fills")) == 1
     assert all(p["poll_window_start"] and p["poll_window_end"] for p in polls)
-    assert result["row_counts"]["quotes"] == 4
+    assert result["row_counts"]["quotes"] == 18
     assert (
         result["config_hash"]
         and result["dependency_lock_hash"]
@@ -233,6 +233,125 @@ def test_actions_trigger_is_in_runs_and_immutable_manifest(
     assert all(
         r["trigger_run_id"] == "12345" and r["trigger_run_id_unknown"] == "False"
         for r in rows
+    )
+
+
+def test_depth_band_keeps_all_levels_and_inclusive_decimal_boundaries():
+    book = dict(
+        bids=[dict(price=str(0.499 - i / 1000), size="1") for i in range(110)],
+        asks=[dict(price=str(0.501 + i / 1000), size="2") for i in range(110)],
+    )
+    result = top_book(book, 20, "0.10")
+    bids, asks = json.loads(result["bids"]), json.loads(result["asks"])
+    assert len(bids) == len(asks) == 100
+    assert float(bids[-1]["price"]) == 0.4
+    assert float(asks[-1]["price"]) == 0.6
+    assert not result["band_eligibility_unknown"] and result["mid"] == 0.5
+
+
+@pytest.mark.parametrize(
+    "book",
+    [
+        {},
+        dict(bids=[], asks=[]),
+        dict(bids=[dict(price="0.4", size="1")] * 30, asks=[]),
+        dict(
+            bids=[dict(price="0.6", size="1")] * 30,
+            asks=[dict(price="0.4", size="1")] * 30,
+        ),
+    ],
+)
+def test_unknown_band_retains_up_to_twenty_and_preserves_missing(book):
+    result = top_book(book, 20, "0.10")
+    assert result["band_eligibility_unknown"] and result["mid"] is None
+    for side in ("bids", "asks"):
+        levels = json.loads(result[side])
+        assert (
+            levels is None
+            if side not in book
+            else len(levels) == min(20, len(book[side]))
+        )
+
+
+@pytest.mark.parametrize("band", ["NaN", "-1", "bad", "Infinity"])
+def test_invalid_depth_band_rejected_even_for_empty_book(band):
+    with pytest.raises(ValueError):
+        top_book({}, 20, band)
+
+
+def test_missing_books_only_block_their_own_ws_resync(tmp_path):
+    client, config = prepare(tmp_path, count=2)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    evidence = json.loads(
+        (Path(__file__).parent / "fixtures/pilot_missing_books.json").read_text()
+    )
+    missing = evidence["token_ids"]
+    manifest["selected"][1]["token_id"] = missing[0]
+    manifest["selected"][1]["gamma"]["clobTokenIds"] = missing
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.socket = Socket(list(runner.tokens))
+    runner.process_events([("ws_message_drop", dict(count=1), "2026-11-21T12:00:05Z")])
+    original = client.books
+    client.books = lambda tokens: original([t for t in tokens if t not in missing])
+    healthy = next(t for t in runner.tokens if t not in missing)
+    runner.book(
+        dict(
+            asset_id=healthy,
+            bids=[dict(price="0.49", size="1")],
+            asks=[dict(price="0.51", size="1")],
+        ),
+        "ws_book",
+    )
+    runner.books()
+    assert runner.ws_resync_tokens == set(missing)
+    runner.books()
+    quotes = previous_rows(tmp_path, "quotes")
+    assert {r["source"] for r in quotes[-2:]} == {"rest_checkpoint"}
+    assert all(
+        r["ws_resync_required"] == "False" for r in quotes if r["source"] != "ws_book"
+    )
+    assert quotes[0]["source"] == "ws_book"
+    assert quotes[0]["ws_resync_required"] == "True"
+    for gap in previous_rows(tmp_path, "gaps"):
+        scope = json.loads(gap["invalidates_sources"])
+        if gap["gap_type"] in ("ws_message_drop", "fallback"):
+            assert scope == ["ws"]
+        else:
+            assert scope == ["rest"] and gap["token_id"] in missing
+    client.books = original
+    runner.books()
+    assert not runner.needs_resync
+    assert not runner.store.state["excluded"]
+
+
+def test_job_storage_limit_is_local_and_preserves_control_evidence(
+    tmp_path, monkeypatch
+):
+    from pmliq import pilot_collect
+
+    client, config = prepare(tmp_path)
+    config.update(job_total_storage_bytes=73728, job_capture_storage_bytes=65536)
+    monkeypatch.setattr(pilot_collect, "load_config", lambda _: config)
+    result = run(tmp_path, client, Clock(), minutes=1)
+    assert result["status"] == "storage_limited"
+    assert result["stop_reason"] == "job_size_cap_bytes=73728"
+    assert not (tmp_path / "STOP.json").exists()
+    assert result["discarded_row_counts"]
+    assert Store(tmp_path, config["pilot_id"]).cap_exceeded is False
+    assert any(
+        g["gap_type"] == "planned_storage_budget"
+        for g in previous_rows(tmp_path, "gaps")
     )
 
 
@@ -615,7 +734,7 @@ def test_connected_message_drop_uses_fallback_until_full_checkpoint(tmp_path):
 
     def books(tokens):
         times.append(clock.elapsed)
-        if len(times) == 2:
+        if len(times) == 3:
             raise requests.Timeout("resync fails once")
         return original_books(tokens)
 
@@ -632,7 +751,7 @@ def test_connected_message_drop_uses_fallback_until_full_checkpoint(tmp_path):
         DroppingSocket,
     )
     runner.capture(160)
-    assert times == [0, 20, 35, 155]
+    assert times == [0, 15, 20, 35, 50, 65, 80, 95, 110, 125, 140, 155]
     assert not runner.needs_resync
     quotes = previous_rows(tmp_path, "quotes")
     assert all(
@@ -840,7 +959,8 @@ def test_later_book_batch_failure_preserves_quotes_and_forces_resync(tmp_path):
     assert not runner.needs_resync
     quotes = previous_rows(tmp_path, "quotes")
     assert len(quotes) == 124
-    assert all(q["source"] == "rest_fallback" for q in quotes[60:])
+    assert all(q["source"] == "rest_checkpoint" for q in quotes[60:120])
+    assert all(q["source"] == "rest_fallback" for q in quotes[120:])
 
 
 @pytest.mark.parametrize("error", [requests.Timeout, Deadline, StopPilot])
