@@ -70,6 +70,11 @@ sequence number is returned by /book; hash is a content identifier, not sequence
 Wallet/profile fields are not retained; wallet contributes to the hash only.
 Repeated polling produces duplicates across runs. Deduplicate by trade_key;
 identical fills within one transaction can collapse, so counts are approximate.
+The pilot had **19,023 raw fill rows → 4,887 unique trade_key values** across
+four runs: raw recent-trade windows overlap heavily. Deduplicate across all
+run files by `trade_key`, not by run_id or transaction_hash alone, before
+counting trades or computing fill-weighted metrics. Preserve run_id separately
+for collection provenance; a repeat observation is not a new execution.
 Window capped at --trade-limit, default 100; no pagination, historical backfill,
 or guarantee of complete trade coverage. Collection time is not execution time.
 
@@ -104,7 +109,7 @@ versioned observations, not asserted exchange-effective events.
 | Table | Columns (types/units) | Semantics |
 |---|---|---|
 | fee_regimes | condition_id, token_id (strings); observed_at (UTC ISO); previous_config, new_config (JSON) | First observation and only changes to fees_enabled/type/schedule and CLOB maker/taker/token base bps; previous_config null initially. Timestamp bounds a change, not its exact effective time. Per-token rows allow divergent token fee rates. |
-| gaps | condition_id, token_id (strings); previous_at (UTC ISO); gap_seconds, expected_seconds (float seconds) | Only emitted when observed snapshot interval exceeds configured --expected-seconds (default 1800); first observation is not a gap. No WebSocket reconnect claims. |
+| gaps | condition_id, token_id (strings); previous_at (UTC ISO); gap_seconds, expected_seconds (float seconds) | Only emitted when observed snapshot interval exceeds configured --expected-seconds (default 100, approximate pilot cadence); first observation is not a gap. No WebSocket reconnect claims. |
 | runs | logger_version (string); started_at, finished_at (UTC ISO); markets (JSON condition ID list); expected_seconds (float seconds); errors (integer failed operations) | Selection/coverage and run health, one row/run. Fatal discovery failures exit before a run file can be written; process logs remain necessary. Polling, not subscriptions. |
 | markets | condition_id (string); tick_size (float price units); min_order_size (float shares); neg_risk, closed (nullable boolean); category (nullable string); end_date, closed_time (nullable API UTC strings); resolution_status (nullable string); outcome_prices, outcomes (JSON encoded strings from Gamma); rewards_min_size (float shares); rewards_max_spread (float cents); reward_rates, clob_rewards (nullable JSON arrays) | Market metadata per run; CLOB rewards.rates preserves assets_address and rewards_daily_rate (daily reward asset units, usually USDC); Gamma clobRewards preserved verbatim rather than assuming a token denomination. |
 
@@ -113,8 +118,20 @@ out of top N / closing, until umaResolutionStatus is `resolved`. OutcomePrices
 plus outcomes preserve terminal outcome evidence; prices alone do not prove
 resolution. closedTime is close time, endDate is scheduled expiry, **neither is
 guaranteed actual resolution time**. Exact oracle settlement time would require
-oracle/on-chain resolution events. Category is null if absent in Gamma; no
-invented category inference. Missing reward configs stay null, not zero.
+oracle/on-chain resolution events. Categories use Gamma metadata, not an
+invented taxonomy. If Gamma's market-level category is absent,
+`category` contains the sorted, deduplicated union of nonblank event tag labels,
+joined with `; `. This is a multi-label tag fallback, not a verified primary
+research category. Market-level category takes precedence; no tags means null.
+Historical files are immutable: old null categories are not backfilled.
+Missing reward configs stay null, not zero.
+
+Gap detection uses per-token collected_at intervals, not book timestamps or
+run starts. The 100-second default is a pilot cadence assumption, not proof of
+missing exchange events; normal run-duration variability can exceed it. The
+threshold is configurable via --expected-seconds and recorded in runs/gaps.
+Older pilot runs used 1800 seconds and are not rewritten retroactively. A future
+approved 30-minute collector must explicitly use --expected-seconds 1800.
 
 ### Optional read-only authenticated collection
 

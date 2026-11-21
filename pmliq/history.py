@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 csv.field_size_limit(2**31 - 1)
+EXPECTED_SECONDS = 100
 
 
 def previous_rows(root, table):

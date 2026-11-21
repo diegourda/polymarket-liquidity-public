@@ -14,7 +14,7 @@ from pathlib import Path
 import requests
 
 from .auth import own_trades
-from .history import changes, gaps, previous_rows
+from .history import EXPECTED_SECONDS, changes, gaps, previous_rows
 
 GAMMA = "https://gamma-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
@@ -23,6 +23,18 @@ DATA = "https://data-api.polymarket.com"
 
 def now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def market_category(market):
+    if market.get("category"):
+        return market["category"]
+    labels = set()
+    for event in market.get("events") or []:
+        for tag in event.get("tags") or []:
+            label = tag.get("label") if isinstance(tag, dict) else tag
+            if isinstance(label, str) and label.strip():
+                labels.add(label.strip())
+    return "; ".join(sorted(labels)) or None
 
 
 class Client:
@@ -118,7 +130,13 @@ def write_rows(root, table, rows, run_id):
             writer.writerows(partition)
 
 
-def collect(root="data", top=50, trade_limit=100, interval=0.15, expected_seconds=1800):
+def collect(
+    root="data",
+    top=50,
+    trade_limit=100,
+    interval=0.15,
+    expected_seconds=EXPECTED_SECONDS,
+):
     started = now()
     client = Client(interval)
     run_id = (
@@ -178,7 +196,7 @@ def collect(root="data", top=50, trade_limit=100, interval=0.15, expected_second
                     "minimum_order_size", market.get("orderMinSize")
                 ),
                 neg_risk=market.get("negRisk"),
-                category=market.get("category"),
+                category=market_category(market),
                 end_date=market.get("endDate"),
                 closed=market.get("closed"),
                 resolution_status=market.get("umaResolutionStatus"),

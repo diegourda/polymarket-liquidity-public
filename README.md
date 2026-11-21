@@ -92,7 +92,9 @@ samples stay local in ignored data/; the committed report summarizes them.
 Logger 0.2.0 adds full L2 snapshot JSON, observed fee-regime changes, gap markers,
 per-run health/coverage and market/rewards/resolution metadata. Previously
 observed markets continue to be queried until Gamma reports resolved.
-`--expected-seconds` (default 1800) controls gap marking. See LOG_FORMAT.md for
+`--expected-seconds` (default 100, matching the approximate pilot run cadence)
+controls gap marking, not scheduling. If a future approved schedule uses
+30-minute polling, explicitly set `--expected-seconds 1800`. See LOG_FORMAT.md for
 all additional columns and unavailable fields. Actual per-fill fees/rebates
 are not present in public trades: derived base bps are explicitly flagged and
 never treated as actual paid fees. Optional read-only own trades require

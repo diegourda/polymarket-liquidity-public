@@ -1,13 +1,21 @@
 import csv
 import gzip
+import inspect
 import json
 
 import pytest
 import requests
 
 from pmliq.analyze import analyze, load, proxies, regime
-from pmliq.collect import Client, book_metrics, parse_trade, write_rows
-from pmliq.history import previous_rows
+from pmliq.collect import (
+    Client,
+    book_metrics,
+    collect,
+    market_category,
+    parse_trade,
+    write_rows,
+)
+from pmliq.history import EXPECTED_SECONDS, gaps, previous_rows
 
 
 @pytest.fixture
@@ -175,3 +183,37 @@ def test_large_book_field(tmp_path, reader):
     rows = [dict(collected_at="2026-01-01T00:00:00+00:00", bids=bids)]
     write_rows(tmp_path, "quotes", rows, "large")
     assert reader(tmp_path, "quotes") == rows
+
+
+@pytest.fixture
+def tagged_market():
+    return {
+        "events": [
+            {"tags": [{"label": "Politics"}, {"label": "Economy"}]},
+            {"tags": [{"label": "Economy"}, {"label": " "}, {"slug": "no-label"}]},
+        ]
+    }
+
+
+def test_market_category(tagged_market):
+    assert market_category(tagged_market) == "Economy; Politics"
+    assert market_category(dict(tagged_market, category="Macro")) == "Macro"
+    assert market_category({}) is None
+    assert market_category({"events": [{"tags": None}]}) is None
+    assert market_category({"events": [{"tags": ["Sports", None, 1]}]}) == "Sports"
+
+
+def test_pilot_gap_threshold():
+    assert EXPECTED_SECONDS == 100
+    assert (
+        inspect.signature(collect).parameters["expected_seconds"].default
+        == EXPECTED_SECONDS
+    )
+    common = dict(run_id="r", condition_id="c", token_id="t")
+    previous = [dict(common, collected_at="2026-01-01T00:00:00+00:00")]
+    on_time = dict(common, collected_at="2026-01-01T00:01:40+00:00")
+    late = dict(common, collected_at="2026-01-01T00:01:41+00:00")
+    assert gaps([on_time], previous, EXPECTED_SECONDS) == []
+    assert gaps([late], previous, EXPECTED_SECONDS)[0]["gap_seconds"] == 101
+    assert gaps([late], previous, 120) == []
+    assert gaps([late], [], EXPECTED_SECONDS) == []
