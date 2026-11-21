@@ -123,6 +123,275 @@ class FailedSocket(Socket):
     connected_default = False
 
 
+@pytest.mark.parametrize("cap", [0, 4, 11])
+def test_backfill_cap_config_bounds(tmp_path, cap):
+    config = load_config()
+    config["trade_backfill_page_cap"] = cap
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config))
+    with pytest.raises(ValueError, match="backfill"):
+        load_config(path)
+
+
+@pytest.mark.parametrize("hit_backfill_cap", [False, True])
+def test_only_first_poll_can_exceed_normal_five_page_cap(tmp_path, hit_backfill_cap):
+    from pmliq.pilot_collect import stamp
+
+    client, config = prepare(tmp_path)
+    assert config["trade_page_size"] == 20
+    assert config["trade_page_cap"] == 5
+    assert config["trade_backfill_page_cap"] == 6
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.previous_capture_ends["c0"] = stamp(
+        clock.wall() - (1000 if hit_backfill_cap else 105)
+    )
+    calls = []
+
+    def get(url, **params):
+        calls.append(params)
+        page = int(params.get("cursor", "0"))
+        return dict(
+            data=[
+                dict(
+                    condition_id="c0",
+                    token_id="t0",
+                    timestamp=clock.wall() - (page * 20 + i + 1),
+                    side="BUY",
+                    price=0.5,
+                    size=1,
+                )
+                for i in range(20)
+            ],
+            pagination=dict(has_more=True, next_cursor=str(page + 1)),
+        )
+
+    client.get = get
+    runner.trades("c0")
+    assert len(calls) == 6
+    row = previous_rows(tmp_path, "trade_polls")[-1]
+    assert row["page_cap"] == "6"
+    assert row["pages_fetched"] == "6"
+    assert row["possibly_truncated"] == str(hit_backfill_cap)
+    assert row["window_start_reached"] == str(not hit_backfill_cap)
+    clock.sleep(1000)
+    calls.clear()
+    runner.trades("c0")
+    assert len(calls) == 5
+    row = previous_rows(tmp_path, "trade_polls")[-1]
+    assert row["page_cap"] == "5"
+    assert row["possibly_truncated"] == "True"
+
+
+def test_failed_first_poll_retry_retains_backfill_reason_without_false_gap(tmp_path):
+    from pmliq.pilot_collect import stamp
+
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    prior_end = stamp(clock.wall() - 2520)
+    runner.previous_capture_ends["c0"] = prior_end
+    original = client.get
+
+    def fail(*args, **kwargs):
+        raise requests.HTTPError("failure")
+
+    client.get = fail
+    runner.trades("c0")
+    client.get = original
+    clock.sleep(30)
+    second_start = stamp(clock.wall())
+    runner.trades("c0")
+    row = previous_rows(tmp_path, "trade_polls")[-1]
+    assert row["poll_window_start"] == prior_end
+    assert row["poll_window_start_reason"] == "previous_capture_end"
+    assert row["poll_window_start_unknown"] == "False"
+    assert not any(
+        g["gap_type"] == "missed_poll" for g in previous_rows(tmp_path, "gaps")
+    )
+    clock.sleep(30)
+    third_start = stamp(clock.wall())
+    runner.trades("c0")
+    row = previous_rows(tmp_path, "trade_polls")[-1]
+    assert row["poll_window_start"] == second_start
+    assert row["poll_window_start_reason"] == "previous_poll"
+    clock.sleep(60)
+    runner.trades("c0")
+    gap = next(
+        g for g in previous_rows(tmp_path, "gaps") if g["gap_type"] == "missed_poll"
+    )
+    assert gap["gap_start"] == third_start
+
+
+def test_roster_status_absence_only_after_success(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+
+    def fail(*args, **kwargs):
+        runner.raw("https://gamma-api.polymarket.com/markets", b'{"error":"failed"}')
+        raise requests.HTTPError("failed")
+
+    client.get = fail
+    client.books = fail
+    runner.safe(lambda: runner.refresh("start"), "metadata_start")
+    runner.books()
+    assert previous_rows(tmp_path, "roster_status") == []
+
+    def empty(url, **params):
+        assert params["condition_ids"] == ["c0"]
+        runner.raw(url, b"[]")
+        return []
+
+    client.get = empty
+    runner.refresh("start")
+    row = previous_rows(tmp_path, "roster_status")[0]
+    assert row["source"] == "gamma"
+    assert row["raw_sha256"] == hashlib.sha256(b"[]").hexdigest()
+    assert row["collected_at"] == row["first_unobserved_at"]
+    assert row["reason"] == "unknown"
+
+
+@pytest.mark.parametrize("hit_cap", [False, True])
+def test_first_poll_reaches_previous_capture_or_flags_cap(tmp_path, hit_cap):
+    from pmliq.pilot_collect import stamp
+
+    client, config = prepare(tmp_path)
+    config.update(trade_page_size=2, trade_page_cap=2, trade_backfill_page_cap=2)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    prior_end = stamp(clock.wall() - 100)
+    prior = "a" * 32
+    folder = tmp_path / "run_manifests"
+    folder.mkdir()
+    (folder / f"{prior}.json").write_text(
+        json.dumps(
+            dict(
+                run_id=prior,
+                pilot_id=config["pilot_id"],
+                started_at=stamp(clock.wall() - 200),
+                capture_finished_at=prior_end,
+            )
+        )
+    )
+    store = Store(tmp_path, config["pilot_id"])
+    store.write(
+        "trade_polls",
+        [
+            dict(
+                run_id=prior,
+                pilot_id=config["pilot_id"],
+                collected_at=stamp(clock.wall() - 101),
+                condition_id="c0",
+            )
+        ],
+        prior,
+    )
+    runner = Pilot(
+        store,
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    calls = []
+
+    def get(url, **params):
+        calls.append(params)
+        page = int(params.get("cursor", "0"))
+        ages = [1, 2] if page == 0 else ([3, 4] if hit_cap else [50, 120])
+        return dict(
+            data=[
+                dict(
+                    condition_id="c0",
+                    token_id="t0",
+                    timestamp=clock.wall() - age,
+                    side="BUY",
+                    price=0.5,
+                    size=1,
+                )
+                for age in ages
+            ],
+            pagination=dict(has_more=True, next_cursor=str(page + 1)),
+        )
+
+    client.get = get
+    runner.trades("c0")
+    row = previous_rows(tmp_path, "trade_polls")[-1]
+    assert len(calls) == 2
+    assert calls[1]["cursor"] == "1"
+    assert row["poll_window_start"] == prior_end
+    assert row["poll_window_start_unknown"] == "False"
+    assert row["poll_window_start_reason"] == "previous_capture_end"
+    assert row["possibly_truncated"] == str(hit_cap)
+    assert row["window_start_reached"] == str(not hit_cap)
+
+
+def test_first_poll_unknown_previous_end_is_explicit(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.trades("c0")
+    row = previous_rows(tmp_path, "trade_polls")[0]
+    assert row["poll_window_start"] == row["poll_window_end"]
+    assert row["poll_window_start_unknown"] == "True"
+    assert row["poll_window_start_reason"] == "unknown_previous_capture_end"
+    clock.sleep(30)
+    runner.trades("c0")
+    assert (
+        previous_rows(tmp_path, "trade_polls")[-1]["poll_window_start_unknown"]
+        == "False"
+    )
+
+
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
     def fail(*args, **kwargs):

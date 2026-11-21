@@ -20,6 +20,7 @@ import requests
 from .collect import CLOB, GAMMA, market_category, parse_trade
 from .history import previous_rows
 from .pilot_budget import allowed, budget_usage
+from .pilot_archive import previous_capture_ends
 from .pilot_config import DEFAULT_CONFIG, load_config
 from .pilot_io import (
     Deadline,
@@ -32,6 +33,7 @@ from .pilot_io import (
 )
 from .provenance import provenance
 from .pilot_trigger import trigger_provenance
+from .pilot_roster_status import RosterStatus
 from .roster import decode_snapshot, digest
 
 VERSION = "pilot-0.4.1"
@@ -207,6 +209,21 @@ class Pilot:
             if r.get("trade_key")
         }
         self.last_poll = {}
+        self.previous_capture_ends = previous_capture_ends(
+            store.root, config["pilot_id"]
+        )
+        self.poll_window_unknown = {}
+        self.poll_window_reason = {}
+        self.last_poll_started = {}
+        self.raw_observations = {}
+        self.roster_status = RosterStatus(
+            store.root,
+            config["pilot_id"],
+            self.tokens,
+            lambda row: self.write(
+                "roster_status", [{**self.base(row["collected_at"]), **row}]
+            ),
+        )
         self.ws_notices = 0
         self.covered_tokens = store.covered_tokens
         self.capture_started_at = None
@@ -282,12 +299,13 @@ class Pilot:
     def raw(self, source, content):
         sha = hashlib.sha256(content).hexdigest()
         with self.write_lock:
+            at = stamp(self.wall())
             duplicate = sha in self.seen_http
             self.write(
                 "raw_http",
                 [
                     dict(
-                        **self.base(),
+                        **self.base(at),
                         source=source,
                         sha256=sha,
                         payload_base64=None
@@ -298,6 +316,13 @@ class Pilot:
                 ],
             )
             self.seen_http.add(sha)
+            self.raw_observations[source] = dict(at=at, sha=sha)
+
+    def observation(self, source, previous):
+        observation = self.raw_observations.get(source)
+        if observation is previous:
+            return dict(at=stamp(self.wall()), sha=None)
+        return observation
 
     def safe(self, operation, kind):
         try:
@@ -312,8 +337,14 @@ class Pilot:
 
     def refresh(self, phase):
         ids = list(self.markets)
+        source = GAMMA + "/markets"
+        previous = self.raw_observations.get(source)
         snapshot = self.client.get(GAMMA + "/markets", condition_ids=ids, limit=100)
         gamma_by_id = {m["conditionId"]: m for m in snapshot}
+        observation = self.observation(source, previous)
+        self.roster_status.load()
+        for condition in ids:
+            self.roster_status.gamma(condition, gamma_by_id.get(condition), observation)
         for condition, market in self.markets.items():
             if condition in self.store.state["excluded"]:
                 continue
@@ -530,6 +561,8 @@ class Pilot:
             self.ws_resync_tokens.update(tokens)
         for offset in range(0, len(tokens), 60):
             batch_tokens = tokens[offset : offset + 60]
+            source = CLOB + "/books"
+            previous = self.raw_observations.get(source)
             try:
                 books = self.client.books(batch_tokens)
                 returned = {str(book.get("asset_id")) for book in books}
@@ -547,6 +580,10 @@ class Pilot:
                         "missed_poll", f"book_batch_error:{type(exc).__name__}", token
                     )
                 continue
+            observation = self.observation(source, previous)
+            if all(book.get("asset_id") is not None for book in books):
+                self.roster_status.load()
+                self.roster_status.books(batch_tokens, returned, observation)
             for token in set(batch_tokens) - returned:
                 self.gap("missed_poll", "book_absent_from_batch", token)
                 self.ws_resync_tokens.add(token)
@@ -591,17 +628,42 @@ class Pilot:
         if condition in self.store.state["excluded"]:
             return
         started = stamp(self.wall())
-        lower = self.last_poll.get(condition, started)
-        if self.wall() - utc_seconds(lower) > self.config["trade_seconds"] * 1.5:
-            self.gap("missed_poll", "trades", token, lower, started)
+        previous_end = self.previous_capture_ends.get(condition)
+        lower = self.last_poll.get(condition, previous_end or started)
+        window_unknown = self.poll_window_unknown.get(
+            condition, condition not in self.last_poll and previous_end is None
+        )
+        window_reason = self.poll_window_reason.get(
+            condition,
+            (
+                "unknown_previous_capture_end"
+                if window_unknown
+                else "previous_poll"
+                if condition in self.last_poll
+                else "previous_capture_end"
+            ),
+        )
+        previous_attempt = self.last_poll_started.get(
+            condition, self.last_poll.get(condition)
+        )
+        if (
+            previous_attempt is not None
+            and self.wall() - utc_seconds(previous_attempt)
+            > self.config["trade_seconds"] * 1.5
+        ):
+            self.gap("missed_poll", "trades", token, previous_attempt, started)
+        self.last_poll_started[condition] = started
         trades, page_hashes, times = [], set(), []
         pages, reached, exhausted, order_unknown = 0, False, False, False
         previous_time = None
         page_error, failed_page = None, None
         cursor, cursors = None, set()
+        first_poll = condition not in self.last_poll
         page_size, page_cap = (
             self.config["trade_page_size"],
-            self.config["trade_page_cap"],
+            self.config.get("trade_backfill_page_cap", self.config["trade_page_cap"])
+            if first_poll
+            else self.config["trade_page_cap"],
         )
         for page in range(page_cap):
             try:
@@ -723,6 +785,8 @@ class Pilot:
                 token_id=trade_token,
                 token_role=self.tokens[trade_token]["token_role"],
                 poll_window_start=lower,
+                poll_window_start_unknown=window_unknown,
+                poll_window_start_reason=window_reason,
                 poll_window_end=started,
                 poll_finished_at=stamp(self.wall()),
                 fee_unknown=row["fee_rate_bps"] is None,
@@ -740,6 +804,8 @@ class Pilot:
                     **self.base(),
                     condition_id=condition,
                     poll_window_start=lower,
+                    poll_window_start_unknown=window_unknown,
+                    poll_window_start_reason=window_reason,
                     poll_window_end=started,
                     returned=len(trades),
                     duplicates=duplicates,
@@ -748,6 +814,7 @@ class Pilot:
                     coverage_unknown=True,
                     possibly_truncated=truncated,
                     pages_fetched=pages,
+                    page_cap=page_cap,
                     window_start_reached=reached,
                     endpoint_exhausted=exhausted,
                     oldest_fill_ts=min(times) if times else None,
@@ -762,8 +829,12 @@ class Pilot:
         )
         if page_error is None:
             self.last_poll[condition] = started
+            self.poll_window_unknown[condition] = False
+            self.poll_window_reason[condition] = "previous_poll"
         else:
             self.last_poll.setdefault(condition, lower)
+            self.poll_window_unknown.setdefault(condition, window_unknown)
+            self.poll_window_reason.setdefault(condition, window_reason)
             if isinstance(page_error, (StopPilot, Deadline)):
                 raise page_error
 
@@ -1124,6 +1195,16 @@ def pilot(
         raise
     finally:
         try:
+            if runner.roster_status.loaded and not store.cap_exceeded:
+                runner.write(
+                    "roster_status_state",
+                    [
+                        {
+                            **runner.base(),
+                            "state": runner.roster_status.checkpoint(run_id),
+                        }
+                    ],
+                )
             store.flush()
         except StopPilot as exc:
             finish_stop(exc)

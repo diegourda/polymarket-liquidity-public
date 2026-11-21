@@ -1,5 +1,89 @@
 # Research log contract (v1)
 
+## Additive pilot amendment: roster observations and first-poll backfill
+
+Effective from the first post-merge job using this amendment's code. No existing
+rows, manifests or annotations are rewritten.
+
+`roster_status` is an append-only table of source-presence transitions. It uses
+the existing gzip CSV store and byte limits. Common `run_id`, `pilot_id` and
+`collected_at` apply; `collected_at` is the successful response observation time,
+not the later position at which the market is processed in a metadata loop.
+
+| Field | Meaning |
+|---|---|
+| condition_id, source | Frozen market ID; `gamma` or `books` |
+| transition, present | `absence` or `reappearance`; boolean market presence at that source. A partial token reappearance can leave `present=false`. No initial healthy-presence row is emitted. |
+| missing_token_ids | JSON string array of requested book tokens observed absent; empty for Gamma. Tokens not requested are not marked missing. Unknown token presence is not false. |
+| first_unobserved_at, first_unobserved_at_unknown | Nullable first successful absence observation in the current uninterrupted episode, carried across jobs; null on complete reappearance. This bounds observed coverage, not a lifecycle event. |
+| first_unobserved_raw_sha256, first_unobserved_raw_sha256_unknown | Nullable SHA of the earliest absence response, explicit unknown flag |
+| raw_sha256, raw_sha256_unknown | Nullable SHA of this observation's raw HTTP response, explicit unknown flag |
+| last_gamma_fields | JSON object preserving `closed`, `active`, `umaResolutionStatus`, `endDate`, `acceptingOrders`; missing/null values remain null |
+| last_gamma_unknown_fields | JSON array naming null/unknown fields; null is never false or zero |
+| last_gamma_observed_at, last_gamma_observed_at_unknown | Nullable observation time of the last returned Gamma object, not the absence time |
+| last_gamma_raw_sha256, last_gamma_raw_sha256_unknown | Nullable SHA of that Gamma response, explicit unknown flag |
+| reason, reason_basis | `gamma_reported_closed`, `gamma_reported_inactive`, `gamma_reported_not_accepting_orders`, `resolution_proposed`, or `unknown`; basis is always `last_observed_gamma` |
+
+Reasons describe the **last observed Gamma fields**, not a proven cause of
+omission. In particular `proposed` is not `resolved`, and a passed `endDate`
+does not imply closure. Failed requests do not produce source-absence records.
+Gamma observations cover only requested frozen conditions; books observations
+cover only tokens in the successful batch. Existing gaps/retries/exclusions and
+stop rules are unchanged.
+
+`roster_status_state` is an append-only operational checkpoint, one row per job
+when storage permits: common fields plus `state` (versioned JSON containing the
+small per-market/source state and covered run IDs). It is not analytical input.
+The next job loads the latest checkpoint and replays later immutable evidence.
+If no checkpoint exists, bootstrap uses prior successful Gamma response bodies,
+REST quotes and `metadata_missing`/`book_absent_from_batch` gaps. Normalized Gamma
+observations or missing-metadata gaps establish successful processing before a
+raw Gamma snapshot is replayed, including markets whose later normalization did
+not complete. Response payload checksums are verified. Each observation is linked to
+its preceding same-run/same-endpoint raw response for observation time and SHA;
+the normalized observation/gap is proof that processing succeeded. Missing Gamma
+payloads fall back to the preserved `markets.gamma` objects. Without a
+raw reference, time falls back to the evidence row and SHA is explicitly unknown.
+Already-missing markets emit their first new transition only after another
+successful absence observation; earliest historical absence times are preserved.
+Existing files are never retrofitted. Checkpoints use normal buffering/caps;
+if discarded, immutable observations and transitions remain the recovery source.
+
+`fills` and `trade_polls` add `poll_window_start_unknown` (boolean) and
+`poll_window_start_reason` (`previous_capture_end`, `previous_poll`, or
+`unknown_previous_capture_end`). Each condition's first poll uses its latest
+prior manifest capture end among jobs that actually polled that condition.
+Unknown history falls back to the current poll start and is flagged, never
+silently treated as gap coverage. Subsequent successful polls keep the existing
+within-job watermark. The lower bound is the pagination stopping target, not
+an API-side timestamp filter. Existing cursor/page caps and
+`possibly_truncated` semantics apply; reaching the cap before that target is
+truncated. `trade_polls.page_cap` records the selected bound: **6 × 20** for the
+first attempt per condition/job, **5 × 20** for later attempts. An initial
+failure retains its lower-bound reason on retry, while missed-poll timing uses
+the last actual attempt start, not the retained inter-job target. A retry is a
+later attempt and uses the normal five-page bound. Normal cadence, page size,
+storage allocation, HTTP-budget and retry rules are unchanged. The supported
+maximum page size is not the configured size; see the cited rate-limit and
+storage arithmetic in `PILOT.md` and `trade_backfill_limit_basis` in config.
+
+Recovery chronologically replays complete persisted transitions, including their
+episode-start provenance and last Gamma observation, even when normalized rows
+and checkpoints were not persisted. Historical book observations tied to one
+raw response replay atomically, so a missing-token swap cannot invent a healthy
+interval and reset the absence episode.
+
+`python -m pmliq.annotate_backfill --data-dir <checkout>/data --dry-run` detects
+historical first polls whose lower bound is newer than the prior capture end,
+whose one-page oldest trade is newer too, whose flag says not truncated, and
+whose matching raw response says `has_more=true`. Without raw evidence it does
+not guess. Omit `--dry-run` only when authorized to write exclusive, idempotent
+`run_annotations/<run_id>.<condition_id>.backfill.json` files. These contain the
+run/condition, poll-row reference (relative to data root, physical CSV line),
+previous capture end, oldest fetched Unix timestamp, raw reference/SHA,
+`possibly_incomplete=true` and reason. This flags **possibly incomplete** gaps,
+not proven missing execution counts; it does not alter old truncation flags.
+
 **Pilot logger pilot-0.4.0 uses the additive/override contract at the end of this
 document. Do not feed pilot rows to the legacy analyze command.**
 

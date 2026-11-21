@@ -1,5 +1,103 @@
 # Bounded public pilot (implementation, not acquisition authorization)
 
+## Post-merge roster-status and backfill deviation
+
+The first job after this amendment merges adds immutable `roster_status`
+absence/reappearance observations for successful Gamma/book responses. Last
+Gamma fields and their time/SHA explain the **observed status**, never infer
+resolution or a cause of disappearance. The earliest historical absence is
+seeded from archived successful observations; already-missing Brisbane draw
+and Beijing 7°C receive new rows after the next successful absence response.
+An append-only `roster_status_state` checkpoint carries the small state across
+jobs. Existing files, gaps, retries, exclusions and stop rules are unchanged.
+See `LOG_FORMAT.md` for null semantics, partial token reappearance and provenance.
+
+The first trade poll per condition now targets its previous capture end using
+prior manifests plus actual trade-poll participation. Unknown previous ends
+retain the old start-now fallback with explicit unknown/reason fields. Normal
+cursor pagination may fetch additional pages, charged to the existing runtime,
+HTTP and storage limits. The first attempt's cap is **6 × 20**; later attempts
+remain **5 × 20**, cadence 30 seconds. Cap-before-target remains
+`possibly_truncated=true`. Failed first attempts keep their window provenance
+on retry; missed-poll gaps measure actual attempt spacing, not the inter-job
+window. No cron/gate changes.
+
+### First-poll rate and storage envelope
+
+The [Polymarket rate-limits page](https://docs.polymarket.com/quickstart/introduction/rate-limits)
+documents Data API **`/v2/trades`: 300 requests/10 seconds**, and all v2 endpoints
+combined: 800/10 seconds. These are IP-based sliding-window limits (not the v1
+`/trades` limit). The config's `trade_backfill_limit_basis` cites this source.
+The existing four-worker pool spreads requests, and `PublicClient` serializes
+starts for the Data API host at **one per 0.2 seconds**, including retries.
+At 60 conditions and one page every 30 seconds the nominal load is **2 req/s**;
+jobs 3–8 actually made about **1.9 req/s**. Even first-poll saturation remains
+about **50/10 seconds** (conservatively 51 at the interval boundary), **17% of
+300**, safely below the 50% design ceiling. Normal polls needing all five pages
+would demand 10 req/s but remain throttled locally to 5 req/s; scheduling can
+overrun, and existing gap reporting still applies. No rate limiter or 429
+handling is bypassed: Retry-After/backoff and repeated-notice STOP still apply.
+
+Archived gap counts across all retained fills, jobs 3–8:
+
+| Job | Gap minutes | Busiest condition's observed gap fills | Minimum 20-row data pages |
+|---|---:|---:|---:|
+| 3 | 47.759 | 14 | 1 |
+| 4 | 42.513 | 20 | 1 |
+| 5 | 41.868 | 20 | 1 |
+| 6 | 41.950 | 21 | 2 |
+| 7 | 41.967 | 20 | 1 |
+| 8 | 41.981 | 19 | 1 |
+
+The maximum is the job-6 Riemann Hypothesis condition. These are **censored
+lower bounds**, not proof that two pages retrieve everything: the known
+first-page problem can omit gap fills, and overlap/head trades can require
+another page to demonstrate reaching the boundary. Six pages retain room for
+120 rows, over five times the observed maximum, while bounding startup cost.
+At full saturation all 60 initial polls take 360 requests (at least 72 seconds
+under host pacing), not a simultaneous burst. Deadlines remain authoritative.
+
+Storage basis: recompressing job-8 retained HTTP trade rows gives **8 KiB** as
+the maximum allocated one-row raw part; groups of 20 actual fill rows allocate
+up to **8 KiB**. A deliberately conservative measured-envelope allowance is
+therefore **16 KiB per extra page**, including entirely new fills. Relative to
+the archived one-page starts, all 60 conditions reaching six pages adds at most
+**60 × 5 × 16 KiB = 4,915,200 bytes** under that envelope. Added to the largest
+job 3–8 allocation, **22,044,672 bytes**, this is **26,959,872 bytes**, leaving
+**1,040,128 bytes** within the unchanged 28 MB allowance for new status/checkpoint
+rows and overhead. A three-page startup scenario adds about **1.97 MB/job**.
+This is a measured-envelope estimate, not a guarantee for future payload sizes
+or activity. The existing 25 MB capture target, 28 MB total allocation and
+measured 2 GB global cap still stop acquisition normally if needed.
+
+Historical gap annotations are an operator action, not a collection side effect:
+
+```sh
+python -m pmliq.annotate_backfill --data-dir /tmp/dchk/data --dry-run
+# Only after authorization, omit --dry-run; commit only the new annotation files.
+```
+
+The generalized detector identifies these seven observed condition/jobs in
+the archived jobs 3–8 (not a claim of seven missing trades):
+
+| Job / internal run ID | Condition ID |
+|---|---|
+| 4 / `63c91d9e70c94e9caeeded7d8f0d4e0a` | `0x2dcbc71a3f8108936e768b503d565fbda7a644b2a0bd9ed45f74982a2bb11fba` |
+| 5 / `9d239bedf2504612840fbb61b16adfe4` | `0x1c4c6a698f0591ddf0c96e1beb56f8c75112ef849331bf3b0388f14830a7421d` |
+| 6 / `fece9fabdd1c4cc3a26f180213a3b751` | `0xc2ea0e9bbe2da497f533cb1fecf389410c2095b1153b602fb81a7662f6ba7830` |
+| 6 / `fece9fabdd1c4cc3a26f180213a3b751` | `0x39037b0f4d68925a61cbc5b720f0825325d03a6d07cce28e12bd63187f1b3539` |
+| 6 / `fece9fabdd1c4cc3a26f180213a3b751` | `0x32018ac6e226dbcf3154e78f6f834e381077a23bb412dc9d28f480613e34b21e` |
+| 7 / `eee7bc3d239048cfa1ee8a5e2aa55bba` | `0x1c4c6a698f0591ddf0c96e1beb56f8c75112ef849331bf3b0388f14830a7421d` |
+| 8 / `c24b0f4572f74ff1a558e6d52995bf9a` | `0x27748e74503ff93d998d1e857980c43eca77c38efd61f642dd43d41a18525250` |
+
+An all-jobs dry run additionally finds job 2, run
+`5df2f39e7e264e50b33e1bddcf9d0b90`, condition
+`0x3a0c86d7d9d3e4e82d533d2b1351b5d3e63577f8e1495e2804b9ae540135a556`:
+its oldest first-page trade is 2026-11-21 13:03:31 UTC, newer than job 1's
+12:38:05.741515 capture end, with more pages advertised. Thus the default
+all-jobs detector reports **eight**, including the seven above. It does not
+silently restrict itself to the original jobs 3–8 audit.
+
 No live requests are permitted until the lead confirms the decision is merged.
 The decision record governs over the draft spec and this engineering document.
 No subgraph, chain RPC, accounts, keys, private endpoints, or outcome comparisons.
@@ -116,7 +214,8 @@ polls, at most one poll per condition at a time; a shared limiter permits at mos
 five calls/second per host. Workers have separate HTTP sessions; storage writes
 are synchronized. Books, heartbeats and WS draining stay on the main loop.
 Overruns are logged, not silently described as complete coverage. Trade polls
-page by cursor, up to five pages of 20, until descending exchange timestamps
+page by cursor, up to six pages of 20 on the first attempt per condition/job
+and five pages of 20 thereafter, until descending exchange timestamps
 reach poll_window_start or results run out. A page cap or stalled pagination
 sets possibly_truncated and emits a typed gap. Missing/nonmonotone timestamps
 prevent declaring the time boundary reached. Two authorized diagnostic GETs on
