@@ -6,6 +6,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+csv.field_size_limit(2**31 - 1)
+
 
 def previous_rows(root, table):
     rows = []

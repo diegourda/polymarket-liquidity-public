@@ -1,19 +1,11 @@
 """Descriptive comparisons, with conservative time matching (no lookahead)."""
 
-import csv
-import gzip
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 from statistics import mean
 
-
-def load(root, table):
-    rows = []
-    for path in sorted(Path(root).glob(f"{table}/date=*/*.csv.gz")):
-        with gzip.open(path, "rt", newline="") as f:
-            rows.extend(csv.DictReader(f))
-    return rows
+from .history import previous_rows as load
 
 
 def regime(fee):

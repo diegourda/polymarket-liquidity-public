@@ -5,8 +5,9 @@ import json
 import pytest
 import requests
 
-from pmliq.analyze import analyze, proxies, regime
+from pmliq.analyze import analyze, load, proxies, regime
 from pmliq.collect import Client, book_metrics, parse_trade, write_rows
+from pmliq.history import previous_rows
 
 
 @pytest.fixture
@@ -165,3 +166,12 @@ def test_optional_auth_skip(monkeypatch):
 
     monkeypatch.delenv("POLY_API_KEY", raising=False)
     assert own_trades(Client(0)) is None
+
+
+@pytest.mark.parametrize("reader", [previous_rows, load])
+def test_large_book_field(tmp_path, reader):
+    bids = json.dumps([{"price": "0.49", "size": "100"}] * 5000)
+    assert len(bids) > 131072
+    rows = [dict(collected_at="2026-01-01T00:00:00+00:00", bids=bids)]
+    write_rows(tmp_path, "quotes", rows, "large")
+    assert reader(tmp_path, "quotes") == rows
