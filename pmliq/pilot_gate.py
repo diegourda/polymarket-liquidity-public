@@ -75,10 +75,7 @@ def decide(runs, collectors, now, end, current_id, used, ceiling=1800, reserve=3
     result = dict(collect=False, used_minutes=used, future_tick_minutes=future_ticks)
     if any(r["status"] == "in_progress" for r in others):
         return dict(result, reason="another_run_in_progress")
-    if any(
-        str(r["id"]) in collectors and collectors[str(r["id"])] > now - 70 * 60
-        for r in others
-    ):
+    if any(start > now - 70 * 60 for start in collectors.values()):
         return dict(result, reason="collection_started_within_70_minutes")
     if used + reserve + future_ticks > ceiling:
         return dict(result, reason="budget_including_future_ticks_exhausted")
@@ -125,6 +122,9 @@ def evaluate(config, env, now, fetch):
     if not epoch(config["start_utc"]) <= now < epoch(config["end_utc"]):
         return dict(collect=False, reason="outside_configured_window")
     repo, current = env["GITHUB_REPOSITORY"], env["GITHUB_RUN_ID"]
+    current_attempt = int(env.get("GITHUB_RUN_ATTEMPT", "1"))
+    if current_attempt < 1:
+        raise ValueError("Invalid current run attempt")
     month = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-01")
     path = f"/repos/{repo}/actions/workflows/collect.yml/runs?" + urlencode(
         dict(created=">=" + month)
@@ -134,18 +134,28 @@ def evaluate(config, env, now, fetch):
         return dict(collect=False, reason="another_run_in_progress")
 
     def load_jobs(run):
-        jobs = pages(
-            f"/repos/{repo}/actions/runs/{run['id']}/jobs?filter=all", "jobs", fetch
-        )
+        if str(run["id"]) == str(current):
+            jobs = []
+            for attempt in range(1, current_attempt):
+                jobs.extend(
+                    pages(
+                        f"/repos/{repo}/actions/runs/{current}/attempts/{attempt}/jobs",
+                        "jobs",
+                        fetch,
+                    )
+                )
+        else:
+            jobs = pages(
+                f"/repos/{repo}/actions/runs/{run['id']}/jobs?filter=all", "jobs", fetch
+            )
         return str(run["id"]), jobs
 
+    history_runs = [r for r in runs if str(r["id"]) != str(current)]
+    if current_attempt > 1:
+        history_runs.append(dict(id=current))
     with ThreadPoolExecutor(max_workers=4) as pool:
-        jobs_by_run = dict(
-            pool.map(load_jobs, [r for r in runs if str(r["id"]) != str(current)])
-        )
-    used = workflow_minutes(
-        runs, current, jobs_by_run, int(env.get("GITHUB_RUN_ATTEMPT", "1"))
-    )
+        jobs_by_run = dict(pool.map(load_jobs, history_runs))
+    used = workflow_minutes(runs, current, jobs_by_run, current_attempt)
     account_used = None
     owner = repo.split("/")[0]
     for kind in ("users", "orgs"):
@@ -160,16 +170,10 @@ def evaluate(config, env, now, fetch):
             continue
     used = max(used, account_used) if account_used is not None else used
     collectors = {}
-    for run in runs:
-        if str(run["id"]) == str(current) or run["status"] != "completed":
-            continue
-        starts = [
-            epoch(job["started_at"])
-            for job in jobs_by_run[str(run["id"])]
-            if collection_started([job])
-        ]
+    for run_id, jobs in jobs_by_run.items():
+        starts = [epoch(job["started_at"]) for job in jobs if collection_started([job])]
         if starts:
-            collectors[str(run["id"])] = max(starts)
+            collectors[run_id] = max(starts)
     result = decide(
         runs,
         collectors,

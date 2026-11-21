@@ -265,6 +265,59 @@ def test_gate_evaluation_uses_workflow_job_history(billing, recent_capture):
     ]
 
 
+@pytest.mark.parametrize("attempt", [2, 3])
+@pytest.mark.parametrize("age_minutes,capture", [(69, True), (70, True), (69, False)])
+def test_rerun_cooldown_includes_only_earlier_attempts(attempt, age_minutes, capture):
+    config = json.loads(
+        (Path(__file__).parents[1] / "configs/pilot/public.json").read_text()
+    )
+    env = dict(
+        GITHUB_REPOSITORY="owner/repo",
+        GITHUB_RUN_ID="3",
+        GITHUB_RUN_ATTEMPT=str(attempt),
+    )
+    calls = []
+    start = pilot_gate.datetime.fromtimestamp(
+        NOW - age_minutes * 60, pilot_gate.timezone.utc
+    ).isoformat()
+
+    def fetch(url):
+        calls.append(url)
+        if "/workflows/" in url:
+            return dict(workflow_runs=[run(3, status="in_progress", attempt=attempt)])
+        if "/settings/billing/" in url:
+            return {}
+        previous = next(
+            (i for i in range(1, attempt) if f"/attempts/{i}/jobs?" in url), None
+        )
+        assert previous is not None, "Must never fetch the current attempt's jobs"
+        return dict(
+            jobs=[]
+            if previous != 1
+            else [
+                dict(
+                    id=123,
+                    started_at=start,
+                    completed_at=start,
+                    steps=[
+                        dict(
+                            name="Capture pilot data",
+                            status="completed",
+                            conclusion="success" if capture else "skipped",
+                        )
+                    ],
+                )
+            ]
+        )
+
+    result = evaluate(config, env, NOW, fetch)
+    assert result["collect"] is (age_minutes >= 70 or not capture)
+    if not result["collect"]:
+        assert result["reason"] == "collection_started_within_70_minutes"
+    assert len([url for url in calls if "/attempts/" in url]) == attempt - 1
+    assert result["used_minutes"] == (attempt - 1) * 35
+
+
 def test_collector_budget_includes_gate_ticks(monkeypatch):
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     monkeypatch.setenv("PILOT_GATE_USED_MINUTES", "101")
