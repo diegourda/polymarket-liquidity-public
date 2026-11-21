@@ -196,10 +196,17 @@ these are strings, not display-name joins. Each table's remaining columns:
 | gaps | `gap_type` string enum described below; `reason` string; `token_id` nullable string (null = job/endpoint/global event); `gap_start, gap_end` nullable UTC. Unknown boundary times are null; do not interpret point-event rows as zero-length known gaps. |
 | crosswalk | `condition_id, token_id` strings; `outcome` YES; `contract_version` nullable public CLOB exchange_version string; `contract_version_unknown` boolean; `first_seen_utc, last_seen_utc, observed_at` UTC; `fee_settings, reward_settings` JSON observations; `settings_unknown_fields` JSON key list; `active, closed, expired` nullable source booleans; `active_unknown, closed_unknown, expired_unknown` booleans; `excluded` boolean. Append observations, not mutable last-seen updates; aggregate min(first_seen)/max(last_seen) per condition/token. Expired is not inferred from end date. |
 
-Pilot fills retain only the frozen YES token, not other outcomes returned by the
-condition-level endpoint. `trade_polls.filtered_non_roster_token` is the integer
-count of omitted rows (including missing token IDs); raw HTTP responses preserve
-them for audit. Duplicate/new_rows counts refer only to the selected token.
+Pilot books, fees and fills now cover **both frozen outcome tokens**. NO IDs are
+derived from the frozen Gamma data without reselection. Per-token tables quotes,
+fills, fees, markets, crosswalk and pilot_fee_regimes add `token_role` (yes/no
+string). pilot_fee_regimes also adds token_id; crosswalk.outcome is YES or NO.
+Baseline/first-seen settings are tracked per token; any token's fee/reward change
+excludes its entire market. `trade_polls.filtered_non_roster_token` is the integer
+count of omitted rows outside both frozen tokens (including missing IDs); raw
+HTTP responses preserve them. Duplicate/new_rows counts refer to these two
+tokens only. Run manifests/runs add `tokens_subscribed` integer; markets_subscribed
+remains the number of markets, not the doubled token count. No complementary
+book mirroring or double-counting across outcome tokens is performed.
 
 `settings` keys: `fees_enabled` nullable boolean; `fee_type` nullable string;
 `fee_schedule` nullable source JSON (rate/exponent/version/rebate fields retained,

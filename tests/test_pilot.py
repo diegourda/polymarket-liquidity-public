@@ -153,14 +153,15 @@ def test_runner_cadence_provenance_dedup_and_boundaries(tmp_path):
     assert len(polls) == 5
     assert len(previous_rows(tmp_path, "fills")) == 1
     assert all(p["poll_window_start"] and p["poll_window_end"] for p in polls)
-    assert result["row_counts"]["quotes"] == 3
+    assert result["row_counts"]["quotes"] == 6
     assert (
         result["config_hash"]
         and result["dependency_lock_hash"]
         and result["git_commit"]
     )
     assert result["raw_snapshot_sha256"] and result["roster_sha256"]
-    assert result["coverage_tokens_with_quotes"] == ["t0"]
+    assert result["coverage_tokens_with_quotes"] == ["n0", "t0"]
+    assert result["tokens_subscribed"] == 2
     assert result["coverage_tokens_without_quotes"] == []
     metadata = previous_rows(tmp_path, "markets")
     assert all(
@@ -169,9 +170,9 @@ def test_runner_cadence_provenance_dedup_and_boundaries(tmp_path):
         for r in metadata
     )
     crosswalk = previous_rows(tmp_path, "crosswalk")
-    assert len(crosswalk) == 2
+    assert len(crosswalk) == 4
     assert all(
-        r["outcome"] == "YES"
+        r["outcome"] in ("YES", "NO")
         and r["contract_version"] == ""
         and r["contract_version_unknown"] == "True"
         for r in crosswalk
@@ -307,7 +308,7 @@ def test_market_exclusion_and_contract_stop(tmp_path):
         Socket,
     )
     runner.refresh("start")
-    assert runner.active_tokens() == ["t0"]
+    assert runner.active_tokens() == ["t0", "n0"]
     client.rate = 5
     runner.refresh("end")
     assert runner.active_tokens() == []
@@ -504,11 +505,11 @@ def test_pilot_regimes_do_not_contaminate_legacy_history(tmp_path):
     runner.refresh("start")
     client.rate = 5
     runner.refresh("end")
-    assert len(previous_rows(tmp_path, "pilot_fee_regimes")) == 2
+    assert len(previous_rows(tmp_path, "pilot_fee_regimes")) == 4
     assert changes([legacy], previous_rows(tmp_path, "fee_regimes")) == []
 
 
-def test_trades_keep_only_frozen_yes_token(tmp_path):
+def test_trades_keep_both_frozen_outcomes(tmp_path):
     client, config = prepare(tmp_path)
     manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
     clock = Clock()
@@ -524,6 +525,7 @@ def test_trades_keep_only_frozen_yes_token(tmp_path):
         Socket,
     )
     common = dict(condition_id="c0", side="BUY", size=1, price=0.5, timestamp=1)
+    original_get = client.get
     client.get = lambda *a, **k: {
         "data": [
             dict(common, token_id="t0"),
@@ -532,10 +534,18 @@ def test_trades_keep_only_frozen_yes_token(tmp_path):
         ]
     }
     runner.trades("c0")
-    assert [r["token_id"] for r in previous_rows(tmp_path, "fills")] == ["t0"]
+    assert [r["token_id"] for r in previous_rows(tmp_path, "fills")] == ["t0", "n0"]
+    assert [r["token_role"] for r in previous_rows(tmp_path, "fills")] == ["yes", "no"]
     poll = previous_rows(tmp_path, "trade_polls")[0]
-    assert poll["filtered_non_roster_token"] == "2"
-    assert poll["returned"] == "3" and poll["new_rows"] == "1"
+    assert poll["filtered_non_roster_token"] == "1"
+    assert poll["returned"] == "3" and poll["new_rows"] == "2"
+    client.get = original_get
+    runner.refresh("start")
+    fee_calls = [
+        params["token_id"] for url, params in client.calls if url.endswith("/fee-rate")
+    ]
+    assert fee_calls == ["t0", "n0"]
+    assert {r["token_role"] for r in previous_rows(tmp_path, "fees")} == {"yes", "no"}
 
 
 def test_connected_message_drop_uses_fallback_until_full_checkpoint(tmp_path):
@@ -577,7 +587,11 @@ def test_connected_message_drop_uses_fallback_until_full_checkpoint(tmp_path):
     assert times == [0, 20, 35, 95]
     assert not runner.needs_resync
     quotes = previous_rows(tmp_path, "quotes")
-    assert quotes[-2]["source"] == "rest_fallback"
+    assert all(
+        q["source"] == "rest_fallback"
+        for q in quotes
+        if utc_seconds(q["collected_at"]) - clock.epoch == 35
+    )
     assert quotes[-1]["source"] == "rest_checkpoint"
 
 

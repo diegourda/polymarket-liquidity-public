@@ -36,6 +36,26 @@ def stamp(wall):
     return datetime.fromtimestamp(wall, timezone.utc).isoformat()
 
 
+def outcome_tokens(selected):
+    result = {}
+    for market in selected:
+        outcomes, tokens = market["gamma"]["outcomes"], market["gamma"]["clobTokenIds"]
+        outcomes = json.loads(outcomes) if isinstance(outcomes, str) else outcomes
+        tokens = json.loads(tokens) if isinstance(tokens, str) else tokens
+        if (
+            len(tokens) != 2
+            or len(outcomes) != 2
+            or {o.lower() for o in outcomes} != {"yes", "no"}
+        ):
+            raise ValueError("Frozen market must have both binary outcome tokens")
+        for outcome, token in zip(outcomes, tokens):
+            token, role = str(token), outcome.lower()
+            if token in result or (role == "yes" and token != market["token_id"]):
+                raise ValueError("Duplicate token or frozen YES token mismatch")
+            result[token] = dict(market, token_id=token, token_role=role)
+    return result
+
+
 def frozen_roster(root, pilot_id):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", pilot_id):
         raise ValueError("Unsafe pilot ID")
@@ -149,7 +169,7 @@ class Pilot:
         )
         self.client, self.clock, self.wall, self.sleep = client, clock, wall, sleep
         self.markets = {m["condition_id"]: m for m in roster["selected"]}
-        self.tokens = {m["token_id"]: m for m in roster["selected"]}
+        self.tokens = outcome_tokens(roster["selected"])
         self.counts, self.errors = Counter(), 0
         self.socket_factory, self.socket = socket_factory, None
         self.seen = {
@@ -228,11 +248,19 @@ class Pilot:
             )
 
     def market_settings(self, market, gamma, phase):
+        clob = self.client.get(CLOB + "/markets/" + market["condition_id"])
+        for token in self.tokens.values():
+            if token["condition_id"] == market["condition_id"]:
+                self.safe(
+                    lambda: self.token_settings(token, gamma, clob, phase),
+                    "token_settings",
+                )
+
+    def token_settings(self, market, gamma, clob, phase):
         condition, token = market["condition_id"], market["token_id"]
-        clob = self.client.get(CLOB + "/markets/" + condition)
         fee = self.client.get(CLOB + "/fee-rate", token_id=token)
         current, contract = settings(gamma, clob, fee), contract_settings(gamma, clob)
-        old = self.store.state["baseline"].get(condition)
+        old = self.store.state["baseline"].get(token)
         if old and current != old["fees"]:
             self.store.state["excluded"][condition] = stamp(self.wall())
             self.write(
@@ -241,6 +269,8 @@ class Pilot:
                     dict(
                         **self.base(),
                         condition_id=condition,
+                        token_id=token,
+                        token_role=market["token_role"],
                         previous=json.dumps(old["fees"], sort_keys=True),
                         new=json.dumps(current, sort_keys=True),
                         excluded_from=stamp(self.wall()),
@@ -256,15 +286,15 @@ class Pilot:
             if len(changed) / len(self.markets) > 0.2:
                 raise StopPilot("rule_contract_change_over_20_percent")
         if old is None:
-            self.store.state["baseline"][condition] = dict(
-                fees=current, contract=contract
-            )
+            self.store.state["baseline"][token] = dict(fees=current, contract=contract)
             self.write(
                 "pilot_fee_regimes",
                 [
                     dict(
                         **self.base(),
                         condition_id=condition,
+                        token_id=token,
+                        token_role=market["token_role"],
                         previous=None,
                         new=json.dumps(current, sort_keys=True),
                         excluded_from=None,
@@ -280,6 +310,7 @@ class Pilot:
                     **self.base(),
                     condition_id=condition,
                     token_id=token,
+                    token_role=market["token_role"],
                     phase=phase,
                     settings=json.dumps(current, sort_keys=True),
                     unknown_fields=json.dumps(
@@ -296,6 +327,7 @@ class Pilot:
                     **self.base(),
                     condition_id=condition,
                     token_id=token,
+                    token_role=market["token_role"],
                     phase=phase,
                     category=market_category(gamma),
                     tick_size=clob.get("minimum_tick_size"),
@@ -312,7 +344,7 @@ class Pilot:
         )
         observed = stamp(self.wall())
         first_seen = self.store.state.setdefault("first_seen", {}).setdefault(
-            condition, observed
+            token, observed
         )
         self.write(
             "crosswalk",
@@ -321,7 +353,8 @@ class Pilot:
                     **self.base(observed),
                     condition_id=condition,
                     token_id=token,
-                    outcome="YES",
+                    token_role=market["token_role"],
+                    outcome=market["token_role"].upper(),
                     contract_version=clob.get("exchange_version"),
                     contract_version_unknown=clob.get("exchange_version") is None,
                     first_seen_utc=first_seen,
@@ -387,6 +420,7 @@ class Pilot:
                     **self.base(received),
                     condition_id=self.tokens[token]["condition_id"],
                     token_id=token,
+                    token_role=self.tokens[token]["token_role"],
                     source=source,
                     sequence=None,
                     sequence_unknown=True,
@@ -406,7 +440,9 @@ class Pilot:
             if self.socket and self.socket.connected and not self.needs_resync
             else "rest_fallback"
         )
-        books = self.client.books(tokens)
+        books = []
+        for offset in range(0, len(tokens), 60):
+            books.extend(self.client.books(tokens[offset : offset + 60]))
         returned = {str(book.get("asset_id")) for book in books}
         for token in set(tokens) - returned:
             self.gap("missed_poll", "book_absent_from_batch", token)
@@ -414,7 +450,7 @@ class Pilot:
         for book in books:
             if self.safe(lambda: self.book(book, source), "parse_book") is not True:
                 complete = False
-        self.needs_resync = not complete
+        self.needs_resync = not complete or not (self.socket and self.socket.connected)
         self.store.save()
 
     def trades(self, condition):
@@ -437,7 +473,11 @@ class Pilot:
                 raise ValueError(
                     "Trade endpoint ignored condition filter or omitted condition_id"
                 )
-            if str(row["token_id"]) != token:
+            trade_token = str(row["token_id"])
+            if (
+                trade_token not in self.tokens
+                or self.tokens[trade_token]["condition_id"] != condition
+            ):
                 filtered_non_roster_token += 1
                 continue
             if row["trade_key"] in self.seen or row["trade_key"] in poll_keys:
@@ -446,6 +486,8 @@ class Pilot:
             row.update(
                 **self.base(),
                 condition_id=condition,
+                token_id=trade_token,
+                token_role=self.tokens[trade_token]["token_role"],
                 poll_window_start=lower,
                 poll_window_end=started,
                 poll_finished_at=stamp(self.wall()),
@@ -638,6 +680,7 @@ def pilot(
         upstream_hash=roster["sha256"],
         raw_snapshot_sha256=roster["raw_snapshot_sha256"],
         markets_subscribed=len(roster["selected"]),
+        tokens_subscribed=len(outcome_tokens(roster["selected"])),
         budget_reserved_minutes=0,
         status="started",
         errors=0,
@@ -677,7 +720,7 @@ def pilot(
             runner.socket_factory = MarketSocket
         runner.safe(lambda: runner.refresh("start"), "metadata_start")
         # Reserve bounded time for the mandatory end fee/metadata observation.
-        ending_reserve = min(45, len(roster["selected"]) * 0.5 + 2)
+        ending_reserve = min(90, len(roster["selected"]) * 0.7 + 2)
         runner.capture(max(clock(), deadline - ending_reserve))
         runner.safe(lambda: runner.refresh("end"), "metadata_end")
         manifest["status"] = "completed"

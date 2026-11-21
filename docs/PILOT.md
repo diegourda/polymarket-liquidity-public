@@ -78,10 +78,15 @@ SUPPORTED by the November 19 protocol card, not by a policy-ledger entry; actual
 execution is unobserved. EX-002 is a planned rollout with execution UNKNOWN.
 PILOT_START_UTC/PILOT_END_UTC environment overrides may shorten but never extend
 the config window. Outside the window the command makes no requests. It reads
-only the frozen YES tokens (at most 60 markets); it never rebuilds the roster.
+the same frozen markets (at most 60); it never rebuilds the roster. Per the
+subsequent explicit instruction, **both YES and NO outcome tokens are collected**,
+a change from the decision's "one YES token". NO IDs are read only from each
+frozen record's Gamma outcomes/clobTokenIds, never rediscovered. Books and fee
+polling cover both tokens; trades retain both, with token_role=yes/no. REST
+batches contain at most 60 tokens each (up to two batches for 120 tokens).
 
 Total job acquisition time is bounded to at most 30 minutes, including metadata
-and end-fee checks, and is cut short at the configured end. Up to 32 seconds are
+and end-fee checks, and is cut short at the configured end. Up to 44 seconds are
 reserved for end fee/metadata checks (depending on roster size); the actual book
 capture interval is therefore shorter than the job ceiling. Network failures
 can prevent the final observation, explicitly logged as a gap/deadline.
