@@ -166,6 +166,8 @@ The 19 November [daily payment review](audits/2026-11-19-daily-payment-evidence.
 
 - 2026-11-21 owner sign-off (Diego, scope only, not a legal determination): the Terms are cleared for the approved pilot's free, public, read-only API access and for internal analysis of that pilot's data. Wider collection and any redistribution of raw data need Diego's written scope. See [decision](decisions/2026-11-21-gate0-owner-signoffs.md).
 
+- 2026-11-21: The pilot-only scope is [superseded in part by Diego's scope-widening decision](decisions/2026-11-21-src015-scope-widening.md), subject to its conditions and unverified personal-research license basis; this is not a legal determination or a post-pilot storage decision.
+
 ## SRC-016 — Predictions Changelog
 
 - Publisher: Polymarket Documentation.
