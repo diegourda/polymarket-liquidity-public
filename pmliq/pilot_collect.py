@@ -213,6 +213,8 @@ class Pilot:
             store.root, config["pilot_id"]
         )
         self.poll_window_unknown = {}
+        self.poll_window_reason = {}
+        self.last_poll_started = {}
         self.raw_observations = {}
         self.roster_status = RosterStatus(
             store.root,
@@ -631,18 +633,26 @@ class Pilot:
         window_unknown = self.poll_window_unknown.get(
             condition, condition not in self.last_poll and previous_end is None
         )
-        window_reason = (
-            "unknown_previous_capture_end"
-            if window_unknown
-            else "previous_poll"
-            if condition in self.last_poll
-            else "previous_capture_end"
+        window_reason = self.poll_window_reason.get(
+            condition,
+            (
+                "unknown_previous_capture_end"
+                if window_unknown
+                else "previous_poll"
+                if condition in self.last_poll
+                else "previous_capture_end"
+            ),
+        )
+        previous_attempt = self.last_poll_started.get(
+            condition, self.last_poll.get(condition)
         )
         if (
-            condition in self.last_poll
-            and self.wall() - utc_seconds(lower) > self.config["trade_seconds"] * 1.5
+            previous_attempt is not None
+            and self.wall() - utc_seconds(previous_attempt)
+            > self.config["trade_seconds"] * 1.5
         ):
-            self.gap("missed_poll", "trades", token, lower, started)
+            self.gap("missed_poll", "trades", token, previous_attempt, started)
+        self.last_poll_started[condition] = started
         trades, page_hashes, times = [], set(), []
         pages, reached, exhausted, order_unknown = 0, False, False, False
         previous_time = None
@@ -816,9 +826,11 @@ class Pilot:
         if page_error is None:
             self.last_poll[condition] = started
             self.poll_window_unknown[condition] = False
+            self.poll_window_reason[condition] = "previous_poll"
         else:
             self.last_poll.setdefault(condition, lower)
             self.poll_window_unknown.setdefault(condition, window_unknown)
+            self.poll_window_reason.setdefault(condition, window_reason)
             if isinstance(page_error, (StopPilot, Deadline)):
                 raise page_error
 

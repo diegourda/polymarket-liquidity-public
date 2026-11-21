@@ -123,6 +123,57 @@ class FailedSocket(Socket):
     connected_default = False
 
 
+def test_failed_first_poll_retry_retains_backfill_reason_without_false_gap(tmp_path):
+    from pmliq.pilot_collect import stamp
+
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    prior_end = stamp(clock.wall() - 2520)
+    runner.previous_capture_ends["c0"] = prior_end
+    original = client.get
+
+    def fail(*args, **kwargs):
+        raise requests.HTTPError("failure")
+
+    client.get = fail
+    runner.trades("c0")
+    client.get = original
+    clock.sleep(30)
+    second_start = stamp(clock.wall())
+    runner.trades("c0")
+    row = previous_rows(tmp_path, "trade_polls")[-1]
+    assert row["poll_window_start"] == prior_end
+    assert row["poll_window_start_reason"] == "previous_capture_end"
+    assert row["poll_window_start_unknown"] == "False"
+    assert not any(
+        g["gap_type"] == "missed_poll" for g in previous_rows(tmp_path, "gaps")
+    )
+    clock.sleep(30)
+    third_start = stamp(clock.wall())
+    runner.trades("c0")
+    row = previous_rows(tmp_path, "trade_polls")[-1]
+    assert row["poll_window_start"] == second_start
+    assert row["poll_window_start_reason"] == "previous_poll"
+    clock.sleep(60)
+    runner.trades("c0")
+    gap = next(
+        g for g in previous_rows(tmp_path, "gaps") if g["gap_type"] == "missed_poll"
+    )
+    assert gap["gap_start"] == third_start
+
+
 def test_roster_status_absence_only_after_success(tmp_path):
     client, config = prepare(tmp_path)
     manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
