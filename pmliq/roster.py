@@ -5,6 +5,7 @@ import hashlib
 import gzip
 import json
 import re
+import uuid
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -61,10 +62,45 @@ def decode_snapshot(raw):
     return enrich_categories(markets, events)
 
 
-def acquire_snapshot(client, limit):
-    records, markets, events, seen = [], [], {}, set()
+def acquire_snapshot(client, limit, failure_root=None):
+    records, context = [], {}
+    try:
+        return _acquire_snapshot(client, limit, records, context)
+    except Exception as exc:
+        if failure_root is not None:
+            from .provenance import provenance
+
+            folder = Path(failure_root)
+            folder.mkdir(parents=True, exist_ok=True)
+            attempt = uuid.uuid4().hex
+            raw = json.dumps(
+                dict(format="pmliq-gamma-snapshot-v2", responses=records),
+                sort_keys=True,
+            ).encode()
+            compressed = gzip.compress(raw, mtime=0)
+            with (folder / f"{attempt}.gamma.json.gz").open("xb") as f:
+                f.write(compressed)
+            manifest = dict(
+                **provenance(dict(snapshot_limit=limit, rule_version=RULE_VERSION)),
+                status="failed",
+                error_type=type(exc).__name__,
+                request_that_failed=context,
+                response_count=len(records),
+                archive=f"{attempt}.gamma.json.gz",
+                raw_snapshot_sha256=hashlib.sha256(raw).hexdigest(),
+                raw_snapshot_gzip_sha256=hashlib.sha256(compressed).hexdigest(),
+                coverage="Partial failed acquisition; not eligible for collection or selection",
+            )
+            with (folder / f"{attempt}.json").open("x") as f:
+                json.dump(manifest, f, sort_keys=True, indent=2)
+        raise
+
+
+def _acquire_snapshot(client, limit, records, context):
+    markets, events, seen = [], {}, set()
 
     def fetch(endpoint, **params):
+        context.update(endpoint=GAMMA + endpoint, params=params)
         payload = client.get(GAMMA + endpoint, **params)
         raw = client.last_response_bytes
         if not isinstance(payload, list) or json.loads(raw) != payload:
@@ -230,7 +266,9 @@ def roster(
         )
     built_at = now()
     client = client or Client(0.5)
-    markets, raw, exhausted, records = acquire_snapshot(client, snapshot_limit)
+    markets, raw, exhausted, records = acquire_snapshot(
+        client, snapshot_limit, failure_root=Path(root) / "roster/failures"
+    )
     snapshot_path = path.with_name(f"{pilot_id}.gamma.json.gz")
     path.parent.mkdir(parents=True, exist_ok=True)
     with snapshot_path.open("xb") as f:

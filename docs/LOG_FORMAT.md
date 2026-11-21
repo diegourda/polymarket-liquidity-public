@@ -314,6 +314,11 @@ data root; `manifest_sha256, roster_sha256` original manifest-file/list hashes;
 freeze artifacts are preserved byte-for-byte under `data/roster/superseded/`;
 the collector never globs that directory. The archived old manifest retains its
 original raw path, while the new supersedes object records its relocated path.
+Failed roster acquisition writes `roster/failures/<attempt>.gamma.json.gz` with
+all successfully received responses before re-raising. Its immutable sibling
+JSON failure manifest has code/config/dependency provenance, status, error_type,
+request_that_failed (endpoint/params), response_count, archive filename, raw and
+gzip SHA-256 and coverage limitation. No active roster is written on failure.
 
 Checkpoint records are `quotes.source=rest_checkpoint/rest_fallback`, not a
 second book table; WS snapshots use ws_book. Join downstream fills to quotes by

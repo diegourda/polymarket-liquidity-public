@@ -5,6 +5,7 @@ import base64
 from pathlib import Path
 
 import pytest
+import requests
 
 from pmliq.collect import market_category
 from pmliq.roster import (
@@ -206,3 +207,27 @@ def test_superseded_freeze_is_preserved(tmp_path, markets):
     assert (preserved / "fixture.json").read_bytes() == manifest_bytes
     assert (preserved / "fixture.gamma.json.gz").read_bytes() == snapshot_bytes
     assert "pre-collection correction" in second["supersedes"]["reason"]
+
+
+def test_event_failure_archives_received_pages_before_reraising(tmp_path, markets):
+    market = dict(markets[0], category=None, events=[dict(id="770450")])
+    body = json.dumps([market], indent=2).encode()
+
+    class Fixture:
+        last_response_bytes = body
+
+        def get(self, url, **params):
+            if url.endswith("/events"):
+                raise requests.Timeout("event retries exhausted")
+            return [market]
+
+    with pytest.raises(requests.Timeout, match="retries exhausted"):
+        roster(tmp_path, "failed", client=Fixture())
+    assert not (tmp_path / "roster/failed.json").exists()
+    folder = tmp_path / "roster/failures"
+    manifest = json.loads(next(folder.glob("*.json")).read_text())
+    archive = json.loads(gzip.decompress((folder / manifest["archive"]).read_bytes()))
+    assert manifest["status"] == "failed" and manifest["error_type"] == "Timeout"
+    assert manifest["response_count"] == 1
+    assert manifest["request_that_failed"]["endpoint"].endswith("/events")
+    assert base64.b64decode(archive["responses"][0]["body_base64"]) == body
