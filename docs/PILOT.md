@@ -91,27 +91,36 @@ reserved for end fee/metadata checks (depending on roster size); the actual book
 capture interval is therefore shorter than the job ceiling. Network failures
 can prevent the final observation, explicitly logged as a gap/deadline.
 
-Public CLOB market WebSocket frames are archived exactly and normalized `book`
-events retain the best 20 levels per side. `price_change` and `last_trade_price`
+Public CLOB market WebSocket retained frames are archived exactly and normalized `book`
+events retain the best 10 levels per side. `price_change` frames are retained at
+most once per market per 10 seconds; skipped counts are logged as planned_ws_sampling,
+not transport loss or a reason to invalidate a book. Book and last_trade_price
+frames are not sampled. `price_change` and `last_trade_price`
 are event logs only: **no delta reconstruction or sequence validity is claimed**.
-REST POST /books checkpoints every 60 seconds; while disconnected, checkpoints
+REST POST /books checkpoints every 120 seconds; while disconnected, checkpoints
 run every 15 seconds. Reconnects have a 15-second backoff; WS gaps, connects,
 reconnects, dropped/malformed frames, missed polls and endpoint errors are typed.
 REST checkpoints do not prove uninterrupted coverage between frames. Boundary
 gaps are explicitly `planned_job_boundary`; they do not pollute within-job
 cadence checks. Gzip raw HTTP bodies are base64-encoded in CSV with source/hash;
 raw WS frames retain their original JSON whitespace. Normalized books are capped
-at 20 levels; raw response archives are untruncated for auditability.
+at 10 levels; retained raw response/frame bodies are untruncated for auditability.
 
 Trades use Data API **/v2/trades?condition=**, not retired v1 or `market=`.
-Polling is every 30 seconds per condition, staggered by 0.5 seconds. Request
-pacing is at most two Data API calls/second and five CLOB/Gamma calls/second.
-Overruns are logged, not silently described as 30-second coverage. Trade polls
-page by offset, up to five pages of 500, until descending exchange timestamps
+Polling is every 60 seconds per condition. Four workers service production trade
+polls, at most one poll per condition at a time; a shared limiter permits at most
+five calls/second per host. Workers have separate HTTP sessions; storage writes
+are synchronized. Books, heartbeats and WS draining stay on the main loop.
+Overruns are logged, not silently described as complete coverage. Trade polls
+page by cursor, up to five pages of 20, until descending exchange timestamps
 reach poll_window_start or results run out. A page cap or stalled pagination
 sets possibly_truncated and emits a typed gap. Missing/nonmonotone timestamps
-prevent declaring the time boundary reached. Pagination parameters and actual
-server ordering remain live-unverified; completeness remains UNKNOWN. Bounds are local poll observation bounds, not
+prevent declaring the time boundary reached. Two authorized diagnostic GETs on
+21 November established that offset=0 returns 400 and the otherwise identical
+limit=500 request without offset returns 200 with pagination.next_cursor. Cursor
+continuations are fixture-tested, not live-tested; completeness remains UNKNOWN.
+HTTP errors include their status and a bounded, ID-redacted body snippet in gaps;
+non-retryable 4xx errors are not retried. Bounds are local poll observation bounds, not
 an assertion that the server filtered exchange-time windows. Dedupe uses
 trade_key across jobs and within each response. No fee is imputed as zero.
 
@@ -141,8 +150,13 @@ Every global stop writes durable `data/STOP.json` plus a run/gap entry. Later jo
 honor it before constructing any client or opening WS. Stops include repeated
 429/terms notices after backoff, forbidden/auth endpoints, conservative raw-byte
 accounting exceeding 2 GB, and rule/contract changes affecting >20% of roster.
-Raw cap accounting includes pre-existing gzip files and counts serialized raw
-and normalized bytes conservatively (base64/CSV overhead and controls included).
+Cap accounting sums every existing file under the data root, including job 1 and
+annotations: max(apparent bytes, allocated filesystem blocks). New gzip chunks
+are charged compressed bytes rounded to 4 KiB, not uncompressed CSV. Buffered
+tables flush every 120 seconds or 8 MiB estimated input; controls are immediate
+and all remaining buffers flush on exit. A forced kill can lose a buffered tail.
+book_events references raw_ws by hash/index rather than duplicating payloads;
+repeated raw_http bodies in one job reference the first body with the same hash.
 Small control logs are still written after the cap to preserve the stop reason.
 
 Before collection, readable GitHub Actions billing endpoints are used with
@@ -162,11 +176,20 @@ row counts, covered/uncovered tokens, errors, config/lock/code/roster hashes and
 an immutable JSON manifest under data/run_manifests. An always-run persistence
 step commits only data to the data branch, including STOP/logs after a failure.
 
-Size planning: the draft's 60 × 5,760 × 1.5 KB estimate is ~518 MB raw / 50–80 MB
-gzip over continuous 48h; duty cycling halves checkpoint coverage but adds live
-WS frames. **WS rate and actual compressed size are UNKNOWN offline**, not a
-promised storage estimate. The 2 GB raw cap is authoritative. No new acquisition
-was performed to estimate size or verify endpoint schemas.
+Repair size planning (21 November): all 182,547 previously committed files total
+117,250,693 apparent / 769,347,584 conservatively allocated bytes. Job 1 remains
+unchanged; an additive run_annotations record marks fills_failed. Offline replay
+with price-change retention, ten-level books and buffered/reference storage uses
+12,873,728 allocated bytes in 16 gzip parts (the original retained frames only).
+A conservative proxy serializing 20 legacy normalized fills per response costs
+3,897 gzip bytes, or 7,014,600 bytes for 1,800 one-page polls. This is a proxy,
+not an assertion about future live trade volume or pages. Combined replay/proxy
+is about 19.9 MB before timing/churn variation. Capture ends early at a 16 MB
+allocated-output target (planned_storage_budget), reserving about 4 MB for end
+metadata and tails. A 20 MB/job allowance × 46 jobs + existing data is about
+1.69 GB, leaving about 310 MB below 2 GB. The global cap remains authoritative;
+future activity/page counts can change size and shorten capture. These retention
+and cadence deviations apply only to new jobs and are saved in run config hashes.
 
 ## Offline verification
 

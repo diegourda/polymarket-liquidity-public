@@ -6,12 +6,14 @@
   "budget_reserve_minutes": 35,
   "budget_ceiling_minutes": 1800,
   "raw_cap_bytes": 2000000000,
-  "checkpoint_seconds": 60,
+  "checkpoint_seconds": 120,
   "fallback_seconds": 15,
-  "trade_seconds": 30,
-  "trade_page_size": 500,
+  "trade_seconds": 60,
+  "trade_page_size": 20,
+  "ws_price_change_seconds": 10,
+  "job_capture_storage_bytes": 16000000,
   "trade_page_cap": 5,
-  "levels_per_side": 20,
+  "levels_per_side": 10,
   "regime_boundaries": [
     {
       "name": "maker-tier cutover",

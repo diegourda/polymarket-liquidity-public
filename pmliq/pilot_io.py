@@ -6,6 +6,7 @@ import io
 import json
 import os
 import time
+import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -47,64 +48,111 @@ def atomic_json(path, value):
 
 
 class Store:
-    def __init__(self, root, pilot_id, cap=RAW_CAP):
+    def __init__(self, root, pilot_id, cap=RAW_CAP, flush_seconds=0):
         self.root, self.pilot_id, self.cap = Path(root), pilot_id, cap
         self.path = self.root / "pilot_state" / f"{pilot_id}.json"
         if self.path.exists():
             self.state = json.loads(self.path.read_text())
         else:
-            # gzip ISIZE is exact for our individual parts (<2GB); existing legacy
-            # files count too. Reserve CSV bytes, not compressed bytes, for the cap.
-            total = 0
-            for path in self.root.rglob("*.gz"):
-                with path.open("rb") as f:
-                    f.seek(-4, 2)
-                    total += int.from_bytes(f.read(4), "little")
             self.state = dict(
-                raw_bytes=total,
+                raw_bytes=0,
                 baseline={},
                 excluded={},
                 rule_changes=[],
                 last_quotes={},
             )
         self.sequence = 0
+        self.lock = threading.RLock()
+        self.flush_seconds, self.last_flush = flush_seconds, time.monotonic()
+        self.pending, self.pending_sizes, self.pending_bytes = {}, {}, 0
+        self.state["raw_bytes"] = sum(
+            max(p.stat().st_size, p.stat().st_blocks * 512)
+            for p in self.root.rglob("*")
+            if p.is_file()
+        )
 
     def save(self):
-        atomic_json(self.path, self.state)
+        with self.lock:
+            old = (
+                max(self.path.stat().st_size, self.path.stat().st_blocks * 512)
+                if self.path.exists()
+                else 0
+            )
+            atomic_json(self.path, self.state)
+            new = max(self.path.stat().st_size, self.path.stat().st_blocks * 512)
+            if new != old:
+                self.state["raw_bytes"] += new - old
+                atomic_json(self.path, self.state)
 
     def stop(self, reason):
-        path = self.root / "STOP.json"
-        if not path.exists():
-            atomic_json(
-                path, dict(pilot_id=self.pilot_id, stopped_at=now(), reason=reason)
-            )
+        with self.lock:
+            path = self.root / "STOP.json"
+            if not path.exists():
+                atomic_json(
+                    path, dict(pilot_id=self.pilot_id, stopped_at=now(), reason=reason)
+                )
+                self.state["raw_bytes"] += max(
+                    path.stat().st_size, path.stat().st_blocks * 512
+                )
+                self.save()
 
     def write(self, table, rows, run_id, control=False):
+        with self.lock:
+            self._buffer(table, rows, run_id, control)
+
+    def _buffer(self, table, rows, run_id, control):
         if not rows:
             return
         partitions = {}
         for row in rows:
             partitions.setdefault(row["collected_at"][:10], []).append(row)
         for day, part in partitions.items():
-            buffer = io.StringIO(newline="")
-            writer = csv.DictWriter(buffer, fieldnames=list(part[0]))
-            writer.writeheader()
-            writer.writerows(part)
-            raw = buffer.getvalue().encode()
-            if not control and self.state["raw_bytes"] + len(raw) > self.cap:
-                self.stop("raw_size_cap_2GB")
-                raise StopPilot("raw_size_cap_2GB")
-            # Reserve before writing: a crash may overcount, never undercount.
-            self.state["raw_bytes"] += len(raw)
-            self.save()
-            self.sequence += 1
-            folder = self.root / table / f"date={day}"
-            folder.mkdir(parents=True, exist_ok=True)
-            path = (
-                folder / f"{run_id}-{self.sequence:08d}-{uuid.uuid4().hex[:8]}.csv.gz"
-            )
-            with path.open("xb") as f:
-                f.write(gzip.compress(raw, mtime=0))
+            key = (table, day, run_id, tuple(part[0]), control)
+            self.pending.setdefault(key, []).extend(part)
+            size = sum(len(str(row)) for row in part)
+            self.pending_sizes[key] = self.pending_sizes.get(key, 0) + size
+            self.pending_bytes += size
+        if control:
+            self.flush(control_only=True)
+        elif (
+            not self.flush_seconds
+            or self.pending_bytes >= 8 * 1024 * 1024
+            or time.monotonic() - self.last_flush >= self.flush_seconds
+        ):
+            self.flush()
+
+    def flush(self, control_only=False):
+        with self.lock:
+            for key in list(self.pending):
+                table, day, run_id, fields, control = key
+                if control_only and not control:
+                    continue
+                part = self.pending.pop(key)
+                self.pending_bytes -= self.pending_sizes.pop(key)
+                self._write_part(table, day, run_id, fields, part, control)
+            if not control_only:
+                self.last_flush = time.monotonic()
+
+    def _write_part(self, table, day, run_id, fields, part, control):
+        buffer = io.StringIO(newline="")
+        writer = csv.DictWriter(buffer, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(part)
+        raw = buffer.getvalue().encode()
+        compressed = gzip.compress(raw, compresslevel=6, mtime=0)
+        disk_bytes = ((len(compressed) + 4095) // 4096) * 4096
+        if not control and self.state["raw_bytes"] + disk_bytes > self.cap:
+            self.stop("raw_size_cap_2GB")
+            raise StopPilot("raw_size_cap_2GB")
+        # Reserve before writing: a crash may overcount, never undercount.
+        self.state["raw_bytes"] += disk_bytes
+        self.save()
+        self.sequence += 1
+        folder = self.root / table / f"date={day}"
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{run_id}-{self.sequence:08d}-{uuid.uuid4().hex[:8]}.csv.gz"
+        with path.open("xb") as f:
+            f.write(compressed)
 
 
 class PublicClient:
@@ -123,6 +171,8 @@ class PublicClient:
         self.raw = raw
         self.session = requests.Session()
         self.next_request = {}
+        self.rate_lock = threading.Lock()
+        self.local = threading.local()
 
     def remaining(self):
         return min(self.deadline - self.clock(), self.end - self.wall())
@@ -142,18 +192,24 @@ class PublicClient:
             raise StopPilot("unapproved_endpoint")
         notice_count = 0
         for attempt in range(3):
-            self.pause(max(0, self.next_request.get(host, 0) - self.clock()))
-            self.next_request[host] = self.clock() + (
-                0.5 if host == "data-api.polymarket.com" else 0.2
-            )
+            with self.rate_lock:
+                self.pause(max(0, self.next_request.get(host, 0) - self.clock()))
+                self.next_request[host] = self.clock() + 0.2
             try:
-                r = self.session.request(
+                session = self.session
+                if threading.current_thread() is not threading.main_thread():
+                    if not hasattr(self.local, "session"):
+                        self.local.session = requests.Session()
+                    session = self.local.session
+                r = session.request(
                     method,
                     url,
                     timeout=min(5, self.remaining()),
                     allow_redirects=False,
                     **kwargs,
                 )
+                if self.raw:
+                    self.raw(url, r.content)
                 if r.status_code in (401, 403):
                     raise StopPilot(f"endpoint_requires_auth_or_forbidden:{host}")
                 if 300 <= r.status_code < 400:
@@ -175,10 +231,14 @@ class PublicClient:
                     self.pause(delay)
                     continue
                 r.raise_for_status()
-                if self.raw:
-                    self.raw(url, r.content)
                 return r.json()
-            except requests.RequestException:
+            except requests.RequestException as exc:
+                if (
+                    isinstance(exc, requests.HTTPError)
+                    and exc.response is not None
+                    and exc.response.status_code < 500
+                ):
+                    raise
                 if attempt == 2:
                     raise
                 self.pause(2**attempt)

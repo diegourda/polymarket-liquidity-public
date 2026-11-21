@@ -8,7 +8,9 @@ import math
 import re
 import time
 import uuid
+import threading
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -29,7 +31,7 @@ from .pilot_io import (
 from .provenance import provenance
 from .roster import decode_snapshot, digest
 
-VERSION = "pilot-0.4.0"
+VERSION = "pilot-0.4.1"
 
 
 def stamp(wall):
@@ -183,10 +185,16 @@ class Pilot:
         self.capture_started_at = None
         self.capture_finished_at = None
         self.needs_resync = False
+        self.write_lock = threading.RLock()
+        self.seen_http = set()
+        self.ws_sample_at, self.ws_sample_skips = {}, Counter()
+        self.ws_sample_gap_at = self.clock()
+        self.initial_disk_bytes = store.state["raw_bytes"]
 
     def write(self, table, rows, control=False):
-        self.store.write(table, rows, self.run_id, control=control)
-        self.counts[table] += len(rows)
+        with self.write_lock:
+            self.store.write(table, rows, self.run_id, control=control)
+            self.counts[table] += len(rows)
 
     def base(self, at=None):
         return dict(
@@ -212,17 +220,24 @@ class Pilot:
         )
 
     def raw(self, source, content):
-        self.write(
-            "raw_http",
-            [
-                dict(
-                    **self.base(),
-                    source=source,
-                    sha256=hashlib.sha256(content).hexdigest(),
-                    payload_base64=base64.b64encode(content).decode(),
-                )
-            ],
-        )
+        sha = hashlib.sha256(content).hexdigest()
+        with self.write_lock:
+            duplicate = sha in self.seen_http
+            self.write(
+                "raw_http",
+                [
+                    dict(
+                        **self.base(),
+                        source=source,
+                        sha256=sha,
+                        payload_base64=None
+                        if duplicate
+                        else base64.b64encode(content).decode(),
+                        payload_omitted_duplicate=duplicate,
+                    )
+                ],
+            )
+            self.seen_http.add(sha)
 
     def safe(self, operation, kind):
         try:
@@ -489,17 +504,19 @@ class Pilot:
         pages, reached, exhausted, order_unknown = 0, False, False, False
         previous_time = None
         page_error, failed_page = None, None
+        cursor, cursors = None, set()
         page_size, page_cap = (
             self.config["trade_page_size"],
             self.config["trade_page_cap"],
         )
         for page in range(page_cap):
             try:
+                params = dict(condition=condition, limit=page_size)
+                if cursor is not None:
+                    params["cursor"] = cursor
                 data = self.client.get(
                     "https://data-api.polymarket.com/v2/trades",
-                    condition=condition,
-                    limit=page_size,
-                    offset=page * page_size,
+                    **params,
                 )
                 batch = data if isinstance(data, list) else data["data"]
                 if not isinstance(batch, list) or not all(
@@ -515,10 +532,19 @@ class Pilot:
                 Deadline,
             ) as exc:
                 page_error, failed_page = exc, page + 1
-                self.errors += 1
+                with self.write_lock:
+                    self.errors += 1
+                detail = ""
+                if isinstance(exc, requests.HTTPError) and exc.response is not None:
+                    snippet = re.sub(
+                        r"0x[0-9a-fA-F]{40,}",
+                        "[redacted-id]",
+                        " ".join(exc.response.text[:300].split()),
+                    )
+                    detail = f":http_status={exc.response.status_code}:body={snippet}"
                 self.gap(
                     "trade_page_error",
-                    f"{condition}:page={failed_page}:{type(exc).__name__}",
+                    f"{condition}:page={failed_page}:{type(exc).__name__}{detail}",
                     token,
                     lower,
                     started,
@@ -545,9 +571,23 @@ class Pilot:
             reached = bool(
                 batch and not order_unknown and previous_time <= utc_seconds(lower)
             )
-            exhausted = len(batch) < page_size
+            pagination = data.get("pagination", data) if isinstance(data, dict) else {}
+            exhausted = pagination.get("has_more") is False or (
+                len(batch) < page_size and pagination.get("has_more") is not True
+            )
             if reached or exhausted:
                 break
+            cursor = pagination.get("next_cursor")
+            if not cursor or cursor in cursors:
+                self.gap(
+                    "trade_pagination_stalled",
+                    f"{condition}:missing_or_repeated_cursor",
+                    token,
+                    lower,
+                    started,
+                )
+                break
+            cursors.add(cursor)
         truncated = not (reached or exhausted)
         if truncated:
             self.gap(
@@ -633,16 +673,33 @@ class Pilot:
         while True:
             batch = self.socket.drain()
             if not batch:
+                if full:
+                    self.sampling_gap()
                 return
             self.process_events(batch)
             if not full:
                 return
 
+    def sampling_gap(self):
+        if self.ws_sample_skips:
+            self.gap(
+                "planned_ws_sampling",
+                json.dumps(
+                    dict(
+                        interval_seconds=self.config.get("ws_price_change_seconds", 10),
+                        frames_not_retained=sum(self.ws_sample_skips.values()),
+                        by_condition=dict(self.ws_sample_skips),
+                    )
+                ),
+            )
+            self.ws_sample_skips.clear()
+        self.ws_sample_gap_at = self.clock()
+
     def process_events(self, batch):
         for kind, payload, at in batch:
             if kind != "frame":
                 self.gap(kind, json.dumps(payload))
-                if kind in ("ws_connect", "ws_drop", "ws_error", "ws_message_drop"):
+                if kind in ("ws_drop", "ws_error", "ws_message_drop"):
                     self.needs_resync = True
                 if kind == "ws_error" and payload.get("status") in (401, 403):
                     raise StopPilot("websocket_requires_auth_or_forbidden")
@@ -655,6 +712,29 @@ class Pilot:
                         "fallback", "15_second_rest; WS states invalid until checkpoint"
                     )
                 continue
+            if payload.strip().upper() == "PONG":
+                continue
+            try:
+                decoded = json.loads(payload)
+            except ValueError:
+                decoded = None
+            if (
+                isinstance(decoded, dict)
+                and decoded.get("event_type") == "price_change"
+            ):
+                market = decoded.get("market")
+                if market is not None:
+                    at_seconds = utc_seconds(at)
+                    previous = self.ws_sample_at.get(market)
+                    if previous is not None and at_seconds - previous < self.config.get(
+                        "ws_price_change_seconds", 10
+                    ):
+                        self.ws_sample_skips[market] += 1
+                        if self.clock() - self.ws_sample_gap_at >= 60:
+                            self.sampling_gap()
+                        continue
+                    self.ws_sample_at[market] = at_seconds
+            raw_sha = hashlib.sha256(payload.encode()).hexdigest()
             self.write(
                 "raw_ws",
                 [
@@ -662,13 +742,15 @@ class Pilot:
                         **self.base(at),
                         source="clob_market_ws",
                         payload=payload,
-                        sha256=hashlib.sha256(payload.encode()).hexdigest(),
+                        sha256=raw_sha,
                     )
                 ],
             )
             try:
-                events = json.loads(payload)
-                for event in events if isinstance(events, list) else [events]:
+                events = decoded if decoded is not None else json.loads(payload)
+                for index, event in enumerate(
+                    events if isinstance(events, list) else [events]
+                ):
                     if event.get("event_type") == "book":
                         self.book(event, "ws_book", at)
                     elif event.get("event_type") in (
@@ -681,7 +763,8 @@ class Pilot:
                                 dict(
                                     **self.base(at),
                                     event_type=event["event_type"],
-                                    payload=json.dumps(event, sort_keys=True),
+                                    raw_ws_sha256=raw_sha,
+                                    event_index=index,
                                     reconstruction_validated=False,
                                 )
                             ],
@@ -697,12 +780,38 @@ class Pilot:
         self.socket.start()
         self.capture_started_at = stamp(self.wall())
         next_book = self.clock()
-        next_trade = {c: self.clock() + i * 0.5 for i, c in enumerate(self.markets)}
+        next_trade = {
+            c: self.clock() + (0 if isinstance(self.client, PublicClient) else i * 0.5)
+            for i, c in enumerate(self.markets)
+        }
         reconnect = self.clock() + 15
         heartbeat = self.clock() + 10
         was_connected = False
+        pool = (
+            ThreadPoolExecutor(max_workers=4)
+            if isinstance(self.client, PublicClient)
+            else None
+        )
+        pending = {}
+        capture_budget = self.config.get("job_capture_storage_bytes", 16000000)
         try:
             while self.clock() < deadline:
+                if (
+                    self.store.state["raw_bytes"]
+                    - self.initial_disk_bytes
+                    + self.store.pending_bytes
+                    >= capture_budget
+                ):
+                    self.store.flush()
+                    if (
+                        self.store.state["raw_bytes"] - self.initial_disk_bytes
+                        >= capture_budget
+                    ):
+                        self.gap(
+                            "planned_storage_budget",
+                            f"capture_output_target_bytes={capture_budget}; capture ends early; end metadata reserve remains",
+                        )
+                        break
                 was_resync = self.needs_resync
                 self.events()
                 if self.clock() >= heartbeat:
@@ -733,24 +842,59 @@ class Pilot:
                     if next_book <= self.clock():
                         self.gap("missed_poll", "books_scheduler_overrun")
                         next_book = self.clock() + cadence
-                condition, due = min(next_trade.items(), key=lambda item: item[1])
-                if due <= self.clock() < deadline:
-                    self.safe(lambda: self.trades(condition), "trades")
-                    next_trade[condition] = due + self.config["trade_seconds"]
-                    if next_trade[condition] <= self.clock():
-                        self.gap(
-                            "missed_poll",
-                            "trades_scheduler_overrun",
-                            self.markets[condition]["token_id"],
-                        )
-                        next_trade[condition] = (
-                            self.clock() + self.config["trade_seconds"]
-                        )
+                if pool:
+                    for condition, (future, due) in list(pending.items()):
+                        if future.done():
+                            self.safe(future.result, "trades")
+                            del pending[condition]
+                            next_trade[condition] = due + self.config["trade_seconds"]
+                            if next_trade[condition] <= self.clock():
+                                self.gap(
+                                    "missed_poll",
+                                    "trades_scheduler_overrun",
+                                    self.markets[condition]["token_id"],
+                                )
+                                next_trade[condition] = (
+                                    self.clock() + self.config["trade_seconds"]
+                                )
+                    for condition, due in sorted(
+                        next_trade.items(), key=lambda item: item[1]
+                    ):
+                        if (
+                            condition not in pending
+                            and due <= self.clock() < deadline
+                            and len(pending) < 4
+                        ):
+                            pending[condition] = (
+                                pool.submit(self.trades, condition),
+                                due,
+                            )
+                else:
+                    condition, due = min(next_trade.items(), key=lambda item: item[1])
+                    if due <= self.clock() < deadline:
+                        self.safe(lambda: self.trades(condition), "trades")
+                        next_trade[condition] = due + self.config["trade_seconds"]
+                        if next_trade[condition] <= self.clock():
+                            self.gap(
+                                "missed_poll",
+                                "trades_scheduler_overrun",
+                                self.markets[condition]["token_id"],
+                            )
+                            next_trade[condition] = (
+                                self.clock() + self.config["trade_seconds"]
+                            )
                 self.sleep(max(0, min(0.25, deadline - self.clock())))
         finally:
-            self.socket.stop()
-            self.events(full=True)
-            self.capture_finished_at = stamp(self.wall())
+            try:
+                if pool:
+                    pool.shutdown(wait=True, cancel_futures=True)
+                    for future, _ in pending.values():
+                        if not future.cancelled():
+                            self.safe(future.result, "trades")
+            finally:
+                self.socket.stop()
+                self.events(full=True)
+                self.capture_finished_at = stamp(self.wall())
 
 
 def pilot(
@@ -772,7 +916,7 @@ def pilot(
     if (Path(root) / "STOP.json").exists():
         return dict(status="stopped", reason="existing_STOP_marker")
     roster, roster_hash = frozen_roster(root, config["pilot_id"])
-    store = Store(root, config["pilot_id"], config["raw_cap_bytes"])
+    store = Store(root, config["pilot_id"], config["raw_cap_bytes"], flush_seconds=120)
     started = stamp(wall())
     deadline = min(
         clock() + min(minutes, config["capture_minutes"]) * 60,
@@ -835,6 +979,7 @@ def pilot(
         ending_reserve = min(90, len(roster["selected"]) * 0.7 + 2)
         runner.capture(max(clock(), deadline - ending_reserve))
         runner.safe(lambda: runner.refresh("end"), "metadata_end")
+        store.flush()
         manifest["status"] = "completed"
     except Deadline:
         manifest["status"] = "deadline"
@@ -848,6 +993,12 @@ def pilot(
         runner.errors += 1
         raise
     finally:
+        try:
+            store.flush()
+        except StopPilot as exc:
+            store.stop(str(exc))
+            manifest.update(status="stopped", stop_reason=str(exc))
+            runner.gap("stop", str(exc))
         finished = stamp(wall())
         store.state["last_job_end"] = finished
         store.save()

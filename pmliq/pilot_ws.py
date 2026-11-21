@@ -32,7 +32,7 @@ class MarketSocket:
         self.emit("ws_connect", {})
 
     def message(self, app, message):
-        if message == "PONG":
+        if message.strip().upper() == "PONG":
             return
         self.emit("frame", message)
 

@@ -65,3 +65,15 @@ Made at Quant Research's request after its format audit, within the same approva
 ## Amendment — 2026-11-21, global stop rule
 
 The spec's rule "stop if rule or contract changes affect more than 20% of markets" was implemented at first for contract-setting changes only. From the first job that runs the code merged with this amendment onward, the count also includes markets whose fee or reward settings changed. Each market is counted once, against the full frozen roster of 60 markets. Jobs before that point used the narrower rule; each job's run manifest records the code commit that applied. The exact effective time is the `started_at` of the first run manifest whose `git_commit` contains this change.
+
+## Amendment — 2026-11-21 ~13:00 UTC, storage and trade repair after job 1
+
+Job 1 (run `136fc794fc97417aa073de0069248aa2`, 12:08–12:38 UTC) collected books but **no fills**: every trade poll failed with HTTP 400 because `/v2/trades` takes cursor pagination, not `offset`. An annotation on the `data` branch marks the job as fills-failed. It also wrote about 0.77 GB on disk, which counts against the 2 GB cap. No data was rewritten or removed.
+
+To keep the remaining jobs (to 23 Nov 12:00) under the cap, jobs from the merge of this amendment onward run with the following changes from the spec:
+
+- Book depth: 20 → 10 levels per side.
+- REST checkpoints: 60 s → 120 s. The 15 s fallback after a genuine WebSocket loss is unchanged.
+- Trade polls: 30 s → 60 s, cursor-paginated, up to 5 pages.
+- WebSocket `price_change` retention: at most one frame per market per 10 s, with skipped counts logged. Retained events are therefore not a continuous book stream.
+- Capture size target: about 20 MB on disk per job. The global cap counts all committed bytes and stays authoritative, so a busy job may capture for less than 30 minutes.

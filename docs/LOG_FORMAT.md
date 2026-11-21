@@ -167,11 +167,16 @@ All are price units, not bps, and exclude fees/rebates. Double to get convention
 full spread measures. Sparse polling and unverified aggressor direction mean
 these are proxies, not definitive maker P&L or causal fee effects.
 
-## Pilot logger pilot-0.4.0 contract (overrides v1 for pilot rows)
+## Pilot logger pilot-0.4.0 / pilot-0.4.1 contract (overrides v1 for pilot rows)
+
+The repair emits pilot-0.4.1; job 1 remains pilot-0.4.0. Use logger_version and
+git/config hashes when interpreting the schema and retention differences below.
 
 Filter on `pilot_id`/`run_id`, never assume every file in a table has the legacy
 schema. CSV parts are `data/<table>/date=YYYY-MM-DD/<run_id>-<sequence>-<random>.csv.gz`.
-All parts are immutable UTF-8 CSV. Null = empty CSV cell; JSON null = unknown
+New jobs buffer parts for 120 seconds or 8 MiB estimated input, with final exit
+flush; control records flush immediately. A killed process may lose its buffered
+tail. Existing parts are never rewritten. All parts are immutable UTF-8 CSV. Null = empty CSV cell; JSON null = unknown
 inside JSON cells. Boolean CSV text is `True`/`False`. UTC timestamps are
 ISO-8601 with timezone. IDs/hashes are strings; hashes are SHA-256 hex. Prices
 are probabilities 0–1, size is outcome shares, base fee fields are advertised
@@ -185,9 +190,9 @@ these are strings, not display-name joins. Each table's remaining columns:
 | Table | Columns, logical types/units and null semantics |
 |---|---|
 | quotes | `condition_id, token_id` strings; `source` enum ws_book/rest_checkpoint/rest_fallback; `sequence` nullable string, always unknown; `sequence_unknown` boolean; `bids, asks` JSON arrays of decimal-string `{price,size}`, top 20 per side sorted best first, JSON null if missing and [] if explicitly empty; `best_bid, best_ask, mid, spread` nullable floats in price units, mid/spread null if one-sided/missing/crossed; `book_incomplete` boolean; `levels_unknown` boolean; `book_crossed` boolean; `book_timestamp` nullable exchange Unix-ms value preserved; `book_hash` nullable source string. No depth-band columns in pilot rows. |
-| book_events | `event_type` price_change/last_trade_price; `payload` source event JSON; `reconstruction_validated` boolean false. These are events, not reconstructed quote states. Event-time/asset identifiers stay inside payload; no unavailable sequence is invented. |
-| raw_ws | `source` clob_market_ws; `payload` exact received text frame, including original whitespace; `sha256` hash of UTF-8 frame. May contain multiple events; no silent top-20 truncation of archival raw bytes. |
-| raw_http | `source` endpoint URL without query credentials; `payload_base64` base64 exact response-body bytes, retaining all fields; `sha256` body hash. These are successful source responses before JSON decoding. Request-specific condition/token is in response and linked normalized logs; raw source includes no credentials. |
+| book_events | `event_type` price_change/last_trade_price; `raw_ws_sha256` string referencing raw_ws.sha256; `event_index` zero-based integer index in the decoded raw frame array (0 for an object); `reconstruction_validated` boolean false. New rows omit the duplicated payload column. These are events, not reconstructed quote states. Event-time/asset identifiers remain inside the referenced raw payload. |
+| raw_ws | `source` clob_market_ws; `payload` exact retained text frame, including whitespace; `sha256` hash of UTF-8 frame. May contain multiple events. In pilot-0.4.1 price_change frames are retained at most once per market per 10 receive-time seconds; no trimming inside retained payloads. |
+| raw_http | `source` endpoint URL without credentials; `payload_base64` nullable base64 exact response-body bytes; `sha256` body hash; pilot-0.4.1 adds `payload_omitted_duplicate` boolean. A true value means resolve the bytes from the first row with the same hash in this job. Includes HTTP error bodies before status/JSON validation. |
 | trade_polls | `condition_id` string; `poll_window_start, poll_window_end` UTC previous/current poll-start observation bounds (first poll equal); `returned, duplicates, new_rows` integer rows; `coverage_unknown` true; `possibly_truncated` boolean per bounded pagination rules below. Empty polls still generate a row. These bounds do not assert exchange-time/server filtering or complete pagination. |
 | fills | All legacy parse_trade fields above, plus `pilot_id`; `poll_window_start, poll_window_end, poll_finished_at` UTC local observation times; `fee_unknown, fee_paid_unknown, rebate_unknown` booleans. Fees stay reported or unavailable, never schedule-imputed in pilot. `recv_ts` is local parser time; `collected_at` is injected receipt-clock time. No public aggressor-role claim. |
 | fees | `condition_id, token_id` strings; `phase` start/end; `settings` JSON object defined below; `unknown_fields` JSON list of settings keys whose value is null; `excluded` boolean effective from observation. Replaces flat legacy fee fields in pilot only. |
@@ -212,7 +217,10 @@ HTTP responses preserve them. Duplicate/new_rows counts refer to these two
 tokens only. Run manifests/runs add `tokens_subscribed` integer; markets_subscribed
 remains the number of markets, not the doubled token count. No complementary
 book mirroring or double-counting across outcome tokens is performed.
-Trade polling uses offset pages (config trade_page_size=500, trade_page_cap=5).
+Trade polling uses pagination.next_cursor as the next request's cursor; the first
+request omits cursor. Offset/after/before are never sent. Config defaults are
+trade_page_size=20, trade_page_cap=5, trade_seconds=60. Four production workers
+share a five-request/second per-host limiter; same-condition polls cannot overlap.
 New trade_polls columns: `pages_fetched` integer; `window_start_reached` boolean;
 `endpoint_exhausted` boolean (short/empty page); `oldest_fill_ts` nullable Unix
 seconds float; `oldest_fill_ts_unknown` boolean; `trade_order_unknown` boolean.
@@ -253,14 +261,22 @@ Positive fees or an advertised rebateRate never establish coverage by themselves
 null), `ws_connect`, `ws_reconnect`, `ws_drop`, `ws_error`, `ws_message_drop`,
 `fallback`, `missed_poll`, `endpoint_error`, `metadata_missing`,
 `rule_contract_change`, `rate_limit`, `terms_notice`, `job_deadline`, `stop`.
-REST missed polls use the active 60/15-second cadence with 1.5× tolerance;
-trade polls use 30 seconds with the same tolerance. Scheduler overruns and
+REST missed polls use the active 120/15-second cadence with 1.5× tolerance;
+trade polls use 60 seconds with the same tolerance. Scheduler overruns and
 absent batch tokens also emit missed_poll, separate from planned job gaps.
+planned_ws_sampling records counts of intentionally unretained price_change
+frames (interval_seconds, frames_not_retained, by_condition JSON in reason).
+Sampling and PONG heartbeats do not invalidate WS state; genuine queue drops do.
+planned_storage_budget marks an early capture end at the configured allocated
+output target, not a global STOP; later jobs can still run within the global cap.
+Normalized quote levels_per_side is now 10 (20 in job 1; the table's historical
+top-20 description is superseded for pilot-0.4.1). Event references use
+raw_ws_sha256 plus event_index, not the removed book_events.payload field.
 There is no assertion that a live WS connection had no missing exchange events.
 After a message drop, malformed frame or reconnect, REST fallback is forced even
 if socket.connected is still true: an immediate attempt, then every 15 seconds
 until a complete, valid REST batch covers every active token. Only that resync
-clears the fallback flag; connected status alone does not restore 60-second polls.
+clears the fallback flag; connected status alone does not restore checkpoint polls.
 REST batches are persisted independently. Failed batches emit per-token
 missed_poll gaps with book_batch_error and the exception type; successful batches
 are retained. Any failed/incomplete batch forces fallback until a whole subsequent
@@ -271,6 +287,19 @@ losses are still recorded with a count in ws_message_drop gap reasons.
 `quotes.book_locked` is a boolean: both sides exist and best_bid == best_ask.
 Locked books retain their observed zero spread and midpoint but are explicitly
 distinguished from normal positive-spread, crossed, empty and one-sided books.
+
+### Additive run annotations
+
+`data/run_annotations/<run_id>.json` overlays quality information without changing
+an immutable manifest. Job 1's record has status=fills_failed: do not interpret
+fills=0 as zero activity. Fields: annotation_version integer; run_id/actions_run_id
+strings; status/evidence/diagnostic_reproduction/interpretation strings;
+historical_http_status nullable integer and historical_http_status_unknown boolean;
+ws_loss object of integer event/frame counts; data_cap_baseline object containing
+measured_data_commit SHA, tracked_files integer, apparent/allocated integer byte
+totals and scope string; immutable_manifest_modified boolean false. Historical
+status is unknown because job 1 did not log it; the later reproduced 400 is
+reported separately. Annotations consume cap space like all other committed files.
 
 ### Runs and immutable JSON manifests
 
@@ -300,7 +329,7 @@ the canonical structured representation**. Started rows lack final-only columns.
 | row_counts | final JSON table→integer counts, including start/final runs and boundary gaps |
 | coverage_tokens_with_quotes, coverage_tokens_without_quotes | final JSON string arrays; presence is not complete time coverage |
 | excluded_markets | final JSON condition→effective exclusion UTC |
-| raw_bytes | final conservative cumulative serialized-byte reservation, not compressed disk size |
+| raw_bytes | conservative cumulative on-disk byte accounting: all pre-existing files, max(apparent size, allocated blocks), plus new compressed parts rounded to 4 KiB; not uncompressed CSV bytes. Includes previous jobs and annotations. Final control/manifests can add a small tail, recounted at the next job start. |
 | actual_duration_seconds | final float seconds between actual UTC start/end |
 
 Mutable operational `data/pilot_state/<pilot_id>.json` stores byte reservations,
