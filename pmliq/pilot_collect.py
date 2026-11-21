@@ -161,6 +161,7 @@ class Pilot:
         self.covered_tokens = set()
         self.capture_started_at = None
         self.capture_finished_at = None
+        self.needs_resync = False
 
     def write(self, table, rows, control=False):
         self.store.write(table, rows, self.run_id, control=control)
@@ -393,6 +394,7 @@ class Pilot:
             ],
         )
         self.covered_tokens.add(token)
+        return True
 
     def books(self):
         tokens = self.active_tokens()
@@ -400,15 +402,18 @@ class Pilot:
             return
         source = (
             "rest_checkpoint"
-            if self.socket and self.socket.connected
+            if self.socket and self.socket.connected and not self.needs_resync
             else "rest_fallback"
         )
         books = self.client.books(tokens)
         returned = {str(book.get("asset_id")) for book in books}
         for token in set(tokens) - returned:
             self.gap("missed_poll", "book_absent_from_batch", token)
+        complete = set(tokens) <= returned
         for book in books:
-            self.safe(lambda: self.book(book, source), "parse_book")
+            if self.safe(lambda: self.book(book, source), "parse_book") is not True:
+                complete = False
+        self.needs_resync = not complete
         self.store.save()
 
     def trades(self, condition):
@@ -474,6 +479,8 @@ class Pilot:
         for kind, payload, at in self.socket.drain():
             if kind != "frame":
                 self.gap(kind, json.dumps(payload))
+                if kind in ("ws_connect", "ws_drop", "ws_error", "ws_message_drop"):
+                    self.needs_resync = True
                 if kind == "ws_error" and payload.get("status") in (401, 403):
                     raise StopPilot("websocket_requires_auth_or_forbidden")
                 if kind == "ws_error" and payload.get("status") in (429, 451):
@@ -518,6 +525,7 @@ class Pilot:
                         )
             except (ValueError, KeyError, TypeError, AttributeError):
                 self.gap("ws_message_drop", "malformed_event")
+                self.needs_resync = True
 
     def capture(self, deadline):
         if self.clock() >= deadline or not self.active_tokens():
@@ -532,12 +540,15 @@ class Pilot:
         was_connected = False
         try:
             while self.clock() < deadline:
+                was_resync = self.needs_resync
                 self.events()
                 if self.clock() >= heartbeat:
                     self.socket.ping()
                     heartbeat = self.clock() + 10
                 connected = self.socket.connected
-                if was_connected and not connected:
+                if (was_connected and not connected) or (
+                    self.needs_resync and not was_resync
+                ):
                     next_book = self.clock()
                 was_connected = connected
                 if not connected and self.clock() >= reconnect:
@@ -551,7 +562,7 @@ class Pilot:
                     self.safe(self.books, "books")
                     cadence = (
                         self.config["checkpoint_seconds"]
-                        if connected
+                        if self.socket.connected and not self.needs_resync
                         else self.config["fallback_seconds"]
                     )
                     next_book = due + cadence

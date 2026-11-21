@@ -535,3 +535,46 @@ def test_trades_keep_only_frozen_yes_token(tmp_path):
     poll = previous_rows(tmp_path, "trade_polls")[0]
     assert poll["filtered_non_roster_token"] == "2"
     assert poll["returned"] == "3" and poll["new_rows"] == "1"
+
+
+def test_connected_message_drop_uses_fallback_until_full_checkpoint(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+
+    class DroppingSocket(Socket):
+        dropped = False
+
+        def drain(self):
+            events = super().drain()
+            if clock.elapsed >= 20 and not self.dropped:
+                self.dropped = True
+                events.append(("ws_message_drop", {"count": 1}, "2026-11-21T12:00:25Z"))
+            return events
+
+    original_books, times = client.books, []
+
+    def books(tokens):
+        times.append(clock.elapsed)
+        if len(times) == 2:
+            raise requests.Timeout("resync fails once")
+        return original_books(tokens)
+
+    client.books = books
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        DroppingSocket,
+    )
+    runner.capture(100)
+    assert times == [0, 20, 35, 95]
+    assert not runner.needs_resync
+    quotes = previous_rows(tmp_path, "quotes")
+    assert quotes[-2]["source"] == "rest_fallback"
+    assert quotes[-1]["source"] == "rest_checkpoint"

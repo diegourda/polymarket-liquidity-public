@@ -226,6 +226,10 @@ REST missed polls use the active 60/15-second cadence with 1.5× tolerance;
 trade polls use 30 seconds with the same tolerance. Scheduler overruns and
 absent batch tokens also emit missed_poll, separate from planned job gaps.
 There is no assertion that a live WS connection had no missing exchange events.
+After a message drop, malformed frame or reconnect, REST fallback is forced even
+if socket.connected is still true: an immediate attempt, then every 15 seconds
+until a complete, valid REST batch covers every active token. Only that resync
+clears the fallback flag; connected status alone does not restore 60-second polls.
 
 ### Runs and immutable JSON manifests
 
