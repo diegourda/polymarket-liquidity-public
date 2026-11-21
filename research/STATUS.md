@@ -1,5 +1,9 @@
 # STATUS
 
+## 21 November 2026 UTC — public read-only collection pilot
+
+The user approved a small, free collection pilot on Polymarket's public read-only APIs, recorded in the [pilot decision](decisions/2026-11-21-public-api-collection-pilot.md). It covers 48 hours, 21–23 November, with a frozen roster of up to 60 markets. It is a Gate 1 data-feasibility check only. **Gate 0 remains OPEN**, and no treatment or comparison is constructed. Two items are open for the user: SRC-015 (Terms of Use) and storing raw pilot data in Git on the `data` branch.
+
 ## Current handoff | 19 November 2026 UTC
 
 **Phase 1 complete. Gate 0 open.** The [accepted Phase 1 handoff](decisions/2026-11-19-phase1-handoff.md) carries forward unknown market coverage, the proposed policy corrections, and the approvals needed for a Phase 2 pilot.
