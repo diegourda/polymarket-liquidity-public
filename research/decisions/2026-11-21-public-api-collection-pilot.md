@@ -53,3 +53,11 @@ Limits:
 - **Raw data in Git stays open.** Storing raw pilot data on the `data` branch conflicts with the `AGENTS.md` rule that raw data is never tracked in Git. The user has not accepted this deviation, so it needs his ruling before the data is kept past the pilot or used in any analysis.
 - Each job writes a run manifest (git commit, configuration hash, dependency hash, roster hash, row counts, coverage), as `AGENTS.md` requires.
 - Coverage, gap rate, and bytes per job are **UNKNOWN** until measured. The run logs record them.
+
+## Amendment — 2026-11-21, before the first collection job
+
+Made at Quant Research's request after its format audit, within the same approval (public read-only, free, no accounts):
+
+- **Both outcome tokens.** Books and fees are collected for both the YES and NO token of each rostered market, replacing "one YES token per market". Trades are reported per condition, so a NO fill otherwise has no book. The roster itself (which markets) is unchanged. Book bytes roughly double and stay under the 2 GB cap.
+- **Re-frozen roster.** The first freeze truncated the Gamma frame at one page of 100 markets and left every category unknown. It was re-frozen once from a paginated snapshot before any collection began. The first freeze is kept on the `data` branch as superseded, and the new manifest names it.
+- **Trade pagination.** Trade polls page back to the start of the poll window. Polls that hit the page cap are flagged as possibly truncated.
