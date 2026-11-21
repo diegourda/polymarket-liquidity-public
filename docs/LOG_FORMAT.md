@@ -261,8 +261,8 @@ Positive fees or an advertised rebateRate never establish coverage by themselves
 null), `ws_connect`, `ws_reconnect`, `ws_drop`, `ws_error`, `ws_message_drop`,
 `fallback`, `missed_poll`, `endpoint_error`, `metadata_missing`,
 `rule_contract_change`, `rate_limit`, `terms_notice`, `job_deadline`, `stop`.
-REST missed polls use the active 120/15-second cadence with 1.5× tolerance;
-trade polls use 60 seconds with the same tolerance. Scheduler overruns and
+New-amendment REST missed polls use a 15-second cadence with 1.5× tolerance;
+trade polls use 30 seconds with the same tolerance. Scheduler overruns and
 absent batch tokens also emit missed_poll, separate from planned job gaps.
 planned_ws_sampling records counts of intentionally unretained price_change
 frames (interval_seconds, frames_not_retained, by_condition JSON in reason).
@@ -277,24 +277,74 @@ not events or per-condition incidences. Empty/malformed frames remain archived.
 Sampling and PONG heartbeats do not invalidate WS state; genuine queue drops do.
 planned_storage_budget marks an early capture end at the configured allocated
 output target, not a global STOP; later jobs can still run within the global cap.
-Normalized quote levels_per_side is now 10 (20 in job 1; the table's historical
-top-20 description is superseded for pilot-0.4.1). Event references use
+Historical repaired jobs used 10 levels per side (20 in job 1); the new
+amendment below supersedes both fixed-count contracts. Event references use
 raw_ws_sha256 plus event_index, not the removed book_events.payload field.
 There is no assertion that a live WS connection had no missing exchange events.
 After a message drop, malformed frame or reconnect, REST fallback is forced even
 if socket.connected is still true: an immediate attempt, then every 15 seconds
-until a complete, valid REST batch covers every active token. Only that resync
-clears the fallback flag; connected status alone does not restore checkpoint polls.
+until a valid REST snapshot resynchronizes each affected token. Successful tokens
+return to rest_checkpoint independently; absent tokens cannot hold healthy tokens
+in fallback. Connected status alone does not clear a token's pending resync.
 REST batches are persisted independently. Failed batches emit per-token
 missed_poll gaps with book_batch_error and the exception type; successful batches
 are retained. Any failed/incomplete batch forces fallback until a whole subsequent
-checkpoint succeeds for all active tokens while connected.
+checkpoint succeeds for each affected token while connected.
 Live WS processing uses bounded batches; shutdown and reconnect stop the old
 socket and drain all remaining batches before discarding its queue. Queue-overflow
 losses are still recorded with a count in ws_message_drop gap reasons.
 `quotes.book_locked` is a boolean: both sides exist and best_bid == best_ask.
 Locked books retain their observed zero spread and midpoint but are explicitly
 distinguished from normal positive-spread, crossed, empty and one-sided books.
+
+### Post-job-2 depth, source scope and job allocation amendment
+
+Applies only to new runs using the amended config after merge; historical rows
+and manifests are immutable. The following overrides the earlier quotes/gaps
+contracts, including the earlier statement that no depth band is used.
+
+- quotes.bids / quotes.asks retain **all** levels whose exact decimal price is
+  within inclusive +/-0.10 USDC per share of the full two-sided mid. No fixed
+  count truncates an eligible band. Sort order remains best first. Best prices,
+  mid, spread, crossed/locked flags are computed from the full source book,
+  before filtering; a wide spread may leave both retained arrays empty.
+- quotes.band_eligibility_unknown is boolean: false for a valid two-sided
+  (including locked) mid; true for missing, empty, one-sided or crossed books.
+  Unknown-band rows retain at most 20 levels per available side, preserving
+  missing as JSON null and explicitly empty as []; no mid is imputed. Raw
+  HTTP/WS evidence remains exact and untruncated. Legacy absence means unknown.
+- quotes.ws_resync_required is boolean: an operational pending-resync flag for
+  WS-sourced snapshots of that token; always false for REST-sourced snapshots.
+  It is not sequence validation or proof of book reconstruction. Existing book
+  quality flags still apply to both sources.
+- gaps.invalidates_sources is a JSON array of source-family strings: ws means
+  ws_book and WS-derived book_events continuity; rest means rest_checkpoint and
+  rest_fallback coverage. WS drop/error/message loss/reconnect and fallback
+  notices invalidate **ws only**, never independently observed REST snapshots.
+  Intentional WS sampling also precludes continuous WS reconstruction. REST
+  missed-book polls invalidate rest coverage only for their token_id (all REST
+  tokens if token_id is null). Planned boundaries/storage end/deadline/stop
+  delimit both families' coverage. Other gaps use []. These intervals never
+  retroactively invalidate a successfully recorded REST snapshot; genuine
+  missing REST snapshots still remain gaps. Absent legacy scope means unknown,
+  not permission to apply a WS gap to REST books.
+- REST checkpoints and fallback are both 15 seconds; trades are 30 seconds.
+  Missing/failed tokens remain retried and WS-resync-pending individually.
+- Config job_total_storage_bytes is 28,000,000 allocated bytes per job;
+  job_capture_storage_bytes is 25,000,000, reserving 3 MB for end metadata/tails.
+  All files, including raw, normalized, controls and state, count. A compressed
+  part that exceeds the per-job allowance less a 64 KiB terminal-evidence
+  reserve raises job_size_cap_bytes=28000000, discards remaining non-control
+  buffers and produces status=storage_limited with discarded_row_counts.
+  This is job-local, never a durable STOP. Essential terminal control records
+  are preserved, as for the global cap; exceptional control-only growth can
+  exceed the allowance. The global 2 GB cap remains authoritative, using the
+  measured existing-file baseline, and still creates a durable STOP.
+  Any global stop (including auth/terms/rate-limit notices) takes precedence over
+  a job-local cap during partial-trade persistence, socket draining or final
+  flushing. The first global reason is retained in STOP.json, the final runs
+  row and immutable manifest. Shared cancellation preserves job-local exception
+  types; a global stop upgrades a local cancellation, never the reverse.
 
 ### Additive run annotations
 
@@ -374,7 +424,7 @@ checked separately. Gate stdout retains the observed/future components.
 | roster_sha256, upstream_hash, raw_snapshot_sha256 | hashes of exact roster manifest file, selected list canonical JSON, original Gamma response bytes |
 | markets_subscribed | integer frozen market/token count (not a claim each produced data) |
 | budget_reserved_minutes, budget_used_minutes, budget_source | integer/float Actions minutes and source/unknown-coverage label; used/source absent before successful budget lookup |
-| status | started/completed/deadline/stopped/failed |
+| status | started/completed/deadline/stopped/failed/storage_limited |
 | stop_reason, error_type | optional failure strings, absent when not applicable |
 | errors | integer handled endpoint errors plus unhandled failure count; inspect gaps for transport/feed notices |
 | coverage | string describing duty cycle and unknown sequence/trade completeness |

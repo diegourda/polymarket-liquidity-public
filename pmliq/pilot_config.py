@@ -32,4 +32,11 @@ def load_config(path=DEFAULT_CONFIG):
         or config["raw_cap_bytes"] > 2_000_000_000
     ):
         raise ValueError("Config exceeds free-pilot resource ceiling")
+    if "job_total_storage_bytes" in config and not (
+        0
+        < config["job_capture_storage_bytes"]
+        < config["job_total_storage_bytes"]
+        <= 28_000_000
+    ):
+        raise ValueError("Invalid per-job storage allocation")
     return config

@@ -27,6 +27,10 @@ class Deadline(Exception):
     pass
 
 
+class JobStorageLimit(StopPilot):
+    pass
+
+
 def utc_seconds(value):
     dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if dt.tzinfo is None:
@@ -49,7 +53,7 @@ def atomic_json(path, value):
 
 
 class Store:
-    def __init__(self, root, pilot_id, cap=RAW_CAP, flush_seconds=0):
+    def __init__(self, root, pilot_id, cap=RAW_CAP, flush_seconds=0, job_cap=None):
         self.root, self.pilot_id, self.cap = Path(root), pilot_id, cap
         self.path = self.root / "pilot_state" / f"{pilot_id}.json"
         if self.path.exists():
@@ -69,11 +73,14 @@ class Store:
         self.counts, self.discarded_counts = Counter(), Counter()
         self.covered_tokens = set()
         self.cap_exceeded = False
+        self.cap_error = StopPilot("raw_size_cap_2GB")
         self.state["raw_bytes"] = sum(
             max(p.stat().st_size, p.stat().st_blocks * 512)
             for p in self.root.rglob("*")
             if p.is_file()
         )
+        self.initial_bytes = self.state["raw_bytes"]
+        self.job_cap = job_cap
 
     def save(self):
         with self.lock:
@@ -108,7 +115,7 @@ class Store:
         if not rows:
             return
         if self.cap_exceeded and not control:
-            raise StopPilot("raw_size_cap_2GB")
+            raise type(self.cap_error)(str(self.cap_error))
         partitions = {}
         for row in rows:
             partitions.setdefault(row["collected_at"][:10], []).append(row)
@@ -138,8 +145,9 @@ class Store:
                 part = self.pending[key]
                 try:
                     self._write_part(table, day, run_id, fields, part, control)
-                except StopPilot:
+                except StopPilot as exc:
                     self.cap_exceeded = True
+                    self.cap_error = exc
                     for discarded in list(self.pending):
                         if not discarded[-1]:
                             self.discarded_counts[discarded[0]] += len(
@@ -163,6 +171,13 @@ class Store:
         if not control and self.state["raw_bytes"] + disk_bytes > self.cap:
             self.stop("raw_size_cap_2GB")
             raise StopPilot("raw_size_cap_2GB")
+        if (
+            not control
+            and self.job_cap is not None
+            and self.state["raw_bytes"] + disk_bytes - self.initial_bytes
+            > self.job_cap - 65536
+        ):
+            raise JobStorageLimit(f"job_size_cap_bytes={self.job_cap}")
         # Reserve before writing: a crash may overcount, never undercount.
         self.state["raw_bytes"] += disk_bytes
         self.save()
@@ -198,16 +213,22 @@ class PublicClient:
         self.stop_event = threading.Event()
         self.stop_lock = threading.Lock()
         self.stop_reason = None
+        self.stop_error = None
 
     def stop(self, reason):
+        error = reason if isinstance(reason, StopPilot) else StopPilot(reason)
         with self.stop_lock:
-            if not self.stop_event.is_set():
-                self.stop_reason = reason
+            if not self.stop_event.is_set() or (
+                isinstance(self.stop_error, JobStorageLimit)
+                and not isinstance(error, JobStorageLimit)
+            ):
+                self.stop_reason = str(error)
+                self.stop_error = error
                 self.stop_event.set()
 
     def check_stop(self):
         if self.stop_event.is_set():
-            raise StopPilot(self.stop_reason)
+            raise type(self.stop_error)(str(self.stop_error))
 
     def remaining(self):
         return min(self.deadline - self.clock(), self.end - self.wall())
@@ -226,7 +247,7 @@ class PublicClient:
         try:
             return self._request(method, url, **kwargs)
         except StopPilot as exc:
-            self.stop(str(exc))
+            self.stop(exc)
             raise
 
     def _request(self, method, url, **kwargs):

@@ -101,7 +101,7 @@ those exact raw bytes, but are omitted from normalized book_events. Original
 array indices are preserved and frame/event skip counts are reported separately.
 `price_change` and `last_trade_price` are event logs only:
 **no delta reconstruction or sequence validity is claimed**.
-REST POST /books checkpoints every 120 seconds; while disconnected, checkpoints
+REST POST /books checkpoints every 15 seconds; while disconnected, checkpoints
 run every 15 seconds. Reconnects have a 15-second backoff; WS gaps, connects,
 reconnects, dropped/malformed frames, missed polls and endpoint errors are typed.
 REST checkpoints do not prove uninterrupted coverage between frames. Boundary
@@ -111,7 +111,7 @@ raw WS frames retain their original JSON whitespace. Normalized books are capped
 at 10 levels; retained raw response/frame bodies are untruncated for auditability.
 
 Trades use Data API **/v2/trades?condition=**, not retired v1 or `market=`.
-Polling is every 60 seconds per condition. Four workers service production trade
+Polling is every 30 seconds per condition. Four workers service production trade
 polls, at most one poll per condition at a time; a shared limiter permits at most
 five calls/second per host. Workers have separate HTTP sessions; storage writes
 are synchronized. Books, heartbeats and WS draining stay on the main loop.
@@ -230,6 +230,26 @@ metadata and tails. A 20 MB/job allowance × 46 jobs + existing data is about
 1.69 GB, leaving about 310 MB below 2 GB. The global cap remains authoritative;
 future activity/page counts can change size and shorten capture. These retention
 and cadence deviations apply only to new jobs and are saved in run config hashes.
+
+Post-job-2 amendment: REST snapshots are now 15 seconds in both checkpoint and
+fallback modes; trades are 30 seconds. Normalized depth keeps every level within
+inclusive +/-0.10 of a valid full-book mid; undefined-band books retain up to 20
+levels per side with band_eligibility_unknown=true. WS resync is token-local,
+and WS loss cannot invalidate independently observed REST snapshots. Missing
+tokens remain retried, without forcing healthy tokens' snapshots into fallback.
+Gap source-family scope and the operational WS flag are defined in LOG_FORMAT.md.
+
+The preceding 16 MB capture target / 20 MB planning figure is historical.
+New jobs have a 25 MB capture target within a 28 MB total allocated-byte
+allowance, reserving 3 MB for end metadata and buffered tails. The job-local
+limit preserves terminal evidence without a global STOP; the measured-data
+2 GB guard is unchanged. These remain ceilings, not promises of 30-minute
+coverage. The command's 30-minute ceiling includes metadata. Job 2 added
+16,424,960 allocated bytes for 22m46s of capture and hit the old storage target.
+At 28 MB x 37 future jobs plus 785,784,832 committed bytes (including trigger
+annotations), projected total is 1,821,784,832 bytes, leaving 178,215,168 bytes.
+Future activity can shorten capture. No workflow cron or gate changes accompany
+this amendment.
 
 ## Offline verification
 

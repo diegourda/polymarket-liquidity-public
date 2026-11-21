@@ -12,6 +12,7 @@ import threading
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import requests
@@ -22,6 +23,7 @@ from .pilot_budget import allowed, budget_usage
 from .pilot_config import DEFAULT_CONFIG, load_config
 from .pilot_io import (
     Deadline,
+    JobStorageLimit,
     PublicClient,
     StopPilot,
     Store,
@@ -88,7 +90,13 @@ def frozen_roster(root, pilot_id):
     return roster, hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def top_book(book, limit=20):
+def top_book(book, limit=20, band=None):
+    try:
+        width = Decimal(str(band)) if band is not None else None
+    except InvalidOperation as exc:
+        raise ValueError("Invalid depth band") from exc
+    if width is not None and (not width.is_finite() or width < 0):
+        raise ValueError("Invalid depth band")
     result = {}
     for side in ("bids", "asks"):
         levels = book.get(side)
@@ -104,13 +112,30 @@ def top_book(book, limit=20):
         result[side] = (
             None
             if levels is None
-            else sorted(
-                levels, key=lambda x: float(x["price"]), reverse=side == "bids"
-            )[:limit]
+            else sorted(levels, key=lambda x: float(x["price"]), reverse=side == "bids")
         )
     bid = float(result["bids"][0]["price"]) if result["bids"] else None
     ask = float(result["asks"][0]["price"]) if result["asks"] else None
     valid = bid is not None and ask is not None and ask >= bid
+    eligible = valid if band is not None else None
+    if eligible:
+        mid = (
+            Decimal(str(result["bids"][0]["price"]))
+            + Decimal(str(result["asks"][0]["price"]))
+        ) / 2
+        result = {
+            side: [
+                level
+                for level in levels
+                if abs(Decimal(str(level["price"])) - mid) <= width
+            ]
+            for side, levels in result.items()
+        }
+    else:
+        result = {
+            side: None if levels is None else levels[:limit]
+            for side, levels in result.items()
+        }
     return dict(
         bids=json.dumps(result["bids"]),
         asks=json.dumps(result["asks"]),
@@ -124,6 +149,7 @@ def top_book(book, limit=20):
         book_locked=bid is not None and ask is not None and bid == ask,
         book_timestamp=book.get("timestamp"),
         book_hash=book.get("hash"),
+        band_eligibility_unknown=not eligible if band is not None else True,
     )
 
 
@@ -185,13 +211,14 @@ class Pilot:
         self.covered_tokens = store.covered_tokens
         self.capture_started_at = None
         self.capture_finished_at = None
-        self.needs_resync = False
+        self.ws_resync_tokens = set()
         self.write_lock = threading.RLock()
         self.seen_http = set()
         self.ws_sample_at, self.ws_sample_skips = {}, Counter()
         self.ws_sample_frames_skipped = 0
         self.ws_sample_gap_at = self.clock()
         self.initial_disk_bytes = store.state["raw_bytes"]
+        self.global_stop_reason = None
 
     def write(self, table, rows, control=False):
         with self.write_lock:
@@ -204,7 +231,38 @@ class Pilot:
             collected_at=at or stamp(self.wall()),
         )
 
+    @property
+    def needs_resync(self):
+        return bool(self.ws_resync_tokens.intersection(self.active_tokens()))
+
+    @needs_resync.setter
+    def needs_resync(self, value):
+        self.ws_resync_tokens = set(self.active_tokens()) if value else set()
+
     def gap(self, kind, reason, token=None, start=None, end=None):
+        if kind in (
+            "ws_drop",
+            "ws_error",
+            "ws_message_drop",
+            "ws_reconnect",
+            "fallback",
+        ):
+            invalidates = ["ws"]
+        elif kind == "missed_poll" and (
+            reason.startswith("book") or reason.startswith("rest_")
+        ):
+            invalidates = ["rest"]
+        elif kind in (
+            "planned_job_boundary",
+            "planned_storage_budget",
+            "stop",
+            "job_deadline",
+        ):
+            invalidates = ["ws", "rest"]
+        elif kind == "planned_ws_sampling":
+            invalidates = ["ws"]
+        else:
+            invalidates = []
         self.write(
             "gaps",
             [
@@ -215,6 +273,7 @@ class Pilot:
                     token_id=token,
                     gap_start=start,
                     gap_end=end,
+                    invalidates_sources=json.dumps(invalidates),
                 )
             ],
             control=True,
@@ -243,6 +302,9 @@ class Pilot:
     def safe(self, operation, kind):
         try:
             return operation()
+        except StopPilot as exc:
+            self.stop_acquisition(exc)
+            raise
         except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
             self.errors += 1
             self.gap("endpoint_error", f"{kind}:{type(exc).__name__}")
@@ -447,7 +509,13 @@ class Pilot:
                     source=source,
                     sequence=None,
                     sequence_unknown=True,
-                    **top_book(book, self.config["levels_per_side"]),
+                    ws_resync_required=source == "ws_book"
+                    and token in self.ws_resync_tokens,
+                    **top_book(
+                        book,
+                        self.config["levels_per_side"],
+                        self.config.get("depth_band_dollars"),
+                    ),
                 )
             ],
         )
@@ -457,15 +525,11 @@ class Pilot:
         tokens = self.active_tokens()
         if not tokens:
             return
-        source = (
-            "rest_checkpoint"
-            if self.socket and self.socket.connected and not self.needs_resync
-            else "rest_fallback"
-        )
-        complete = True
+        connected = bool(self.socket and self.socket.connected)
+        if not connected:
+            self.ws_resync_tokens.update(tokens)
         for offset in range(0, len(tokens), 60):
             batch_tokens = tokens[offset : offset + 60]
-            self.needs_resync = True
             try:
                 books = self.client.books(batch_tokens)
                 returned = {str(book.get("asset_id")) for book in books}
@@ -477,7 +541,7 @@ class Pilot:
                 AttributeError,
             ) as exc:
                 self.errors += 1
-                complete = False
+                self.ws_resync_tokens.update(batch_tokens)
                 for token in batch_tokens:
                     self.gap(
                         "missed_poll", f"book_batch_error:{type(exc).__name__}", token
@@ -485,22 +549,41 @@ class Pilot:
                 continue
             for token in set(batch_tokens) - returned:
                 self.gap("missed_poll", "book_absent_from_batch", token)
-                complete = False
+                self.ws_resync_tokens.add(token)
             for book in books:
+                token = str(book.get("asset_id", ""))
+                source = (
+                    "rest_fallback"
+                    if not connected or token in self.ws_resync_tokens
+                    else "rest_checkpoint"
+                )
                 if self.safe(lambda: self.book(book, source), "parse_book") is not True:
-                    complete = False
-        self.needs_resync = not complete or not (self.socket and self.socket.connected)
+                    if token in tokens:
+                        self.ws_resync_tokens.add(token)
+                elif connected:
+                    self.ws_resync_tokens.discard(token)
+                else:
+                    self.ws_resync_tokens.add(token)
         self.store.save()
 
-    def stop_acquisition(self, reason):
-        if isinstance(self.client, PublicClient):
-            self.client.stop(reason)
+    def stop_acquisition(self, error):
+        with self.write_lock:
+            if isinstance(self.client, PublicClient):
+                self.client.stop(error)
+                error = self.client.stop_error
+            if (
+                not isinstance(error, JobStorageLimit)
+                and self.global_stop_reason is None
+            ):
+                self.global_stop_reason = str(error)
+            if self.global_stop_reason is not None:
+                self.store.stop(self.global_stop_reason)
 
     def trades(self, condition):
         try:
             return self._trades(condition)
         except StopPilot as exc:
-            self.stop_acquisition(str(exc))
+            self.stop_acquisition(exc)
             raise
 
     def _trades(self, condition):
@@ -545,7 +628,7 @@ class Pilot:
                 Deadline,
             ) as exc:
                 if isinstance(exc, StopPilot):
-                    self.stop_acquisition(str(exc))
+                    self.stop_acquisition(exc)
                 page_error, failed_page = exc, page + 1
                 with self.write_lock:
                     self.errors += 1
@@ -914,7 +997,7 @@ class Pilot:
                             )
                 self.sleep(max(0, min(0.25, deadline - self.clock())))
         except StopPilot as exc:
-            self.stop_acquisition(str(exc))
+            self.stop_acquisition(exc)
             raise
         finally:
             try:
@@ -948,7 +1031,13 @@ def pilot(
     if (Path(root) / "STOP.json").exists():
         return dict(status="stopped", reason="existing_STOP_marker")
     roster, roster_hash = frozen_roster(root, config["pilot_id"])
-    store = Store(root, config["pilot_id"], config["raw_cap_bytes"], flush_seconds=120)
+    store = Store(
+        root,
+        config["pilot_id"],
+        config["raw_cap_bytes"],
+        flush_seconds=120,
+        job_cap=config.get("job_total_storage_bytes"),
+    )
     started = stamp(wall())
     deadline = min(
         clock() + min(minutes, config["capture_minutes"]) * 60,
@@ -977,6 +1066,16 @@ def pilot(
     runner = Pilot(
         store, roster, config, run_id, client, clock, wall, sleep, socket_factory
     )
+
+    def finish_stop(error):
+        runner.stop_acquisition(error)
+        if runner.global_stop_reason is not None:
+            manifest.update(status="stopped", stop_reason=runner.global_stop_reason)
+            runner.gap("stop", runner.global_stop_reason)
+        else:
+            manifest.update(status="storage_limited", stop_reason=str(error))
+            runner.gap("planned_storage_budget", str(error))
+
     try:
         runner.check_market_changes()
         runs = previous_rows(root, "runs")
@@ -1018,9 +1117,7 @@ def pilot(
         manifest["status"] = "deadline"
         runner.gap("job_deadline", "request stopped at capture/window boundary")
     except StopPilot as exc:
-        store.stop(str(exc))
-        manifest.update(status="stopped", stop_reason=str(exc))
-        runner.gap("stop", str(exc))
+        finish_stop(exc)
     except Exception as exc:
         manifest.update(status="failed", error_type=type(exc).__name__)
         runner.errors += 1
@@ -1029,9 +1126,7 @@ def pilot(
         try:
             store.flush()
         except StopPilot as exc:
-            store.stop(str(exc))
-            manifest.update(status="stopped", stop_reason=str(exc))
-            runner.gap("stop", str(exc))
+            finish_stop(exc)
         finished = stamp(wall())
         store.state["last_job_end"] = finished
         store.save()
