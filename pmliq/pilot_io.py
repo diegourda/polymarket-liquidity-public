@@ -15,6 +15,7 @@ from pathlib import Path
 import requests
 
 from .collect import now
+from .pilot_clock import HTTPDates
 
 RAW_CAP = 2_000_000_000
 
@@ -202,10 +203,12 @@ class PublicClient:
         wall=time.time,
         sleep=time.sleep,
         raw=None,
+        http_dates=None,
     ):
         self.deadline, self.end = deadline, utc_seconds(end)
         self.clock, self.wall, self.sleep, self.gap = clock, wall, sleep, gap
         self.raw = raw
+        self.http_dates = http_dates if http_dates is not None else HTTPDates()
         self.session = requests.Session()
         self.next_request = {}
         self.rate_lock = threading.Lock()
@@ -271,12 +274,17 @@ class PublicClient:
                         self.local.session = requests.Session()
                     session = self.local.session
                 self.check_stop()
+                sent, mono = self.wall(), self.clock()
                 r = session.request(
                     method,
                     url,
                     timeout=min(5, self.remaining()),
                     allow_redirects=False,
                     **kwargs,
+                )
+                received, elapsed = self.wall(), self.clock() - mono
+                self.http_dates.observe(
+                    url, getattr(r, "headers", {}), sent, received, elapsed
                 )
                 if self.raw:
                     self.raw(url, r.content)

@@ -77,11 +77,12 @@ python -m pmliq.annotate_backfill --data-dir /tmp/dchk/data --dry-run
 # Only after authorization, omit --dry-run; commit only the new annotation files.
 ```
 
-The generalized detector identifies these seven observed condition/jobs in
-the archived jobs 3–8 (not a claim of seven missing trades):
+The generalized detector identifies these **nine** observed condition/jobs in
+archived jobs 2–9 (not a count of missing trades):
 
 | Job / internal run ID | Condition ID |
 |---|---|
+| 2 / `5df2f39e7e264e50b33e1bddcf9d0b90` | `0x3a0c86d7d9d3e4e82d533d2b1351b5d3e63577f8e1495e2804b9ae540135a556` |
 | 4 / `63c91d9e70c94e9caeeded7d8f0d4e0a` | `0x2dcbc71a3f8108936e768b503d565fbda7a644b2a0bd9ed45f74982a2bb11fba` |
 | 5 / `9d239bedf2504612840fbb61b16adfe4` | `0x1c4c6a698f0591ddf0c96e1beb56f8c75112ef849331bf3b0388f14830a7421d` |
 | 6 / `fece9fabdd1c4cc3a26f180213a3b751` | `0xc2ea0e9bbe2da497f533cb1fecf389410c2095b1153b602fb81a7662f6ba7830` |
@@ -89,14 +90,56 @@ the archived jobs 3–8 (not a claim of seven missing trades):
 | 6 / `fece9fabdd1c4cc3a26f180213a3b751` | `0x32018ac6e226dbcf3154e78f6f834e381077a23bb412dc9d28f480613e34b21e` |
 | 7 / `eee7bc3d239048cfa1ee8a5e2aa55bba` | `0x1c4c6a698f0591ddf0c96e1beb56f8c75112ef849331bf3b0388f14830a7421d` |
 | 8 / `c24b0f4572f74ff1a558e6d52995bf9a` | `0x27748e74503ff93d998d1e857980c43eca77c38efd61f642dd43d41a18525250` |
+| 9 / `83017b432f2142eda7227113abb0c006` | `0x3c7507dd1bc657badd37831e75cfe4865eba54f0f237129b22698791b9383f53` |
 
 An all-jobs dry run additionally finds job 2, run
 `5df2f39e7e264e50b33e1bddcf9d0b90`, condition
 `0x3a0c86d7d9d3e4e82d533d2b1351b5d3e63577f8e1495e2804b9ae540135a556`:
 its oldest first-page trade is 2026-11-21 13:03:31 UTC, newer than job 1's
 12:38:05.741515 capture end, with more pages advertised. Thus the default
-all-jobs detector reports **eight**, including the seven above. It does not
-silently restrict itself to the original jobs 3–8 audit.
+all-jobs detector initially reported eight, including the original seven in
+jobs 3–8. Fresh data adds job 9's US x Iran Effective Ceasefire by November 22
+condition: oldest fetched 21:14:53 UTC, after the previous capture end of
+20:59:15.885630 UTC, with more pages advertised. Job 9 still used pre-#11 code.
+All nine annotations were authorized and committed additively on `data` in
+`9435f91b72e15550dcb264a06af6dbd338b7144d`; rerun: 0 new / 9 existing.
+
+### Per-job clock diagnostics
+
+Starting with the first job after the clock-diagnostics amendment merges,
+`pilot-0.4.2` records `clock_diagnostics` in the run manifest and as JSON in
+`runs`. Two public SNTP queries (`time.google.com`, `pool.ntp.org`, UDP/123)
+run concurrently before acquisition and again during finalization. Each phase
+has a two-second total wait, including DNS: at most four datagrams/job and
+approximately four seconds of diagnostic waiting. No NTP retries or additional
+Polymarket API requests are made. Errors/timeouts are recorded, never fatal.
+
+Resolved NTP IP/port and retained request/response hex are saved for auditing.
+Positive SNTP offset means server ahead of the local clock. Offset and network
+round-trip delay use all four SNTP timestamps; mode/version, originate echo,
+stratum, leap-unsynchronized and time-order checks reject invalid responses.
+A >0.1-second discrepancy between local wall elapsed and monotonic elapsed
+also rejects the sample. The NTP era nearest local time is assumed (within
+68 years). These unauthenticated observations assume roughly symmetric network
+delay; Google leap smearing and pool server differences can matter. Two samples
+per server cannot establish continuous clock stability.
+
+Existing Gamma, CLOB `/books` and Data API `/v2/trades` response Date headers
+are summarized separately: count, valid/missing/invalid/clock-step counts,
+and min/median/max of **server Date − midpoint(local request start, local
+response receipt)** in seconds. Receipt is immediately after the existing HTTP
+call returns, before raw persistence/JSON parsing. HTTP errors/retries count
+when they return responses; network failures without responses do not. This is
+a coarse diagnostic, not an independent venue-clock estimate: Date has
+one-second resolution, may reflect a CDN/cache, and transport can be asymmetric.
+
+All missing measurements remain null with unknown flags, not zero. No quote,
+trade, capture-boundary or collection timestamps are corrected or relabeled.
+Only four NTP records and three HTTP summaries are persisted, normally a few
+KiB in the manifest/final runs row; the initial runs row contains start samples
+and empty HTTP summaries. Existing storage, cadence, deadlines and stop rules
+are unchanged. A bounded late DNS worker is daemonized; its eventual result
+cannot modify the persisted timeout observation.
 
 No live requests are permitted until the lead confirms the decision is merged.
 The decision record governs over the draft spec and this engineering document.

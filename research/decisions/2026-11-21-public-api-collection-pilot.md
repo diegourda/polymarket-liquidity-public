@@ -198,3 +198,33 @@ Review corrections preserve this instrumentation's meaning: replay complete
 surviving transitions (not merely dedup signatures), replay one books response
 atomically when missing tokens swap, and distinguish attempt-start cadence from
 a retained backfill target after a failed first poll. No historical data changes.
+
+### Clock-diagnostics deviation amendment — first job after its merge
+
+Diego authorized diagnostic-only local clock measurements. At job start and
+end, query `time.google.com` and `pool.ntp.org` once each over SNTP (UDP/123),
+concurrently with a two-second phase bound including DNS. Persist queried
+server, local query/send/receipt times, server timestamps, four-timestamp
+offset and round-trip delay, stratum and errors/unknown flags. Invalid,
+unsynchronized and timeout responses never substitute zero or fail collection.
+Use only stdlib sockets; no dependency, system clock or OS time-service changes.
+
+Summarize Date headers from already-issued Gamma, CLOB `/books` and Data API
+`/v2/trades` responses, including error/retry responses: per-family counts and
+min/median/max server Date minus local request/response midpoint, in seconds.
+Missing/invalid headers and detected local clock steps are counted separately;
+empty summaries remain null/unknown. Date has one-second resolution and may
+come from a cache/CDN; this is not a precise independent venue-clock estimate.
+SNTP is unauthenticated and assumes approximately symmetric paths. Diagnostics
+do not correct timestamps or establish continuous clock stability.
+
+Persist four NTP samples and three small HTTP summaries in the final manifest
+and final runs JSON field, with start-only evidence in the initial runs row.
+Waiting adds at most approximately four seconds/job and a few KiB of metadata;
+existing cadence, acquisition deadlines, storage ceilings and stop rules stay
+authoritative. No extra venue requests, workflow changes or historical rewrites.
+
+The all-jobs backfill audit now includes a ninth case from pre-#11 job 9.
+With owner authorization all nine additive annotation files were committed to
+`data` as `9435f91b72e15550dcb264a06af6dbd338b7144d`. PILOT.md lists all nine;
+annotation rerun found 0 new / 9 existing. Existing raw/normalized data unchanged.

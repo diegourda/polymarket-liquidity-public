@@ -1,5 +1,14 @@
 # STATUS
 
+## 21 November 2026 UTC — clock diagnostics amendment
+
+Owner requested bounded, non-fatal per-job SNTP start/end observations and
+summaries of existing HTTP Date headers; diagnostic only, no timestamp
+correction. Effective from the first job after this amendment merges; see the
+[pilot decision](decisions/2026-11-21-public-api-collection-pilot.md).
+Nine historical backfill annotations were additively committed to `data` in
+`9435f91b72e15550dcb264a06af6dbd338b7144d`; rerun found 0 new / 9 existing.
+
 ## 21 November 2026 UTC — manuscript definitions and methods draft
 
 A LaTeX draft of the definitions and methods sections is in [`paper/manuscript/`](../paper/manuscript/). It fixes vocabulary, units and measurement procedures only and reports no estimates or comparisons; Gate 0 remains OPEN. Measurement parameters were fixed before outcomes were inspected ([decision](decisions/2026-11-21-measurement-parameters.md)), including the Gate 1 feasibility thresholds. Raw pilot data may stay on the `data` branch for the 48-hour pilot only ([exception](decisions/2026-11-21-pilot-raw-data-storage-exception.md)). On 21 November Diego approved the Phase 1 source corrections and the November ledger entries (SRC-020 verified as published, rollout not verified) and the narrow SRC-015 scope ([sign-offs](decisions/2026-11-21-gate0-owner-signoffs.md)). Gate 0 stays OPEN on the independent review and final pilot coverage only.
