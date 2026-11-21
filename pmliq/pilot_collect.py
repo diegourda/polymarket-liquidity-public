@@ -188,6 +188,7 @@ class Pilot:
         self.write_lock = threading.RLock()
         self.seen_http = set()
         self.ws_sample_at, self.ws_sample_skips = {}, Counter()
+        self.ws_sample_frames_skipped = 0
         self.ws_sample_gap_at = self.clock()
         self.initial_disk_bytes = store.state["raw_bytes"]
 
@@ -700,12 +701,16 @@ class Pilot:
                 json.dumps(
                     dict(
                         interval_seconds=self.config.get("ws_price_change_seconds", 10),
-                        frames_not_retained=sum(self.ws_sample_skips.values()),
+                        frames_not_retained=self.ws_sample_frames_skipped,
+                        price_change_events_not_selected=sum(
+                            self.ws_sample_skips.values()
+                        ),
                         by_condition=dict(self.ws_sample_skips),
                     )
                 ),
             )
             self.ws_sample_skips.clear()
+            self.ws_sample_frames_skipped = 0
         self.ws_sample_gap_at = self.clock()
 
     def process_events(self, batch):
@@ -731,22 +736,30 @@ class Pilot:
                 decoded = json.loads(payload)
             except ValueError:
                 decoded = None
-            if (
-                isinstance(decoded, dict)
-                and decoded.get("event_type") == "price_change"
-            ):
-                market = decoded.get("market")
-                if market is not None:
+            events = decoded if isinstance(decoded, list) else [decoded]
+            selected = []
+            for index, event in enumerate(events):
+                if (
+                    isinstance(event, dict)
+                    and event.get("event_type") == "price_change"
+                    and isinstance(event.get("market"), str)
+                ):
+                    market = event["market"]
                     at_seconds = utc_seconds(at)
                     previous = self.ws_sample_at.get(market)
                     if previous is not None and at_seconds - previous < self.config.get(
                         "ws_price_change_seconds", 10
                     ):
                         self.ws_sample_skips[market] += 1
-                        if self.clock() - self.ws_sample_gap_at >= 60:
-                            self.sampling_gap()
                         continue
                     self.ws_sample_at[market] = at_seconds
+                selected.append((index, event))
+            if events and not selected:
+                self.ws_sample_frames_skipped += 1
+            if self.ws_sample_skips and self.clock() - self.ws_sample_gap_at >= 60:
+                self.sampling_gap()
+            if events and not selected:
+                continue
             raw_sha = hashlib.sha256(payload.encode()).hexdigest()
             self.write(
                 "raw_ws",
@@ -760,10 +773,7 @@ class Pilot:
                 ],
             )
             try:
-                events = decoded if decoded is not None else json.loads(payload)
-                for index, event in enumerate(
-                    events if isinstance(events, list) else [events]
-                ):
+                for index, event in selected:
                     if event.get("event_type") == "book":
                         self.book(event, "ws_book", at)
                     elif event.get("event_type") in (

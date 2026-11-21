@@ -191,7 +191,7 @@ these are strings, not display-name joins. Each table's remaining columns:
 |---|---|
 | quotes | `condition_id, token_id` strings; `source` enum ws_book/rest_checkpoint/rest_fallback; `sequence` nullable string, always unknown; `sequence_unknown` boolean; `bids, asks` JSON arrays of decimal-string `{price,size}`, top 20 per side sorted best first, JSON null if missing and [] if explicitly empty; `best_bid, best_ask, mid, spread` nullable floats in price units, mid/spread null if one-sided/missing/crossed; `book_incomplete` boolean; `levels_unknown` boolean; `book_crossed` boolean; `book_timestamp` nullable exchange Unix-ms value preserved; `book_hash` nullable source string. No depth-band columns in pilot rows. |
 | book_events | `event_type` price_change/last_trade_price; `raw_ws_sha256` string referencing raw_ws.sha256; `event_index` zero-based integer index in the decoded raw frame array (0 for an object); `reconstruction_validated` boolean false. New rows omit the duplicated payload column. These are events, not reconstructed quote states. Event-time/asset identifiers remain inside the referenced raw payload. |
-| raw_ws | `source` clob_market_ws; `payload` exact retained text frame, including whitespace; `sha256` hash of UTF-8 frame. May contain multiple events. In pilot-0.4.1 price_change frames are retained at most once per market per 10 receive-time seconds; no trimming inside retained payloads. |
+| raw_ws | `source` clob_market_ws; `payload` exact retained text frame, including whitespace; `sha256` hash of UTF-8 frame. May contain multiple events. Price-change event selection uses a per-market 10 receive-time second interval. Frames with no selected events are omitted; retained mixed frames may incidentally contain skipped events. No trimming inside retained payloads. |
 | raw_http | `source` endpoint URL without credentials; `payload_base64` nullable base64 exact response-body bytes; `sha256` body hash; pilot-0.4.1 adds `payload_omitted_duplicate` boolean. A true value means resolve the bytes from the first row with the same hash in this job. Includes HTTP error bodies before status/JSON validation. |
 | trade_polls | `condition_id` string; `poll_window_start, poll_window_end` UTC previous/current poll-start observation bounds (first poll equal); `returned, duplicates, new_rows` integer rows; `coverage_unknown` true; `possibly_truncated` boolean per bounded pagination rules below. Empty polls still generate a row. These bounds do not assert exchange-time/server filtering or complete pagination. |
 | fills | All legacy parse_trade fields above, plus `pilot_id`; `poll_window_start, poll_window_end, poll_finished_at` UTC local observation times; `fee_unknown, fee_paid_unknown, rebate_unknown` booleans. Fees stay reported or unavailable, never schedule-imputed in pilot. `recv_ts` is local parser time; `collected_at` is injected receipt-clock time. No public aggressor-role claim. |
@@ -266,6 +266,14 @@ trade polls use 60 seconds with the same tolerance. Scheduler overruns and
 absent batch tokens also emit missed_poll, separate from planned job gaps.
 planned_ws_sampling records counts of intentionally unretained price_change
 frames (interval_seconds, frames_not_retained, by_condition JSON in reason).
+The sampler also handles array-wrapped events. It selects price_change events
+per market/receive-time interval and retains their original event_index. Pure
+price-change frames with no selected events are omitted. Mixed frames containing
+books/trade-price or unknown events are retained exactly: sampled-out changes
+can remain incidentally inside those raw bytes but have no normalized event row.
+price_change_events_not_selected (integer) and by_condition (integer event counts)
+count skipped normalized events; frames_not_retained counts whole omitted frames,
+not events or per-condition incidences. Empty/malformed frames remain archived.
 Sampling and PONG heartbeats do not invalidate WS state; genuine queue drops do.
 planned_storage_budget marks an early capture end at the configured allocated
 output target, not a global STOP; later jobs can still run within the global cap.

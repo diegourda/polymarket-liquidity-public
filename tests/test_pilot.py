@@ -1048,7 +1048,10 @@ def test_http_error_details_and_no_retry_of_bad_request(tmp_path):
     assert previous_rows(tmp_path, "trade_polls")[0]["possibly_truncated"] == "True"
 
 
-def test_price_change_sampling_and_raw_reference_do_not_force_resync(tmp_path):
+@pytest.mark.parametrize("array_wrapped", [False, True])
+def test_price_change_sampling_and_raw_reference_do_not_force_resync(
+    tmp_path, array_wrapped
+):
     client, config = prepare(tmp_path)
     manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
     clock = Clock()
@@ -1064,6 +1067,8 @@ def test_price_change_sampling_and_raw_reference_do_not_force_resync(tmp_path):
         Socket,
     )
     payload = json.dumps(dict(event_type="price_change", market="c0", price_changes=[]))
+    if array_wrapped:
+        payload = "[" + payload + "]"
     runner.process_events([("ws_connect", {}, "2026-11-21T12:00:04Z")])
     assert not runner.needs_resync
     runner.process_events(
@@ -1378,3 +1383,79 @@ def test_global_stop_interrupts_retry_backoff():
     with pytest.raises(StopPilot, match="other_worker_stopped"):
         transport.get("https://data-api.polymarket.com/v2/trades", condition="c0")
     assert len(calls) == 1
+
+
+def test_array_sampling_preserves_raw_mixed_frames_and_original_event_indices(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    change = dict(event_type="price_change", market="c0", price_changes=[])
+    book = dict(event_type="book", asset_id="t0", bids=[], asks=[])
+    trade = dict(event_type="last_trade_price", asset_id="t0", price=".5")
+    first, second = (
+        json.dumps([change, book, change], indent=2),
+        json.dumps([change, trade], indent=2),
+    )
+    runner.process_events(
+        [
+            ("frame", first, "2026-11-21T12:00:05Z"),
+            ("frame", second, "2026-11-21T12:00:06Z"),
+            ("frame", json.dumps([change]), "2026-11-21T12:00:07Z"),
+        ]
+    )
+    runner.sampling_gap()
+    raw = previous_rows(tmp_path, "raw_ws")
+    assert [r["payload"] for r in raw] == [first, second]
+    events = previous_rows(tmp_path, "book_events")
+    assert [(e["event_type"], e["event_index"]) for e in events] == [
+        ("price_change", "0"),
+        ("last_trade_price", "1"),
+    ]
+    by_sha = {r["sha256"]: json.loads(r["payload"]) for r in raw}
+    assert all(
+        by_sha[e["raw_ws_sha256"]][int(e["event_index"])]["event_type"]
+        == e["event_type"]
+        for e in events
+    )
+    assert len(previous_rows(tmp_path, "quotes")) == 1
+    reason = json.loads(previous_rows(tmp_path, "gaps")[0]["reason"])
+    assert reason["frames_not_retained"] == 1
+    assert reason["price_change_events_not_selected"] == 3
+    assert not runner.needs_resync
+    runner.process_events([("frame", json.dumps([change]), "2026-11-21T12:00:15Z")])
+    assert len(previous_rows(tmp_path, "book_events")) == 3
+
+
+@pytest.mark.parametrize("events, malformed", [([], False), ([42], True)])
+def test_array_sampling_preserves_empty_and_malformed_frames(
+    tmp_path, events, malformed
+):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    payload = json.dumps(events)
+    runner.process_events([("frame", payload, "2026-11-21T12:00:05Z")])
+    assert previous_rows(tmp_path, "raw_ws")[0]["payload"] == payload
+    assert runner.needs_resync is malformed
