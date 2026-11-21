@@ -46,7 +46,10 @@ def test_trade_key():
         transaction_hash="hash",
         proxy_wallet="wallet",
     )
-    assert parse_trade(t) == parse_trade(dict(reversed(list(t.items()))))
+    assert (
+        parse_trade(t)["trade_key"]
+        == parse_trade(dict(reversed(list(t.items()))))["trade_key"]
+    )
     assert parse_trade(t)["trade_key"] != parse_trade(dict(t, size=5))["trade_key"]
 
 
@@ -89,3 +92,76 @@ def test_retries(monkeypatch):
     with pytest.raises(requests.Timeout):
         client.get("https://example.org")
     assert len(calls) == 3
+
+
+def test_regimes_and_gaps():
+    from pmliq.history import changes, gaps
+
+    row = dict(
+        run_id="r",
+        collected_at="2026-01-01T00:31:00+00:00",
+        condition_id="c",
+        token_id="t",
+        fees_enabled=True,
+    )
+    initial = changes([row], [])
+    assert len(initial) == 1
+    assert changes([row], initial) == []
+    switched = changes([dict(row, fees_enabled=False)], initial)
+    assert switched[0]["previous_config"] == initial[0]["new_config"]
+    assert gaps([row], [], 1800) == []
+    previous = [dict(row, collected_at="2026-01-01T00:00:00+00:00")]
+    assert gaps([row], previous, 1800)[0]["gap_seconds"] == 1860
+    assert gaps([row], previous, 1900) == []
+
+
+def test_midnight_partition(tmp_path):
+    rows = [dict(collected_at=f"2026-01-0{day}T00:00:00+00:00") for day in (1, 2)]
+    write_rows(tmp_path, "quotes", rows, "run")
+    assert len(list(tmp_path.rglob("*.csv.gz"))) == 2
+
+
+def test_analysis_join_and_dedup(tmp_path):
+    common = dict(
+        run_id="one",
+        collected_at="2026-01-01T00:00:00+00:00",
+        condition_id="market",
+        token_id="token",
+    )
+    write_rows(
+        tmp_path,
+        "fees",
+        [
+            dict(
+                common,
+                fees_enabled=True,
+                maker_base_bps=1000,
+                taker_base_bps=1000,
+                token_base_bps=1000,
+            )
+        ],
+        "one",
+    )
+    write_rows(
+        tmp_path,
+        "quotes",
+        [dict(common, mid=0.5, spread=0.02, bid_depth_1c=10, ask_depth_1c=20)],
+        "one",
+    )
+    trade = dict(
+        common, trade_key="key", timestamp=1767225601, side="BUY", price=0.51, size=5
+    )
+    write_rows(tmp_path, "fills", [trade, trade], "one")
+    output = tmp_path / "report.md"
+    analyze(tmp_path, output)
+    report = output.read_text()
+    assert "deduplicated fills=1" in report
+    assert "| fee-enabled | 1 | 1 | 0.020000 | 30.000000 | 1 | 5.000000 |" in report
+    assert "| fee-enabled | 1 | 0.010000 | 0 | NA | NA |" in report
+
+
+def test_optional_auth_skip(monkeypatch):
+    from pmliq.auth import own_trades
+
+    monkeypatch.delenv("POLY_API_KEY", raising=False)
+    assert own_trades(Client(0)) is None

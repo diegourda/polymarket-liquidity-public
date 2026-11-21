@@ -1,6 +1,6 @@
 # Research log contract (v1)
 
-Files: `data/{fees,quotes,fills}/date=YYYY-MM-DD/<run_id>.csv.gz` on the
+Files: `data/{fees,quotes,fills,fee_regimes,markets,gaps,runs}/date=YYYY-MM-DD/<run_id>.csv.gz` on the
 **data branch**, not main. Local runs use the same layout. UTF-8 gzip CSV with
 header; empty cell = null (never infer zero). Numbers are decimal text;
 IDs are strings, especially token IDs (do not cast to floating point).
@@ -51,7 +51,10 @@ and taker-only despite nonzero maker base fields. 1 bp = 0.0001.
 
 Depth is null for invalid books, zero for a valid band with no orders. This is
 band depth around mid, NOT distance from each side's best price. No raw level
-log is retained; finer depth reconstruction is impossible.
+log was retained in the initial two runs. Logger 0.2.0 additionally retains
+`bids` and `asks` JSON arrays of `{price,size}` decimal strings (full L2 snapshot,
+price 0–1, size shares), enabling top sizes/microprice reconstruction. No exchange
+sequence number is returned by /book; hash is a content identifier, not sequence.
 
 ## fills (recent public trade window per market/run)
 
@@ -69,6 +72,62 @@ Repeated polling produces duplicates across runs. Deduplicate by trade_key;
 identical fills within one transaction can collapse, so counts are approximate.
 Window capped at --trade-limit, default 100; no pagination, historical backfill,
 or guarantee of complete trade coverage. Collection time is not execution time.
+
+### Additional fill columns (logger 0.2.0 onward)
+
+| Column | Type / units | Source and limitation |
+|---|---|---|
+| fill_ts | Unix seconds | Alias of timestamp; public API only supplies second precision, not ms |
+| recv_ts | UTC ISO timestamp | Local normalization time, close to response receipt, not packet hardware time |
+| trade_id | nullable string | Native id if returned; absent in observed public v2 payloads |
+| tx_hash | nullable string | Alias of transaction_hash |
+| order_id | nullable string | taker_order_id if returned; public API does not expose it |
+| maker_order_ids | nullable JSON | maker_orders payload if present; public API does not expose it |
+| status | nullable string | Settlement status if returned; absent publicly, not assumed confirmed |
+| is_own | boolean | False for public endpoint, True for optional L2 endpoint |
+| liquidity_role | nullable string | L2 trader_side (MAKER/TAKER); absent publicly |
+| fee_rate_bps | nullable float, bps | Reported trade fee_rate_bps/feeRateBps if present; otherwise current CLOB taker base parameter |
+| fee_source | enum reported/derived/unavailable | `derived` means configuration proxy, NOT actual applied fee or historical regime |
+| fee_paid | nullable float, USDC | Only populated if response explicitly supplies fee_paid; no unsupported fee formula |
+| rebate | nullable float, USDC | Only populated if response explicitly supplies rebate |
+
+The observed public trades contain no actual fee, rebate, aggressor proof,
+order IDs or settlement status. Exact charges require authenticated execution/
+order/ledger reconciliation and confirmed fee formula. Do not use derived base
+parameters for net-of-fee P&L. Maker rewards are not trade-specific rebates.
+
+## Additional tables (logger 0.2.0 onward)
+
+All have run_id and collected_at as above. `markets` and `fee_regimes` are
+versioned observations, not asserted exchange-effective events.
+
+| Table | Columns (types/units) | Semantics |
+|---|---|---|
+| fee_regimes | condition_id, token_id (strings); observed_at (UTC ISO); previous_config, new_config (JSON) | First observation and only changes to fees_enabled/type/schedule and CLOB maker/taker/token base bps; previous_config null initially. Timestamp bounds a change, not its exact effective time. Per-token rows allow divergent token fee rates. |
+| gaps | condition_id, token_id (strings); previous_at (UTC ISO); gap_seconds, expected_seconds (float seconds) | Only emitted when observed snapshot interval exceeds configured --expected-seconds (default 1800); first observation is not a gap. No WebSocket reconnect claims. |
+| runs | logger_version (string); started_at, finished_at (UTC ISO); markets (JSON condition ID list); expected_seconds (float seconds); errors (integer failed operations) | Selection/coverage and run health, one row/run. Fatal discovery failures exit before a run file can be written; process logs remain necessary. Polling, not subscriptions. |
+| markets | condition_id (string); tick_size (float price units); min_order_size (float shares); neg_risk, closed (nullable boolean); category (nullable string); end_date, closed_time (nullable API UTC strings); resolution_status (nullable string); outcome_prices, outcomes (JSON encoded strings from Gamma); rewards_min_size (float shares); rewards_max_spread (float cents); reward_rates, clob_rewards (nullable JSON arrays) | Market metadata per run; CLOB rewards.rates preserves assets_address and rewards_daily_rate (daily reward asset units, usually USDC); Gamma clobRewards preserved verbatim rather than assuming a token denomination. |
+
+Prior observed markets remain tracked via Gamma condition_ids even after falling
+out of top N / closing, until umaResolutionStatus is `resolved`. OutcomePrices
+plus outcomes preserve terminal outcome evidence; prices alone do not prove
+resolution. closedTime is close time, endDate is scheduled expiry, **neither is
+guaranteed actual resolution time**. Exact oracle settlement time would require
+oracle/on-chain resolution events. Category is null if absent in Gamma; no
+invented category inference. Missing reward configs stay null, not zero.
+
+### Optional read-only authenticated collection
+
+If all POLY_API_KEY, POLY_API_SECRET, POLY_API_PASSPHRASE and POLY_ADDRESS (L2
+signer address) environment variables exist, a signed GET CLOB /data/trades
+appends own fills. Otherwise skipped silently. Keys never persisted/logged.
+This path is untested without Diego's credentials. Only the first trade page
+is requested. API-reported trader_side is preserved; own maker leg allocations
+must be reconciled with maker_orders before computing own P&L. Public and own
+rows can overlap economically; filter is_own for the intended universe. Order
+post/cancel timestamps, queue position and true aggressor proof require an
+authenticated order lifecycle/WebSocket logger, not public trade polling.
+Clock-sync offset is not measured (requires NTP/server clock instrumentation).
 
 ## Joins and realized-spread research
 

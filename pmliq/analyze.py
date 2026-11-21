@@ -46,9 +46,13 @@ def analyze(root="data", output="reports/first_read.md", horizon_minutes=2):
     fees, quotes, raw_fills = [
         load(root, table) for table in ("fees", "quotes", "fills")
     ]
-    fee_index = {(f["run_id"], f["token_id"]): f for f in fees}
+    fee_index = {(f["run_id"], f["condition_id"], f["token_id"]): f for f in fees}
     # Keep earliest observation so fee regime is from the same collection run.
-    fills = list({f["trade_key"]: f for f in reversed(raw_fills)}.values())
+    fills = list(
+        {
+            f["trade_key"]: f for f in reversed(raw_fills) if f.get("is_own") != "True"
+        }.values()
+    )
     groups = defaultdict(
         lambda: dict(
             markets=set(), quotes=[], fills=[], effective=[], realized=[], impact=[]
@@ -56,7 +60,7 @@ def analyze(root="data", output="reports/first_read.md", horizon_minutes=2):
     )
     by_token = defaultdict(list)
     for q in quotes:
-        fee = fee_index.get((q["run_id"], q["token_id"]), {})
+        fee = fee_index.get((q["run_id"], q["condition_id"], q["token_id"]), {})
         group = groups[regime(fee)]
         group["markets"].add(q["condition_id"])
         if q["mid"]:
@@ -66,7 +70,9 @@ def analyze(root="data", output="reports/first_read.md", horizon_minutes=2):
                 dict(time=timestamp(q["collected_at"]), mid=float(q["mid"]))
             )
     for f in fills:
-        group = groups[regime(fee_index.get((f["run_id"], f["token_id"]), {}))]
+        group = groups[
+            regime(fee_index.get((f["run_id"], f["condition_id"], f["token_id"]), {}))
+        ]
         group["markets"].add(f["condition_id"])
         group["fills"].append(f)
         result = proxies(

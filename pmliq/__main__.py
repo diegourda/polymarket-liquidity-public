@@ -11,6 +11,7 @@ def main():
     c.add_argument("--top", type=int, default=50)
     c.add_argument("--trade-limit", type=int, default=100)
     c.add_argument("--interval", type=float, default=0.15)
+    c.add_argument("--expected-seconds", type=float, default=1800)
     a = sub.add_parser("analyze")
     a.add_argument("--data-dir", default="data")
     a.add_argument("--output", default="reports/first_read.md")
@@ -23,7 +24,13 @@ def main():
             or args.interval < 0
         ):
             parser.error("top/trade-limit must be 1..500, interval nonnegative")
-        collect(args.data_dir, args.top, args.trade_limit, args.interval)
+        collect(
+            args.data_dir,
+            args.top,
+            args.trade_limit,
+            args.interval,
+            args.expected_seconds,
+        )
     else:
         from .analyze import analyze
 

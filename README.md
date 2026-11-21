@@ -84,3 +84,14 @@ Local cron alternative (adjust absolute path; log rotation is your responsibilit
 Tests are offline fixtures covering book parsing, empty/crossed/error cases,
 trade keys, time-aligned metrics, append-only storage and retries. Initial real
 samples stay local in ignored data/; the committed report summarizes them.
+
+Logger 0.2.0 adds full L2 snapshot JSON, observed fee-regime changes, gap markers,
+per-run health/coverage and market/rewards/resolution metadata. Previously
+observed markets continue to be queried until Gamma reports resolved.
+`--expected-seconds` (default 1800) controls gap marking. See LOG_FORMAT.md for
+all additional columns and unavailable fields. Actual per-fill fees/rebates
+are not present in public trades: derived base bps are explicitly flagged and
+never treated as actual paid fees. Optional read-only own trades require
+POLY_API_KEY, POLY_API_SECRET, POLY_API_PASSPHRASE and POLY_ADDRESS; absent
+credentials skip this path. Authentication is unverified without credentials.
+Default analysis uses public fills only, avoiding own/public double counts.
