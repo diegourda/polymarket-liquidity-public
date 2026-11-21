@@ -153,9 +153,9 @@ immutable; no collection/workflow dispatch is authorized by this amendment.
   manifests plus actual trade-poll participation. Unknown history is explicitly
   flagged and retains the previous start-now fallback. Cursor traversal can add
   requests within the existing budget; cap-before-target remains truncated.
-  No cadence or resource-limit changes: 30-second trades, five configured pages
-  of 20 records, 25 MB capture target, 28 MB job allowance, measured 2 GB global
-  cap. The supported maximum of 500 records/page is not the active page size.
+  First attempts may fetch six pages of 20; later attempts retain five pages
+  of 20. No cadence or storage-limit changes: 30-second trades, 25 MB capture
+  target, 28 MB job allowance, measured 2 GB global cap.
 - Add an offline, idempotent annotation CLI for potentially incomplete historical
   first polls. The seven condition/jobs are listed in `docs/PILOT.md`; annotations
   require matching raw `has_more=true` evidence, preserve poll/raw references,
@@ -170,3 +170,31 @@ previous capture end while advertising additional pages. Actual missing trade
 counts are unknown. Two roster markets vanished after their last returned Gamma
 objects were active/open/accepting orders with resolution proposed; omission
 alone does not establish closure. These changes make both limitations explicit.
+
+Owner-approved scope addition, same first-post-merge effective boundary: the
+first attempt per condition/job has a separate `trade_backfill_page_cap=6`
+(120 trades maximum), exceeding the normal `trade_page_cap=5` at 20 records/page.
+Cap-before-boundary remains truncated, with the actual cap recorded per poll.
+The [venue rate-limits page](https://docs.polymarket.com/quickstart/introduction/rate-limits)
+documents `/v2/trades` at 300 requests/10 s, all-v2 at 800/10 s. Four workers
+share existing 0.2 s/host dispatch pacing, including retries: about 50/10 s,
+conservatively 51/10 s (17% of the endpoint limit), below the 50% design ceiling.
+Nominal normal traffic is 60/30 = 2 requests/s for one-page polls; the limiter
+still caps traffic when pages/retries increase. Existing 429 backoff/stop rules
+and deadlines remain authoritative.
+
+In archived ~42-minute inter-job gaps, the busiest observed condition had
+21 fills, requiring at least two data pages; an overlap/boundary page can also
+be needed. These counts are censored lower bounds, not a completeness claim.
+Six pages provide margin without unbounded startup storage: using measured
+job-8 maxima of 8 KiB/raw page and 8 KiB/20-fill part, 60 conditions each fetching
+five additional pages adds 4,915,200 bytes. On top of the largest measured
+job-3–8 allocation (22,044,672 bytes), 26,959,872 bytes fits under 28 MB with
+1,040,128 bytes for status/checkpoint overhead. Future growth can still trigger
+the existing capture/job/global caps; this is an estimate, not promised coverage.
+Full calculations and the original seven/eighth annotation cases are in PILOT.md.
+
+Review corrections preserve this instrumentation's meaning: replay complete
+surviving transitions (not merely dedup signatures), replay one books response
+atomically when missing tokens swap, and distinguish attempt-start cadence from
+a retained backfill target after a failed first poll. No historical data changes.

@@ -14,6 +14,15 @@
   "job_capture_storage_bytes": 25000000,
   "job_total_storage_bytes": 28000000,
   "trade_page_cap": 5,
+  "trade_backfill_page_cap": 6,
+  "trade_backfill_limit_basis": {
+    "source": "https://docs.polymarket.com/quickstart/introduction/rate-limits",
+    "endpoint": "/v2/trades",
+    "documented_requests_per_10_seconds": 300,
+    "client_host_spacing_seconds": 0.2,
+    "trade_workers": 4,
+    "note": "First attempt per condition/job: 6 x 20; later polls: 5 x 20. Shared host pacing includes retries: about 50 requests/10s, below 50% of 300. Existing backoff, deadlines and storage caps remain authoritative."
+  },
   "levels_per_side": 20,
   "depth_band_dollars": "0.10",
   "regime_boundaries": [

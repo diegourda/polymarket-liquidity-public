@@ -123,6 +123,77 @@ class FailedSocket(Socket):
     connected_default = False
 
 
+@pytest.mark.parametrize("cap", [0, 4, 11])
+def test_backfill_cap_config_bounds(tmp_path, cap):
+    config = load_config()
+    config["trade_backfill_page_cap"] = cap
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config))
+    with pytest.raises(ValueError, match="backfill"):
+        load_config(path)
+
+
+@pytest.mark.parametrize("hit_backfill_cap", [False, True])
+def test_only_first_poll_can_exceed_normal_five_page_cap(tmp_path, hit_backfill_cap):
+    from pmliq.pilot_collect import stamp
+
+    client, config = prepare(tmp_path)
+    assert config["trade_page_size"] == 20
+    assert config["trade_page_cap"] == 5
+    assert config["trade_backfill_page_cap"] == 6
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.previous_capture_ends["c0"] = stamp(
+        clock.wall() - (1000 if hit_backfill_cap else 105)
+    )
+    calls = []
+
+    def get(url, **params):
+        calls.append(params)
+        page = int(params.get("cursor", "0"))
+        return dict(
+            data=[
+                dict(
+                    condition_id="c0",
+                    token_id="t0",
+                    timestamp=clock.wall() - (page * 20 + i + 1),
+                    side="BUY",
+                    price=0.5,
+                    size=1,
+                )
+                for i in range(20)
+            ],
+            pagination=dict(has_more=True, next_cursor=str(page + 1)),
+        )
+
+    client.get = get
+    runner.trades("c0")
+    assert len(calls) == 6
+    row = previous_rows(tmp_path, "trade_polls")[-1]
+    assert row["page_cap"] == "6"
+    assert row["pages_fetched"] == "6"
+    assert row["possibly_truncated"] == str(hit_backfill_cap)
+    assert row["window_start_reached"] == str(not hit_backfill_cap)
+    clock.sleep(1000)
+    calls.clear()
+    runner.trades("c0")
+    assert len(calls) == 5
+    row = previous_rows(tmp_path, "trade_polls")[-1]
+    assert row["page_cap"] == "5"
+    assert row["possibly_truncated"] == "True"
+
+
 def test_failed_first_poll_retry_retains_backfill_reason_without_false_gap(tmp_path):
     from pmliq.pilot_collect import stamp
 
@@ -219,7 +290,7 @@ def test_first_poll_reaches_previous_capture_or_flags_cap(tmp_path, hit_cap):
     from pmliq.pilot_collect import stamp
 
     client, config = prepare(tmp_path)
-    config.update(trade_page_size=2, trade_page_cap=2)
+    config.update(trade_page_size=2, trade_page_cap=2, trade_backfill_page_cap=2)
     manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
     clock = Clock()
     prior_end = stamp(clock.wall() - 100)

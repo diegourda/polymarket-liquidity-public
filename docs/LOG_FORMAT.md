@@ -58,10 +58,20 @@ silently treated as gap coverage. Subsequent successful polls keep the existing
 within-job watermark. The lower bound is the pagination stopping target, not
 an API-side timestamp filter. Existing cursor/page caps and
 `possibly_truncated` semantics apply; reaching the cap before that target is
-truncated. Planned inter-job reachback is not itself a missed scheduled poll.
-No cadence, page-size, storage allocation, HTTP-budget or retry changes apply.
-Current configuration remains five pages of 20 trades (500 is the supported
-maximum page size, not the configured size).
+truncated. `trade_polls.page_cap` records the selected bound: **6 × 20** for the
+first attempt per condition/job, **5 × 20** for later attempts. An initial
+failure retains its lower-bound reason on retry, while missed-poll timing uses
+the last actual attempt start, not the retained inter-job target. A retry is a
+later attempt and uses the normal five-page bound. Normal cadence, page size,
+storage allocation, HTTP-budget and retry rules are unchanged. The supported
+maximum page size is not the configured size; see the cited rate-limit and
+storage arithmetic in `PILOT.md` and `trade_backfill_limit_basis` in config.
+
+Recovery chronologically replays complete persisted transitions, including their
+episode-start provenance and last Gamma observation, even when normalized rows
+and checkpoints were not persisted. Historical book observations tied to one
+raw response replay atomically, so a missing-token swap cannot invent a healthy
+interval and reset the absence episode.
 
 `python -m pmliq.annotate_backfill --data-dir <checkout>/data --dry-run` detects
 historical first polls whose lower bound is newer than the prior capture end,

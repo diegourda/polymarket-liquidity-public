@@ -658,9 +658,12 @@ class Pilot:
         previous_time = None
         page_error, failed_page = None, None
         cursor, cursors = None, set()
+        first_poll = condition not in self.last_poll
         page_size, page_cap = (
             self.config["trade_page_size"],
-            self.config["trade_page_cap"],
+            self.config.get("trade_backfill_page_cap", self.config["trade_page_cap"])
+            if first_poll
+            else self.config["trade_page_cap"],
         )
         for page in range(page_cap):
             try:
@@ -811,6 +814,7 @@ class Pilot:
                     coverage_unknown=True,
                     possibly_truncated=truncated,
                     pages_fetched=pages,
+                    page_cap=page_cap,
                     window_start_reached=reached,
                     endpoint_exhausted=exhausted,
                     oldest_fill_ts=min(times) if times else None,
