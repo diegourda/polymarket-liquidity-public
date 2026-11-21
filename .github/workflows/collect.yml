@@ -2,10 +2,7 @@ name: Collect public liquidity data
 on:
   # Authorized pilot: config window and minutes budget remain enforced.
   schedule:
-    - cron: '0 0-23/4 * * *'
-    - cron: '15 1-23/4 * * *'
-    - cron: '30 2-23/4 * * *'
-    - cron: '45 3-23/4 * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,38 +18,35 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
-      - name: Check configured window before setup or acquisition
-        id: window
-        run: |
-          python - <<'PY'
-          import json, os, time
-          from datetime import datetime
-          c = json.load(open('configs/pilot/public.json'))
-          epoch = lambda s: datetime.fromisoformat(s.replace('Z', '+00:00')).timestamp()
-          active = epoch(c['start_utc']) <= time.time() < epoch(c['end_utc'])
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-              f.write(f'active={str(active).lower()}\n')
-          PY
+          fetch-depth: 1
+      - name: Gate collection before Python setup or acquisition
+        id: gate
+        run: python pmliq/pilot_gate.py --config configs/pilot/public.json
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/setup-python@v5
-        if: steps.window.outputs.active == 'true'
+        if: steps.gate.outputs.collect == 'true'
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
-        if: steps.window.outputs.active == 'true'
+        if: steps.gate.outputs.collect == 'true'
       - name: Restore existing data without mixing code branches
-        if: steps.window.outputs.active == 'true'
+        if: steps.gate.outputs.collect == 'true'
         run: |
           if git ls-remote --exit-code --heads origin data; then
-            git fetch origin data
+            git fetch origin refs/heads/data:refs/remotes/origin/data
             git archive origin/data data | tar -x
           fi
-      - run: python -m pmliq pilot --config configs/pilot/public.json --minutes 30
-        if: steps.window.outputs.active == 'true'
+      - name: Capture pilot data
+        run: python -m pmliq pilot --config configs/pilot/public.json --minutes 30
+        if: steps.gate.outputs.collect == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          PILOT_TRIGGER_SCHEDULE: ${{ github.event.schedule }}
+          PILOT_GATE_USED_MINUTES: ${{ steps.gate.outputs.used_minutes }}
+          PILOT_GATE_FUTURE_TICK_MINUTES: ${{ steps.gate.outputs.future_tick_minutes }}
       - name: Commit only immutable data to data branch
-        if: always() && steps.window.outputs.active == 'true'
+        if: always() && steps.gate.outputs.collect == 'true'
         run: |
           test -d data || exit 0
           mkdir -p "$RUNNER_TEMP/new-data"

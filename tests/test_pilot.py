@@ -144,7 +144,8 @@ def run(tmp_path, client, clock, socket=Socket, minutes=2.2):
     )
 
 
-def test_runner_cadence_provenance_dedup_and_boundaries(tmp_path):
+def test_runner_cadence_provenance_dedup_and_boundaries(tmp_path, monkeypatch):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     client, config = prepare(tmp_path)
     clock = Clock()
     result = run(tmp_path, client, clock)
@@ -166,6 +167,11 @@ def test_runner_cadence_provenance_dedup_and_boundaries(tmp_path):
     assert result["raw_snapshot_sha256"] and result["roster_sha256"]
     assert result["coverage_tokens_with_quotes"] == ["n0", "t0"]
     assert result["tokens_subscribed"] == 2
+    assert result["trigger_manual"] is None and result["trigger_manual_unknown"]
+    assert all(
+        row["trigger_event_name_unknown"] == "True"
+        for row in previous_rows(tmp_path, "runs")
+    )
     assert result["coverage_tokens_without_quotes"] == []
     metadata = previous_rows(tmp_path, "markets")
     assert all(
@@ -197,6 +203,37 @@ def test_runner_cadence_provenance_dedup_and_boundaries(tmp_path):
         for g in gaps
     )
     assert len(list((tmp_path / "run_manifests").glob("*.json"))) == 2
+
+
+@pytest.mark.parametrize("event", ["workflow_dispatch", "schedule"])
+def test_actions_trigger_is_in_runs_and_immutable_manifest(
+    tmp_path, monkeypatch, event
+):
+    client, _ = prepare(tmp_path)
+    for key, value in dict(
+        GITHUB_ACTIONS="true",
+        GITHUB_EVENT_NAME=event,
+        GITHUB_RUN_ID="12345",
+        GITHUB_RUN_ATTEMPT="2",
+        PILOT_TRIGGER_SCHEDULE="*/15 * * * *",
+    ).items():
+        monkeypatch.setenv(key, value)
+    result = run(tmp_path, client, Clock(), minutes=0.1)
+    assert result["trigger_manual"] is (event == "workflow_dispatch")
+    saved = json.loads(
+        (tmp_path / "run_manifests" / f"{result['run_id']}.json").read_text()
+    )
+    assert saved["trigger_event_name"] == event
+    assert saved["trigger_run_attempt"] == 2
+    assert saved["trigger_schedule"] == (
+        "*/15 * * * *" if event == "schedule" else None
+    )
+    rows = previous_rows(tmp_path, "runs")
+    assert len(rows) == 2
+    assert all(
+        r["trigger_run_id"] == "12345" and r["trigger_run_id_unknown"] == "False"
+        for r in rows
+    )
 
 
 def test_fallback_and_top_twenty(tmp_path):
@@ -724,18 +761,17 @@ def test_trade_pagination_to_window_or_cap(tmp_path, hit_cap):
     ) == hit_cap
 
 
-def test_rotating_crons_match_pilot_documentation():
+def test_self_healing_cron_and_gate_match_pilot_documentation():
     root = Path(__file__).resolve().parent.parent
     workflow = (root / ".github/workflows/collect.yml").read_text()
     docs = (root / "docs/PILOT.md").read_text()
-    for cron in (
-        "0 0-23/4 * * *",
-        "15 1-23/4 * * *",
-        "30 2-23/4 * * *",
-        "45 3-23/4 * * *",
-    ):
-        assert f"    - cron: '{cron}'" in workflow
-        assert f"`{cron}`" in docs
+    assert "    - cron: '*/15 * * * *'" in workflow
+    assert "`*/15 * * * *`" in docs
+    assert workflow.index("id: gate") < workflow.index("actions/setup-python")
+    assert "steps.window.outputs" not in workflow
+    assert "group: liquidity-data" in workflow
+    assert "PILOT_TRIGGER_SCHEDULE: ${{ github.event.schedule }}" in workflow
+    assert "PILOT_GATE_FUTURE_TICK_MINUTES:" in workflow
     assert "  schedule:" in workflow and "  # schedule:" not in workflow
     assert "timeout-minutes: 35" in workflow
 

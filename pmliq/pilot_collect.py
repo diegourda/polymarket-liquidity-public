@@ -29,6 +29,7 @@ from .pilot_io import (
     utc_seconds,
 )
 from .provenance import provenance
+from .pilot_trigger import trigger_provenance
 from .roster import decode_snapshot, digest
 
 VERSION = "pilot-0.4.1"
@@ -957,6 +958,7 @@ def pilot(
     config = dict(config, requested_minutes=minutes)
     manifest = dict(
         **provenance(config),
+        **trigger_provenance(),
         run_id=run_id,
         pilot_id=config["pilot_id"],
         logger_version=VERSION,
