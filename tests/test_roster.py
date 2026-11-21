@@ -61,6 +61,10 @@ def test_one_snapshot_frozen(tmp_path, markets):
     client = Fixture()
     manifest = roster(tmp_path, "fixture", client=client)
     assert manifest["sha256"] == digest(manifest["selected"])
+    assert manifest["created_at_utc"]
+    assert len(manifest["git_commit"]) == 40
+    assert manifest["config_hash"] == digest(manifest["config"])
+    assert len(manifest["dependency_lock_hash"]) == 64
     snapshot_path = tmp_path / manifest["raw_snapshot_path"]
     assert gzip.decompress(snapshot_path.read_bytes()) == client.last_response_bytes
     assert (

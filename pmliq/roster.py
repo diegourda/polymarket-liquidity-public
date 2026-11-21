@@ -88,6 +88,8 @@ def select_roster(markets):
 
 
 def roster(root="data", pilot_id="public-20261121", snapshot_limit=500, client=None):
+    from .provenance import provenance
+
     if not re.fullmatch(r"[A-Za-z0-9_-]+", pilot_id) or not 1 <= snapshot_limit <= 500:
         raise ValueError("Safe pilot ID and snapshot limit 1..500 required")
     path = Path(root) / "roster" / f"{pilot_id}.json"
@@ -112,6 +114,16 @@ def roster(root="data", pilot_id="public-20261121", snapshot_limit=500, client=N
         f.write(gzip.compress(raw, mtime=0))
     selected, excluded = select_roster(markets)
     manifest = dict(
+        **provenance(
+            dict(
+                rule_version=RULE_VERSION,
+                rule=RULE,
+                snapshot_limit=snapshot_limit,
+                volume_floor=5000,
+                max_per_stratum=30,
+                token="YES",
+            )
+        ),
         pilot_id=pilot_id,
         built_at=built_at,
         rule_version=RULE_VERSION,
