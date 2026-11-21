@@ -223,7 +223,6 @@ class PublicClient:
         self.check_stop()
 
     def request(self, method, url, **kwargs):
-        self.check_stop()
         try:
             return self._request(method, url, **kwargs)
         except StopPilot as exc:
@@ -238,6 +237,7 @@ class PublicClient:
             "data-api.polymarket.com",
         }:
             raise StopPilot("unapproved_endpoint")
+        self.check_stop()
         notice_count = 0
         for attempt in range(3):
             with self.rate_lock:
