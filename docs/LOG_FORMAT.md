@@ -216,6 +216,11 @@ or stalled paging. Gap types add trade_page_cap, trade_pagination_stalled,
 trade_pagination_incomplete, trade_order_unknown. Time-boundary completion requires
 observed nonincreasing, nonmissing timestamps across pages; this is not proof of
 atomic pagination or completeness. Raw pages are archived through raw_http.
+On a later page failure, earlier fills and a truncated poll are still written.
+`trade_polls.error_type` is a nullable exception-class string, `failed_page` a
+nullable one-based page number; both are null on successful polls. trade_page_error
+gaps identify the failed page. The previous poll boundary is retained for retry;
+STOP/deadline exceptions propagate only after partial results are persisted.
 
 `settings` keys: `fees_enabled` nullable boolean; `fee_type` nullable string;
 `fee_schedule` nullable source JSON (rate/exponent/version/rebate fields retained,

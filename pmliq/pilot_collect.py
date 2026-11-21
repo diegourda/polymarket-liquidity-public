@@ -481,18 +481,42 @@ class Pilot:
         trades, page_hashes, times = [], set(), []
         pages, reached, exhausted, order_unknown = 0, False, False, False
         previous_time = None
+        page_error, failed_page = None, None
         page_size, page_cap = (
             self.config["trade_page_size"],
             self.config["trade_page_cap"],
         )
         for page in range(page_cap):
-            data = self.client.get(
-                "https://data-api.polymarket.com/v2/trades",
-                condition=condition,
-                limit=page_size,
-                offset=page * page_size,
-            )
-            batch = data if isinstance(data, list) else data["data"]
+            try:
+                data = self.client.get(
+                    "https://data-api.polymarket.com/v2/trades",
+                    condition=condition,
+                    limit=page_size,
+                    offset=page * page_size,
+                )
+                batch = data if isinstance(data, list) else data["data"]
+                if not isinstance(batch, list) or not all(
+                    isinstance(t, dict) for t in batch
+                ):
+                    raise ValueError("Expected trade records")
+            except (
+                requests.RequestException,
+                ValueError,
+                KeyError,
+                TypeError,
+                StopPilot,
+                Deadline,
+            ) as exc:
+                page_error, failed_page = exc, page + 1
+                self.errors += 1
+                self.gap(
+                    "trade_page_error",
+                    f"{condition}:page={failed_page}:{type(exc).__name__}",
+                    token,
+                    lower,
+                    started,
+                )
+                break
             pages += 1
             fingerprint = digest(batch)
             if batch and fingerprint in page_hashes:
@@ -584,10 +608,19 @@ class Pilot:
                     oldest_fill_ts=min(times) if times else None,
                     oldest_fill_ts_unknown=not times,
                     trade_order_unknown=order_unknown,
+                    error_type=type(page_error).__name__
+                    if page_error is not None
+                    else None,
+                    failed_page=failed_page,
                 )
             ],
         )
-        self.last_poll[condition] = started
+        if page_error is None:
+            self.last_poll[condition] = started
+        else:
+            self.last_poll.setdefault(condition, lower)
+            if isinstance(page_error, (StopPilot, Deadline)):
+                raise page_error
 
     def events(self, full=False):
         while True:

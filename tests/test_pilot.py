@@ -791,3 +791,56 @@ def test_later_book_batch_failure_preserves_quotes_and_forces_resync(tmp_path):
     quotes = previous_rows(tmp_path, "quotes")
     assert len(quotes) == 124
     assert all(q["source"] == "rest_fallback" for q in quotes[60:])
+
+
+@pytest.mark.parametrize("error", [requests.Timeout, Deadline, StopPilot])
+def test_later_trade_page_failure_preserves_fills_and_poll(tmp_path, error):
+    from pmliq.pilot_collect import stamp
+
+    client, config = prepare(tmp_path)
+    config.update(trade_page_size=1, trade_page_cap=3)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    lower = stamp(clock.wall() - 20)
+    runner.last_poll["c0"] = lower
+
+    def get(url, **params):
+        if params["offset"]:
+            raise error("page two failed")
+        return [
+            dict(
+                condition_id="c0",
+                token_id="t0",
+                timestamp=clock.wall() - 1,
+                side="BUY",
+                size=1,
+                price=0.5,
+            )
+        ]
+
+    client.get = get
+    if error is requests.Timeout:
+        runner.trades("c0")
+    else:
+        with pytest.raises(error):
+            runner.trades("c0")
+    assert len(previous_rows(tmp_path, "fills")) == 1
+    poll = previous_rows(tmp_path, "trade_polls")[0]
+    assert poll["possibly_truncated"] == "True" and poll["error_type"] == error.__name__
+    assert poll["failed_page"] == "2" and poll["pages_fetched"] == "1"
+    assert runner.last_poll["c0"] == lower
+    assert "trade_page_error" in {
+        g["gap_type"] for g in previous_rows(tmp_path, "gaps")
+    }
+    assert len(runner.seen) == 1
