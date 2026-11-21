@@ -17,6 +17,10 @@ def main():
     a.add_argument("--data-dir", default="data")
     a.add_argument("--output", default="reports/first_read.md")
     a.add_argument("--horizon-minutes", type=float, default=2)
+    p = sub.add_parser("roster")
+    p.add_argument("--data-dir", default="data")
+    p.add_argument("--pilot-id", default="public-20261121")
+    p.add_argument("--snapshot-limit", type=int, default=500)
     args = parser.parse_args()
     if args.command == "collect":
         if (
@@ -35,6 +39,10 @@ def main():
             args.interval,
             args.expected_seconds,
         )
+    elif args.command == "roster":
+        from .roster import roster
+
+        roster(args.data_dir, args.pilot_id, args.snapshot_limit)
     else:
         from .analyze import analyze
 
