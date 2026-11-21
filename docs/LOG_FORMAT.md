@@ -1,0 +1,368 @@
+# Research log contract (v1)
+
+**Pilot logger pilot-0.4.0 uses the additive/override contract at the end of this
+document. Do not feed pilot rows to the legacy analyze command.**
+
+Files: `data/{fees,quotes,fills,fee_regimes,markets,gaps,runs}/date=YYYY-MM-DD/<run_id>.csv.gz` on the
+**data branch**, not main. Local runs use the same layout. UTF-8 gzip CSV with
+header; empty cell = null (never infer zero). Numbers are decimal text;
+IDs are strings, especially token IDs (do not cast to floating point).
+Each file is immutable, appended as a new unique filename. Date partition is
+UTC collection date, not exchange event date. Missing files/rows can mean an
+empty response or endpoint failure: inspect collector logs. No completeness SLA.
+
+## Common columns (all three tables)
+
+| Column | Logical type | Meaning |
+|---|---|---|
+| run_id | string | UTC start stamp + random suffix, collection batch identifier |
+| collected_at | UTC ISO-8601 timestamp | Local response/row observation time |
+| condition_id | string | Polymarket market condition identifier |
+| token_id | string | Outcome asset identifier; NEVER combine complementary outcomes |
+
+## fees (one market/outcome observation per run)
+
+| Column | Logical type / units | Meaning |
+|---|---|---|
+| question | string | Gamma market question |
+| volume24hr | float, USD notional | Gamma rolling volume used to rank markets |
+| fees_enabled | nullable boolean (`True`/`False`) | Gamma feesEnabled; null means unknown |
+| fee_type | string | Gamma feeType |
+| fee_schedule | JSON object or `null` | Verbatim Gamma feeSchedule, including rate (fraction), exponent, takerOnly (boolean), rebateRate (fraction) where present |
+| gamma_maker_bps | float, bps | Gamma makerBaseFee raw advertised parameter |
+| gamma_taker_bps | float, bps | Gamma takerBaseFee raw advertised parameter |
+| maker_base_bps | float, bps | CLOB maker_base_fee raw advertised parameter |
+| taker_base_bps | float, bps | CLOB taker_base_fee raw advertised parameter |
+| token_base_bps | float, bps | CLOB /fee-rate base_fee raw advertised parameter |
+
+Base fee fields are NOT actual fees charged or maker rebate revenue. Do not
+multiply price by bps and claim paid fees: fee schedules can be price-dependent
+and taker-only despite nonzero maker base fields. 1 bp = 0.0001.
+
+## quotes (one market/outcome book observation per run)
+
+| Column | Logical type / units | Meaning |
+|---|---|---|
+| book_timestamp | int64, Unix milliseconds | CLOB book timestamp, preserved separately from observation time |
+| book_hash | string | CLOB book content hash |
+| best_bid | float, price 0–1 | Maximum bid, null if no bids |
+| best_ask | float, price 0–1 | Minimum ask, null if no asks |
+| mid | float, price 0–1 | (best_bid + best_ask)/2, null for one-sided/crossed books |
+| spread | float, price units | best_ask − best_bid, null for invalid books |
+| bid_depth_1c, bid_depth_2c, bid_depth_5c | float, outcome shares | Sum bid sizes within absolute 0.01/0.02/0.05 of mid |
+| ask_depth_1c, ask_depth_2c, ask_depth_5c | float, outcome shares | Sum ask sizes within absolute 0.01/0.02/0.05 of mid |
+
+Depth is null for invalid books, zero for a valid band with no orders. This is
+band depth around mid, NOT distance from each side's best price. No raw level
+log was retained in the initial two runs. Logger 0.2.0 additionally retains
+`bids` and `asks` JSON arrays of `{price,size}` decimal strings (full L2 snapshot,
+price 0–1, size shares), enabling top sizes/microprice reconstruction. No exchange
+sequence number is returned by /book; hash is a content identifier, not sequence.
+
+## fills (recent public trade window per market/run)
+
+| Column | Logical type / units | Meaning |
+|---|---|---|
+| side | enum string BUY/SELL | Public trade direction, not independently verified aggressor flag |
+| size | float, outcome shares | Trade quantity |
+| price | float, price 0–1 | Trade price (USD per share) |
+| timestamp | int64, Unix seconds UTC | Exchange trade time |
+| transaction_hash | string | Chain transaction hash; may contain multiple executions |
+| trade_key | string SHA-256 | Composite of normalized trade fields and source proxy_wallet, not a native execution ID |
+
+Wallet/profile fields are not retained; wallet contributes to the hash only.
+Repeated polling produces duplicates across runs. Deduplicate by trade_key;
+identical fills within one transaction can collapse, so counts are approximate.
+The pilot had **19,023 raw fill rows → 4,887 unique trade_key values** across
+four runs: raw recent-trade windows overlap heavily. Deduplicate across all
+run files by `trade_key`, not by run_id or transaction_hash alone, before
+counting trades or computing fill-weighted metrics. Preserve run_id separately
+for collection provenance; a repeat observation is not a new execution.
+Window capped at --trade-limit, default 100; no pagination, historical backfill,
+or guarantee of complete trade coverage. Collection time is not execution time.
+
+### Additional fill columns (logger 0.2.0 onward)
+
+| Column | Type / units | Source and limitation |
+|---|---|---|
+| fill_ts | Unix seconds | Alias of timestamp; public API only supplies second precision, not ms |
+| recv_ts | UTC ISO timestamp | Local normalization time, close to response receipt, not packet hardware time |
+| trade_id | nullable string | Native id if returned; absent in observed public v2 payloads |
+| tx_hash | nullable string | Alias of transaction_hash |
+| order_id | nullable string | taker_order_id if returned; public API does not expose it |
+| maker_order_ids | nullable JSON | maker_orders payload if present; public API does not expose it |
+| status | nullable string | Settlement status if returned; absent publicly, not assumed confirmed |
+| is_own | boolean | False for public endpoint, True for optional L2 endpoint |
+| liquidity_role | nullable string | L2 trader_side (MAKER/TAKER); absent publicly |
+| fee_rate_bps | nullable float, bps | Reported trade fee_rate_bps/feeRateBps if present; otherwise current CLOB taker base parameter |
+| fee_source | enum reported/derived/unavailable | `derived` means configuration proxy, NOT actual applied fee or historical regime |
+| fee_paid | nullable float, USDC | Only populated if response explicitly supplies fee_paid; no unsupported fee formula |
+| rebate | nullable float, USDC | Only populated if response explicitly supplies rebate |
+
+The observed public trades contain no actual fee, rebate, aggressor proof,
+order IDs or settlement status. Exact charges require authenticated execution/
+order/ledger reconciliation and confirmed fee formula. Do not use derived base
+parameters for net-of-fee P&L. Maker rewards are not trade-specific rebates.
+
+## Additional tables (logger 0.2.0 onward)
+
+All have run_id and collected_at as above. `markets` and `fee_regimes` are
+versioned observations, not asserted exchange-effective events.
+
+| Table | Columns (types/units) | Semantics |
+|---|---|---|
+| fee_regimes | condition_id, token_id (strings); observed_at (UTC ISO); previous_config, new_config (JSON) | First observation and only changes to fees_enabled/type/schedule and CLOB maker/taker/token base bps; previous_config null initially. Timestamp bounds a change, not its exact effective time. Per-token rows allow divergent token fee rates. |
+| gaps | condition_id, token_id (strings); previous_at (UTC ISO); gap_seconds, expected_seconds (float seconds) | Only emitted when observed snapshot interval exceeds configured --expected-seconds (default 100, approximate pilot cadence); first observation is not a gap. No WebSocket reconnect claims. |
+| runs | logger_version (string); started_at, finished_at (UTC ISO); markets (JSON condition ID list); expected_seconds (float seconds); errors (integer failed operations) | Selection/coverage and run health, one row/run. Fatal discovery failures exit before a run file can be written; process logs remain necessary. Polling, not subscriptions. |
+| markets | condition_id (string); tick_size (float price units); min_order_size (float shares); neg_risk, closed (nullable boolean); category (nullable string); end_date, closed_time (nullable API UTC strings); resolution_status (nullable string); outcome_prices, outcomes (JSON encoded strings from Gamma); rewards_min_size (float shares); rewards_max_spread (float cents); reward_rates, clob_rewards (nullable JSON arrays) | Market metadata per run; CLOB rewards.rates preserves assets_address and rewards_daily_rate (daily reward asset units, usually USDC); Gamma clobRewards preserved verbatim rather than assuming a token denomination. |
+
+Prior observed markets remain tracked via Gamma condition_ids even after falling
+out of top N / closing, until umaResolutionStatus is `resolved`. OutcomePrices
+plus outcomes preserve terminal outcome evidence; prices alone do not prove
+resolution. closedTime is close time, endDate is scheduled expiry, **neither is
+guaranteed actual resolution time**. Exact oracle settlement time would require
+oracle/on-chain resolution events. Categories use Gamma metadata, not an
+invented taxonomy. If Gamma's market-level category is absent,
+`category` contains the sorted, deduplicated union of nonblank event tag labels,
+joined with `; `. This is a multi-label tag fallback, not a verified primary
+research category. Market-level category takes precedence; no tags means null.
+Historical files are immutable: old null categories are not backfilled.
+Missing reward configs stay null, not zero.
+
+Gap detection uses per-token collected_at intervals, not book timestamps or
+run starts. The 100-second default is a pilot cadence assumption, not proof of
+missing exchange events; normal run-duration variability can exceed it. The
+threshold is configurable via --expected-seconds and recorded in runs/gaps.
+Older pilot runs used 1800 seconds and are not rewritten retroactively. A future
+approved 30-minute collector must explicitly use --expected-seconds 1800.
+
+### Optional read-only authenticated collection
+
+If all POLY_API_KEY, POLY_API_SECRET, POLY_API_PASSPHRASE and POLY_ADDRESS (L2
+signer address) environment variables exist, a signed GET CLOB /data/trades
+appends own fills. Otherwise skipped silently. Keys never persisted/logged.
+This path is untested without Diego's credentials. Only the first trade page
+is requested. API-reported trader_side is preserved; own maker leg allocations
+must be reconciled with maker_orders before computing own P&L. Public and own
+rows can overlap economically; filter is_own for the intended universe. Order
+post/cancel timestamps, queue position and true aggressor proof require an
+authenticated order lifecycle/WebSocket logger, not public trade polling.
+Clock-sync offset is not measured (requires NTP/server clock instrumentation).
+
+## Joins and realized-spread research
+
+Join fees↔quotes/fills on `(run_id, condition_id, token_id)` for contemporaneous
+collection configuration, not historical execution-time fees. Quotes/fills join
+on `(condition_id, token_id)` **and time**, never on condition alone. After
+deduplicating fills, select latest quote collected_at ≤ trade timestamp within
+180 seconds. Select first quote collected_at ≥ trade timestamp + horizon within
+180 seconds of target. Default horizon is 2 minutes; configurable. Missing
+matches stay null; do not use future quotes as prevailing mids. book_timestamp
+is provided to investigate stale books separately; current analysis uses
+collected_at and does not guarantee the observed book was exchange-current.
+
+With s=+1 BUY/−1 SELL: effective half-spread = s*(price−mid_before), realized
+half-spread = s*(price−mid_after), signed impact = s*(mid_after−mid_before).
+All are price units, not bps, and exclude fees/rebates. Double to get conventional
+full spread measures. Sparse polling and unverified aggressor direction mean
+these are proxies, not definitive maker P&L or causal fee effects.
+
+## Pilot logger pilot-0.4.0 contract (overrides v1 for pilot rows)
+
+Filter on `pilot_id`/`run_id`, never assume every file in a table has the legacy
+schema. CSV parts are `data/<table>/date=YYYY-MM-DD/<run_id>-<sequence>-<random>.csv.gz`.
+All parts are immutable UTF-8 CSV. Null = empty CSV cell; JSON null = unknown
+inside JSON cells. Boolean CSV text is `True`/`False`. UTC timestamps are
+ISO-8601 with timezone. IDs/hashes are strings; hashes are SHA-256 hex. Prices
+are probabilities 0–1, size is outcome shares, base fee fields are advertised
+bps (not paid fees). No zero imputation. Nonfinite/invalid book levels cause
+an error gap; empty, missing and crossed books stay distinguishable.
+
+Every table below has `run_id` (UUID string), `pilot_id` (string), `collected_at`
+(UTC receive/observation time). Only listed tables carry condition/token IDs;
+these are strings, not display-name joins. Each table's remaining columns:
+
+| Table | Columns, logical types/units and null semantics |
+|---|---|
+| quotes | `condition_id, token_id` strings; `source` enum ws_book/rest_checkpoint/rest_fallback; `sequence` nullable string, always unknown; `sequence_unknown` boolean; `bids, asks` JSON arrays of decimal-string `{price,size}`, top 20 per side sorted best first, JSON null if missing and [] if explicitly empty; `best_bid, best_ask, mid, spread` nullable floats in price units, mid/spread null if one-sided/missing/crossed; `book_incomplete` boolean; `levels_unknown` boolean; `book_crossed` boolean; `book_timestamp` nullable exchange Unix-ms value preserved; `book_hash` nullable source string. No depth-band columns in pilot rows. |
+| book_events | `event_type` price_change/last_trade_price; `payload` source event JSON; `reconstruction_validated` boolean false. These are events, not reconstructed quote states. Event-time/asset identifiers stay inside payload; no unavailable sequence is invented. |
+| raw_ws | `source` clob_market_ws; `payload` exact received text frame, including original whitespace; `sha256` hash of UTF-8 frame. May contain multiple events; no silent top-20 truncation of archival raw bytes. |
+| raw_http | `source` endpoint URL without query credentials; `payload_base64` base64 exact response-body bytes, retaining all fields; `sha256` body hash. These are successful source responses before JSON decoding. Request-specific condition/token is in response and linked normalized logs; raw source includes no credentials. |
+| trade_polls | `condition_id` string; `poll_window_start, poll_window_end` UTC previous/current poll-start observation bounds (first poll equal); `returned, duplicates, new_rows` integer rows; `coverage_unknown` true; `possibly_truncated` boolean per bounded pagination rules below. Empty polls still generate a row. These bounds do not assert exchange-time/server filtering or complete pagination. |
+| fills | All legacy parse_trade fields above, plus `pilot_id`; `poll_window_start, poll_window_end, poll_finished_at` UTC local observation times; `fee_unknown, fee_paid_unknown, rebate_unknown` booleans. Fees stay reported or unavailable, never schedule-imputed in pilot. `recv_ts` is local parser time; `collected_at` is injected receipt-clock time. No public aggressor-role claim. |
+| fees | `condition_id, token_id` strings; `phase` start/end; `settings` JSON object defined below; `unknown_fields` JSON list of settings keys whose value is null; `excluded` boolean effective from observation. Replaces flat legacy fee fields in pilot only. |
+| markets | `condition_id, token_id` strings; `phase` start/end; `category` nullable tag-derived string; `tick_size` nullable price increment; `min_order_size` nullable shares; `neg_risk` nullable boolean; `end_date` nullable source date/time; `taker_rebate_program_covered` nullable boolean; `taker_rebate_program_unknown` boolean; `taker_rebate_program_source` evidence/limitation string; `gamma, clob` source JSON objects retaining all returned fields, including lifecycle and rule fields. |
+| pilot_fee_regimes | `condition_id` string; `previous, new` settings JSON, previous null for first observation; `excluded_from` nullable UTC (null initially); `reason` initial/fee_or_reward_change. Appended only initially or upon an observed config difference. Separate from legacy fee_regimes so legacy history readers remain compatible. No retrospective exclusion is silently applied. |
+| gaps | `gap_type` string enum described below; `reason` string; `token_id` nullable string (null = job/endpoint/global event); `gap_start, gap_end` nullable UTC. Unknown boundary times are null; do not interpret point-event rows as zero-length known gaps. |
+| crosswalk | `condition_id, token_id` strings; `outcome` YES/NO; `contract_version` nullable public CLOB exchange_version string; `contract_version_unknown` boolean; `first_seen_utc, last_seen_utc, observed_at` UTC; `fee_settings, reward_settings` JSON observations; `settings_unknown_fields` JSON key list; `active, closed, expired` nullable source booleans; `active_unknown, closed_unknown, expired_unknown` booleans; `excluded` boolean. Append observations, not mutable last-seen updates; aggregate min(first_seen)/max(last_seen) per condition/token. Expired is not inferred from end date. |
+
+Pilot books, fees and fills now cover **both frozen outcome tokens**. NO IDs are
+derived from the frozen Gamma data without reselection. Per-token tables quotes,
+fills, fees, markets, crosswalk and pilot_fee_regimes add `token_role` (yes/no
+string). pilot_fee_regimes also adds token_id; crosswalk.outcome is YES or NO.
+Baseline/first-seen settings are tracked per token; any token's fee/reward change
+excludes its entire market. `trade_polls.filtered_non_roster_token` is the integer
+count of omitted rows outside both frozen tokens (including missing IDs); raw
+HTTP responses preserve them. Duplicate/new_rows counts refer to these two
+tokens only. Run manifests/runs add `tokens_subscribed` integer; markets_subscribed
+remains the number of markets, not the doubled token count. No complementary
+book mirroring or double-counting across outcome tokens is performed.
+Trade polling uses offset pages (config trade_page_size=500, trade_page_cap=5).
+New trade_polls columns: `pages_fetched` integer; `window_start_reached` boolean;
+`endpoint_exhausted` boolean (short/empty page); `oldest_fill_ts` nullable Unix
+seconds float; `oldest_fill_ts_unknown` boolean; `trade_order_unknown` boolean.
+possibly_truncated means neither boundary nor exhaustion established before cap
+or stalled paging. Gap types add trade_page_cap, trade_pagination_stalled,
+trade_pagination_incomplete, trade_order_unknown. Time-boundary completion requires
+observed nonincreasing, nonmissing timestamps across pages; this is not proof of
+atomic pagination or completeness. Raw pages are archived through raw_http.
+On a later page failure, earlier fills and a truncated poll are still written.
+`trade_polls.error_type` is a nullable exception-class string, `failed_page` a
+nullable one-based page number; both are null on successful polls. trade_page_error
+gaps identify the failed page. The previous poll boundary is retained for retry;
+STOP/deadline exceptions propagate only after partial results are persisted.
+
+`settings` keys: `fees_enabled` nullable boolean; `fee_type` nullable string;
+`fee_schedule` nullable source JSON (rate/exponent/version/rebate fields retained,
+not necessarily linear bps); `token_base_bps, maker_base_bps, taker_base_bps,
+gamma_maker_bps, gamma_taker_bps` nullable advertised bps; `rewards` nullable CLOB
+JSON (min_size in shares, max_spread per source, rates in source reward units);
+`clob_rewards` nullable Gamma JSON; `rebate_rate` nullable source rate/fraction;
+`fee_version` nullable source string. Preserve raw fields: heterogeneous reward
+units/versions are not silently standardized. Crosswalk fee_settings uses these
+keys except rewards/clob_rewards; reward_settings contains those two keys only.
+Nested source keys are unmodified JSON, not inferred standardized columns.
+
+No verified explicit taker-program coverage field was present in the saved
+pilot metadata (6 offline CSV files inspected). OTH-004 published launch is not
+evidence of a particular market's coverage, so covered remains null/unknown
+true. `neg_risk`, tick/min size, category and end date nullness is explicit in
+the source JSON; no false or zero defaults are used.
+Only a validated public covered-market listing may change the taker rebate tag.
+Positive fees or an advertised rebateRate never establish coverage by themselves.
+
+`gaps.gap_type`: `planned_job_boundary` (duty cycle/start/end; unknown future end
+null), `ws_connect`, `ws_reconnect`, `ws_drop`, `ws_error`, `ws_message_drop`,
+`fallback`, `missed_poll`, `endpoint_error`, `metadata_missing`,
+`rule_contract_change`, `rate_limit`, `terms_notice`, `job_deadline`, `stop`.
+REST missed polls use the active 60/15-second cadence with 1.5× tolerance;
+trade polls use 30 seconds with the same tolerance. Scheduler overruns and
+absent batch tokens also emit missed_poll, separate from planned job gaps.
+There is no assertion that a live WS connection had no missing exchange events.
+After a message drop, malformed frame or reconnect, REST fallback is forced even
+if socket.connected is still true: an immediate attempt, then every 15 seconds
+until a complete, valid REST batch covers every active token. Only that resync
+clears the fallback flag; connected status alone does not restore 60-second polls.
+REST batches are persisted independently. Failed batches emit per-token
+missed_poll gaps with book_batch_error and the exception type; successful batches
+are retained. Any failed/incomplete batch forces fallback until a whole subsequent
+checkpoint succeeds for all active tokens while connected.
+Live WS processing uses bounded batches; shutdown and reconnect stop the old
+socket and drain all remaining batches before discarding its queue. Queue-overflow
+losses are still recorded with a count in ws_message_drop gap reasons.
+`quotes.book_locked` is a boolean: both sides exist and best_bid == best_ask.
+Locked books retain their observed zero spread and midpoint but are explicitly
+distinguished from normal positive-spread, crossed, empty and one-sided books.
+
+### Runs and immutable JSON manifests
+
+`runs` carries common columns plus the manifest fields below. A started row
+reserves the full 35-minute budget; a final row updates the same run_id's state.
+Count unique run_ids/reservations, never sum both rows. Variable structured
+CSV values are Python string representations; **the immutable JSON manifest is
+the canonical structured representation**. Started rows lack final-only columns.
+
+`data/run_manifests/<run_id>.json` is immutable and contains:
+
+| Fields | Types / units / nulls |
+|---|---|
+| run_id, pilot_id, logger_version | strings |
+| created_at_utc, started_at, finished_at | UTC timestamps; finished_at null until final row |
+| capture_started_at, capture_finished_at | final nullable UTC book-capture interval; null when no socket/capture started; metadata/budget setup is outside this interval |
+| git_commit, git_commit_unknown | nullable git SHA string; explicit boolean |
+| config, config_hash | full effective JSON parameters including citations/requested_minutes; canonical JSON hash |
+| dependency_lock_path, dependency_lock_hash, dependency_lock_hash_unknown | requirements.txt path, nullable file-byte hash, boolean; direct pinned dependencies, not a transitive lock |
+| roster_sha256, upstream_hash, raw_snapshot_sha256 | hashes of exact roster manifest file, selected list canonical JSON, original Gamma response bytes |
+| markets_subscribed | integer frozen market/token count (not a claim each produced data) |
+| budget_reserved_minutes, budget_used_minutes, budget_source | integer/float Actions minutes and source/unknown-coverage label; used/source absent before successful budget lookup |
+| status | started/completed/deadline/stopped/failed |
+| stop_reason, error_type | optional failure strings, absent when not applicable |
+| errors | integer handled endpoint errors plus unhandled failure count; inspect gaps for transport/feed notices |
+| coverage | string describing duty cycle and unknown sequence/trade completeness |
+| row_counts | final JSON table→integer counts, including start/final runs and boundary gaps |
+| coverage_tokens_with_quotes, coverage_tokens_without_quotes | final JSON string arrays; presence is not complete time coverage |
+| excluded_markets | final JSON condition→effective exclusion UTC |
+| raw_bytes | final conservative cumulative serialized-byte reservation, not compressed disk size |
+| actual_duration_seconds | final float seconds between actual UTC start/end |
+
+Mutable operational `data/pilot_state/<pilot_id>.json` stores byte reservations,
+baseline fee/contract observations, exclusions, first seen, rule-change market
+IDs, last checkpoint/job times. This is restart state, not analytical input;
+immutable source logs/manifests remain authoritative. `data/STOP.json` contains
+pilot_id (string), stopped_at (UTC), reason (string); existing STOP prevents all
+subsequent collection until an explicit operator decision. Control logs can
+slightly exceed the raw cap in order to preserve why collection stopped.
+
+### Frozen roster manifest and raw snapshot
+
+`data/roster/<pilot_id>.json`: `pilot_id, rule_version, rule` strings;
+`built_at, created_at_utc` UTC; all code/config/dependency provenance fields above;
+`snapshot_limit, snapshot_count` integers; `coverage` completeness-UNKNOWN string;
+`snapshot_sha256` canonical concatenated/event-enriched market-list hash; `raw_snapshot_path` relative
+path; `raw_snapshot_sha256, raw_snapshot_gzip_sha256` exact original/compressed
+byte hashes; `sha256` canonical selected-list hash; `selected` array;
+`excluded` array of `{condition_id: nullable string, reason: string}`;
+`stratum_counts, category_mix` JSON label→integer maps. Each selected record has
+`condition_id, token_id` strings, `category` nullable string, `volume24hr` float
+USDC, `stratum` fee/no-fee, `gamma` raw market object, `category_rank` nullable
+integer (null for no-fee); `category_unknown` boolean. Unknown volume/fee flag does not qualify and is not
+coerced to zero. Roster rule parameters are included in config/config_hash.
+
+`data/roster/<pilot_id>.gamma.json.gz` now holds a gzip JSON archive of the
+**exact responses of every market page and category-enrichment event request**,
+including unselected candidates. Top-level `format` is pmliq-gamma-snapshot-v2;
+`responses` is an ordered array. Response fields: `endpoint` string, `params`
+request-parameter JSON object (limit/offset integers, filter/id strings),
+`received_at` UTC, `sha256` original-body hash, `body_base64` exact bytes encoded
+as base64. Missing fields are not synthesized in the raw bodies. Verify compressed
+hash, decompressed archive hash, every response hash, then decoded/enriched market
+list hash. The reader also accepts legacy single-response gzip JSON arrays.
+Market pages request at most 100 until snapshot_limit or a short/empty page;
+event summaries missing tags are enriched from `/events?id=` details before
+selection. This bounded acquisition is non-atomic and not a complete census.
+
+Additional roster manifest fields: `snapshot_format` string archive version;
+`snapshot_exhausted` boolean (observed short/empty page, not proof of census);
+`snapshot_requests` response metadata array with endpoint/params/received_at/sha256
+(body is in archive); `supersedes` nullable object (null = first freeze, not unknown).
+Supersedes fields: `manifest_path, raw_snapshot_path` preserved paths relative to
+data root; `manifest_sha256, roster_sha256` original manifest-file/list hashes;
+`reason` correction string. The active canonical path remains unchanged. First
+freeze artifacts are preserved byte-for-byte under `data/roster/superseded/`;
+the collector never globs that directory. The archived old manifest retains its
+original raw path, while the new supersedes object records its relocated path.
+Failed roster acquisition writes `roster/failures/<attempt>.gamma.json.gz` with
+all successfully received responses before re-raising. Its immutable sibling
+JSON failure manifest has code/config/dependency provenance, status, error_type,
+request_that_failed (endpoint/params), response_count, archive filename, raw and
+gzip SHA-256 and coverage limitation. No active roster is written on failure.
+Response records add `body_valid` boolean (older archives omit it). Raw HTTP 200
+bodies are recorded before JSON parsing, including failed parsing retries; the
+flag becomes true only for matching parsed/raw JSON lists. Invalid bodies retain
+exact bytes and hashes in the failure archive and cannot be decoded as a valid
+snapshot. This flag does not certify row-level or endpoint-filter semantics.
+Completed archives add acquisition_status=complete. If a malformed JSON attempt
+is followed by a successful retry, replay checksum-verifies every attempt but
+uses only body_valid responses. Failure archives remain ineligible for replay
+when they contain invalid bodies; historical archives without these fields
+retain their prior interpretation.
+
+Checkpoint records are `quotes.source=rest_checkpoint/rest_fallback`, not a
+second book table; WS snapshots use ws_book. Join downstream fills to quotes by
+condition_id AND token_id AND explicit time/coverage bounds. Never forward-fill
+through planned/WS gaps or assume hash supplies sequence integrity. Pilot fills
+are deduped on trade_key across persisted jobs; legacy raw overlap remains
+19,023 observations → 4,887 unique, so mixed legacy/pilot inputs still need a
+global trade_key dedupe. Identical public fills can collide under the composite
+key; completeness and aggressor direction remain UNKNOWN. S1 book walks and
+feasibility diagnostic computations are deliberately not implemented here.

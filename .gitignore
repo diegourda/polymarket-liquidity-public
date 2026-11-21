@@ -16,3 +16,8 @@ __pycache__/
 /data/manifests/july-maker-allocation-sources-20261119T035731067926Z.json
 /data/manifests/october-holiday-archive-20261119T033345246636Z.json
 /data/manifests/published-sports-book-summaries-20261119T033738798056Z.json
+
+.venv/
+.ruff_cache/
+data/
+collect-run*.log

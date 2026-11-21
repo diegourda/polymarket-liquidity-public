@@ -1,0 +1,846 @@
+import gzip
+import hashlib
+import json
+from collections import Counter
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import requests
+
+from pmliq.history import previous_rows
+from pmliq.pilot_budget import allowed, budget_usage
+from pmliq.pilot_collect import Pilot, frozen_roster, pilot, settings, top_book
+from pmliq.pilot_config import load_config
+from pmliq.pilot_io import Deadline, PublicClient, StopPilot, Store, utc_seconds
+from pmliq.pilot_ws import MarketSocket
+from pmliq.roster import roster
+
+
+class Clock:
+    def __init__(self):
+        self.elapsed = 0
+        self.epoch = utc_seconds(load_config()["start_utc"]) + 5
+
+    def mono(self):
+        return self.elapsed
+
+    def wall(self):
+        return self.epoch + self.elapsed
+
+    def sleep(self, seconds):
+        self.elapsed += seconds
+
+
+class Client:
+    def __init__(self, count=1):
+        self.markets = [
+            dict(
+                conditionId=f"c{i}",
+                active=True,
+                closed=False,
+                feesEnabled=False,
+                volume24hr=10000,
+                outcomes=["Yes", "No"],
+                clobTokenIds=[f"t{i}", f"n{i}"],
+                question="Question",
+                category="fixture",
+            )
+            for i in range(count)
+        ]
+        self.last_response_bytes = json.dumps(self.markets).encode()
+        self.calls = []
+        self.rate = 0
+
+    def get(self, url, **params):
+        self.calls.append((url, params))
+        if "gamma-api" in url:
+            return self.markets
+        if "/fee-rate" in url:
+            return {"base_fee": self.rate}
+        if "/v2/trades" in url:
+            return [
+                dict(
+                    condition_id=params["condition"],
+                    token_id="t0",
+                    side="BUY",
+                    size=1,
+                    price=0.5,
+                    timestamp=1,
+                    transaction_hash="tx",
+                )
+            ] * 2
+        return {"maker_base_fee": 0, "taker_base_fee": 0}
+
+    def books(self, tokens):
+        self.calls.append(("books", tokens))
+        return [
+            dict(
+                asset_id=t,
+                bids=[{"price": ".49", "size": "1"}],
+                asks=[{"price": ".51", "size": "2"}],
+                timestamp="123",
+                hash="hash",
+            )
+            for t in tokens
+        ]
+
+
+class Socket:
+    connected_default = True
+
+    def __init__(self, tokens):
+        self.connected = self.connected_default
+        self.events = []
+
+    def start(self):
+        self.events.append(
+            ("ws_connect" if self.connected else "ws_drop", {}, "2026-11-21T12:00:00Z")
+        )
+
+    def drain(self):
+        result, self.events = self.events, []
+        return result
+
+    def stop(self):
+        self.connected = False
+
+    def ping(self):
+        pass
+
+
+class FailedSocket(Socket):
+    connected_default = False
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    def fail(*args, **kwargs):
+        raise AssertionError("Network prohibited in offline tests")
+
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setattr(requests.sessions.Session, "request", fail)
+
+
+def prepare(tmp_path, count=1):
+    client = Client(count)
+    config = load_config()
+    roster(tmp_path, config["pilot_id"], client=client)
+    return client, config
+
+
+def run(tmp_path, client, clock, socket=Socket, minutes=2.2):
+    return pilot(
+        tmp_path,
+        minutes=minutes,
+        client=client,
+        socket_factory=socket,
+        clock=clock.mono,
+        wall=clock.wall,
+        sleep=clock.sleep,
+    )
+
+
+def test_runner_cadence_provenance_dedup_and_boundaries(tmp_path):
+    client, config = prepare(tmp_path)
+    clock = Clock()
+    result = run(tmp_path, client, clock)
+    assert result["status"] == "completed"
+    assert result["actual_duration_seconds"] <= 132
+    assert result["started_at"] != result["finished_at"]
+    assert result["capture_started_at"] and result["capture_finished_at"]
+    assert len([x for x in client.calls if x[0] == "books"]) == 3
+    polls = previous_rows(tmp_path, "trade_polls")
+    assert len(polls) == 5
+    assert len(previous_rows(tmp_path, "fills")) == 1
+    assert all(p["poll_window_start"] and p["poll_window_end"] for p in polls)
+    assert result["row_counts"]["quotes"] == 6
+    assert (
+        result["config_hash"]
+        and result["dependency_lock_hash"]
+        and result["git_commit"]
+    )
+    assert result["raw_snapshot_sha256"] and result["roster_sha256"]
+    assert result["coverage_tokens_with_quotes"] == ["n0", "t0"]
+    assert result["tokens_subscribed"] == 2
+    assert result["coverage_tokens_without_quotes"] == []
+    metadata = previous_rows(tmp_path, "markets")
+    assert all(
+        r["taker_rebate_program_covered"] == ""
+        and r["taker_rebate_program_unknown"] == "True"
+        for r in metadata
+    )
+    crosswalk = previous_rows(tmp_path, "crosswalk")
+    assert len(crosswalk) == 4
+    assert all(
+        r["outcome"] in ("YES", "NO")
+        and r["contract_version"] == ""
+        and r["contract_version_unknown"] == "True"
+        for r in crosswalk
+    )
+    assert all(
+        r["active"] == "True"
+        and r["closed"] == "False"
+        and r["expired_unknown"] == "True"
+        for r in crosswalk
+    )
+    assert crosswalk[0]["first_seen_utc"] == crosswalk[1]["first_seen_utc"]
+    clock.sleep(1800)
+    run(tmp_path, client, clock, minutes=0.5)
+    assert len(previous_rows(tmp_path, "fills")) == 1
+    gaps = previous_rows(tmp_path, "gaps")
+    assert any(
+        g["gap_type"] == "planned_job_boundary" and g["gap_start"] and g["gap_end"]
+        for g in gaps
+    )
+    assert len(list((tmp_path / "run_manifests").glob("*.json"))) == 2
+
+
+def test_fallback_and_top_twenty(tmp_path):
+    client, _ = prepare(tmp_path)
+    result = run(tmp_path, client, Clock(), FailedSocket, minutes=1)
+    assert result["status"] == "completed"
+    assert len([x for x in client.calls if x[0] == "books"]) == 4
+    assert all(
+        r["source"] == "rest_fallback" for r in previous_rows(tmp_path, "quotes")
+    )
+    assert {"ws_drop", "fallback", "ws_reconnect"} <= {
+        g["gap_type"] for g in previous_rows(tmp_path, "gaps")
+    }
+    levels = [dict(price=str(i / 100), size="1") for i in range(30)]
+    row = top_book(dict(bids=levels, asks=levels))
+    assert len(json.loads(row["bids"])) == len(json.loads(row["asks"])) == 20
+    assert json.loads(row["bids"])[0]["price"] == "0.29"
+    assert top_book({})["levels_unknown"] is True
+    assert top_book({"bids": [], "asks": []})["mid"] is None
+    with pytest.raises(ValueError):
+        top_book({"bids": [dict(price="nan", size=1)]})
+
+
+@pytest.mark.parametrize("offset", [-1, 48 * 3600])
+def test_outside_window_no_roster_or_transport(tmp_path, offset):
+    clock = Clock()
+    clock.epoch = utc_seconds(load_config()["start_utc"]) + offset
+    assert run(tmp_path, None, clock)["status"] == "outside_approved_window"
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_stop_and_budget_preflight(tmp_path):
+    client, _ = prepare(tmp_path)
+    clock = Clock()
+    store = Store(tmp_path, load_config()["pilot_id"])
+    store.write(
+        "runs",
+        [
+            dict(
+                collected_at="2026-11-21T11:00:00Z",
+                started_at="2026-11-21T11:00:00Z",
+                run_id=f"r{i}",
+                logger_version="pilot-0.4.0",
+                budget_reserved_minutes=35,
+            )
+            for i in range(51)
+        ],
+        "prior",
+    )
+    client.calls.clear()
+    result = run(tmp_path, client, clock)
+    assert result["status"] == "stopped"
+    assert "1800" in result["stop_reason"]
+    assert (tmp_path / "STOP.json").exists()
+    assert client.calls == []
+    assert run(tmp_path, client, clock)["reason"] == "existing_STOP_marker"
+
+
+def test_budget_api_and_fallback(monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "offline-fake")
+    monkeypatch.setenv("GITHUB_REPOSITORY_OWNER", "fixture")
+
+    def request(*args, **kwargs):
+        return SimpleNamespace(
+            status_code=200, json=lambda: {"total_minutes_used": 1780}
+        )
+
+    assert budget_usage([], "2026-11-21", request) == (1780, "github_billing_api")
+    assert not allowed(1780)
+    rows = [
+        dict(
+            run_id="r",
+            logger_version="pilot-0.4.0",
+            started_at="2026-11-01",
+            budget_reserved_minutes=35,
+        )
+    ] * 2
+    assert (
+        budget_usage(
+            rows, "2026-11-21", lambda *a, **k: SimpleNamespace(status_code=403)
+        )[0]
+        == 35
+    )
+    assert allowed(1765) and not allowed(1766)
+
+
+def test_raw_cap_and_frozen_hash(tmp_path):
+    client, config = prepare(tmp_path)
+    frozen_roster(tmp_path, config["pilot_id"])
+    raw = tmp_path / "roster" / f"{config['pilot_id']}.gamma.json.gz"
+    raw.write_bytes(gzip.compress(b"[]"))
+    with pytest.raises(ValueError, match="checksum"):
+        frozen_roster(tmp_path, config["pilot_id"])
+    store = Store(tmp_path, config["pilot_id"], cap=1)
+    with pytest.raises(StopPilot, match="size_cap"):
+        store.write("raw", [dict(collected_at="2026-11-21", raw="body")], "r")
+    assert (tmp_path / "STOP.json").exists()
+
+
+def test_market_exclusion_and_contract_stop(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.refresh("start")
+    assert runner.active_tokens() == ["t0", "n0"]
+    client.rate = 5
+    runner.refresh("end")
+    assert runner.active_tokens() == []
+    assert previous_rows(tmp_path, "pilot_fee_regimes")[-1]["excluded_from"]
+    runner.store.state["excluded"] = {}
+    client.markets[0]["description"] = "changed rules"
+    with pytest.raises(StopPilot, match="over_20_percent"):
+        runner.refresh("end")
+    assert settings({}, {}, {})["token_base_bps"] is None
+
+
+@pytest.mark.parametrize(
+    "statuses,expected",
+    [([401], "auth"), ([429, 429], "repeated"), ([451, 451], "repeated")],
+)
+def test_transport_stops_and_backoff(statuses, expected):
+    clock = Clock()
+    gaps = []
+    client = PublicClient(
+        100,
+        load_config()["end_utc"],
+        lambda *x: gaps.append(x),
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+    )
+    calls = []
+
+    def request(*args, **kwargs):
+        status = statuses[len(calls)]
+        calls.append(1)
+        return SimpleNamespace(
+            status_code=status, text="terms" if status == 451 else "", headers={}
+        )
+
+    client.session.request = request
+    with pytest.raises(StopPilot, match=expected):
+        client.get("https://clob.polymarket.com/fee-rate")
+    assert clock.elapsed == (2 if len(statuses) == 2 else 0)
+    assert len(calls) == len(statuses)
+    with pytest.raises(StopPilot, match="unapproved"):
+        client.get("https://unapproved.invalid")
+
+
+def test_transport_exact_raw_and_deadline():
+    clock = Clock()
+    raw = []
+    client = PublicClient(
+        1,
+        load_config()["end_utc"],
+        lambda *x: None,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        lambda *x: raw.append(x),
+    )
+    client.session.request = lambda *a, **k: SimpleNamespace(
+        status_code=200,
+        content=b'{ "x": null }',
+        raise_for_status=lambda: None,
+        json=lambda: {"x": None},
+    )
+    assert client.get("https://clob.polymarket.com/fee-rate") == {"x": None}
+    assert raw[0][1] == b'{ "x": null }'
+    with pytest.raises(Deadline):
+        client.pause(2)
+
+
+def test_socket_queue_and_frame_preservation():
+    socket = MarketSocket(["t"], max_queue=1)
+    frame = ' {"event_type": "book"} '
+    socket.message(None, frame)
+    socket.message(None, frame)
+    events = socket.drain()
+    assert events[0][0:2] == ("frame", frame)
+    assert events[-1][0] == "ws_message_drop"
+    assert hashlib.sha256(events[0][1].encode()).hexdigest()
+
+
+def test_config_does_not_allow_extending_window(monkeypatch):
+    monkeypatch.setenv("PILOT_END_UTC", "2099-01-01T00:00:00Z")
+    with pytest.raises(ValueError, match="never extend"):
+        load_config()
+
+
+def test_ws_events_missed_poll_and_endpoint_error(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.socket = Socket(["t0"])
+    event = dict(event_type="book", asset_id="t0", bids=[], asks=[], hash="ws")
+    runner.socket.events = [
+        (
+            "frame",
+            json.dumps(
+                [
+                    event,
+                    dict(event_type="price_change", price_changes=[]),
+                    dict(event_type="last_trade_price", asset_id="t0", price=".5"),
+                ]
+            ),
+            "2026-11-21T12:00:05Z",
+        ),
+        ("ws_message_drop", {"count": 1}, "2026-11-21T12:00:06Z"),
+        ("frame", "broken JSON", "2026-11-21T12:00:07Z"),
+    ]
+    runner.events()
+    assert len(previous_rows(tmp_path, "raw_ws")) == 2
+    assert len(previous_rows(tmp_path, "book_events")) == 2
+    assert previous_rows(tmp_path, "quotes")[0]["book_hash"] == "ws"
+    runner.books()
+    clock.sleep(100)
+    runner.books()
+    assert "missed_poll" in {g["gap_type"] for g in previous_rows(tmp_path, "gaps")}
+
+    def fail():
+        raise requests.Timeout("fixture")
+
+    assert runner.safe(fail, "fixture") is None
+    assert runner.errors == 1
+
+
+def test_end_boundary_and_thirty_minute_cap(tmp_path):
+    client, config = prepare(tmp_path)
+    clock = Clock()
+    clock.epoch = utc_seconds(config["end_utc"]) - 20
+    result = run(tmp_path, client, clock, minutes=30)
+    assert result["actual_duration_seconds"] <= 20
+    with pytest.raises(ValueError, match="30"):
+        run(tmp_path, client, Clock(), minutes=31)
+
+
+def test_empty_and_wrong_condition_trade_responses(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    client.get = lambda *a, **k: {"data": []}
+    runner.trades("c0")
+    assert previous_rows(tmp_path, "trade_polls")[0]["returned"] == "0"
+    client.get = lambda *a, **k: {"data": [{"condition_id": "wrong"}]}
+    with pytest.raises(ValueError, match="condition filter"):
+        runner.trades("c0")
+    assert previous_rows(tmp_path, "fills") == []
+
+
+def test_pilot_regimes_do_not_contaminate_legacy_history(tmp_path):
+    from pmliq.collect import write_rows
+    from pmliq.history import changes
+
+    legacy = dict(
+        run_id="legacy",
+        collected_at="2026-11-21T11:00:00Z",
+        condition_id="c0",
+        token_id="t0",
+        fees_enabled=False,
+    )
+    write_rows(tmp_path, "fee_regimes", changes([legacy], []), "legacy")
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.refresh("start")
+    client.rate = 5
+    runner.refresh("end")
+    assert len(previous_rows(tmp_path, "pilot_fee_regimes")) == 4
+    assert changes([legacy], previous_rows(tmp_path, "fee_regimes")) == []
+
+
+def test_trades_keep_both_frozen_outcomes(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    common = dict(condition_id="c0", side="BUY", size=1, price=0.5, timestamp=1)
+    original_get = client.get
+    client.get = lambda *a, **k: {
+        "data": [
+            dict(common, token_id="t0"),
+            dict(common, token_id="n0"),
+            dict(common, token_id=None),
+        ]
+    }
+    runner.trades("c0")
+    assert [r["token_id"] for r in previous_rows(tmp_path, "fills")] == ["t0", "n0"]
+    assert [r["token_role"] for r in previous_rows(tmp_path, "fills")] == ["yes", "no"]
+    poll = previous_rows(tmp_path, "trade_polls")[0]
+    assert poll["filtered_non_roster_token"] == "1"
+    assert poll["returned"] == "3" and poll["new_rows"] == "2"
+    client.get = original_get
+    runner.refresh("start")
+    fee_calls = [
+        params["token_id"] for url, params in client.calls if url.endswith("/fee-rate")
+    ]
+    assert fee_calls == ["t0", "n0"]
+    assert {r["token_role"] for r in previous_rows(tmp_path, "fees")} == {"yes", "no"}
+
+
+def test_connected_message_drop_uses_fallback_until_full_checkpoint(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+
+    class DroppingSocket(Socket):
+        dropped = False
+
+        def drain(self):
+            events = super().drain()
+            if clock.elapsed >= 20 and not self.dropped:
+                self.dropped = True
+                events.append(("ws_message_drop", {"count": 1}, "2026-11-21T12:00:25Z"))
+            return events
+
+    original_books, times = client.books, []
+
+    def books(tokens):
+        times.append(clock.elapsed)
+        if len(times) == 2:
+            raise requests.Timeout("resync fails once")
+        return original_books(tokens)
+
+    client.books = books
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        DroppingSocket,
+    )
+    runner.capture(100)
+    assert times == [0, 20, 35, 95]
+    assert not runner.needs_resync
+    quotes = previous_rows(tmp_path, "quotes")
+    assert all(
+        q["source"] == "rest_fallback"
+        for q in quotes
+        if utc_seconds(q["collected_at"]) - clock.epoch == 35
+    )
+    assert quotes[-1]["source"] == "rest_checkpoint"
+
+
+@pytest.mark.parametrize("reconnect", [False, True])
+def test_ws_final_drain_exceeds_batch_on_shutdown_and_reconnect(tmp_path, reconnect):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock, sockets = Clock(), []
+
+    class BufferedSocket(Socket):
+        queued = False
+
+        def __init__(self, tokens):
+            super().__init__(tokens)
+            self.first = not sockets
+            self.connected = not (self.first and reconnect)
+            sockets.append(self)
+
+        def stop(self):
+            super().stop()
+            if self.first and not self.queued:
+                self.events.extend([("frame", "[]", "2026-11-21T12:00:05Z")] * 1205)
+                self.queued = True
+
+        def drain(self):
+            result, self.events = self.events[:1000], self.events[1000:]
+            return result
+
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        BufferedSocket,
+    )
+    counts = Counter()
+
+    def write(table, rows, control=False):
+        counts[table] += len(rows)
+
+    runner.write = write
+    runner.capture(16 if reconnect else 0.25)
+    assert counts["raw_ws"] == 1205
+    assert len(sockets) == (2 if reconnect else 1)
+    assert all(not socket.events for socket in sockets)
+
+
+def test_locked_book_flag():
+    book = dict(bids=[dict(price=".5", size="1")], asks=[dict(price=".5", size="2")])
+    assert top_book(book)["book_locked"] is True
+    assert top_book(book)["spread"] == 0
+    assert top_book(book)["book_crossed"] is False
+    book["asks"][0]["price"] = ".6"
+    assert top_book(book)["book_locked"] is False
+    assert top_book({})["book_locked"] is False
+
+
+@pytest.mark.parametrize("hit_cap", [False, True])
+def test_trade_pagination_to_window_or_cap(tmp_path, hit_cap):
+    from pmliq.pilot_collect import stamp
+
+    client, config = prepare(tmp_path)
+    config.update(trade_page_size=2, trade_page_cap=3)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.last_poll["c0"] = stamp(clock.wall() - 20)
+    calls = []
+
+    def get(url, **params):
+        calls.append(params)
+        page = params["offset"] // 2
+        ages = (
+            [page * 2 + 1, page * 2 + 2]
+            if hit_cap
+            else ([1, 2] if page == 0 else [10, 30])
+        )
+        return {
+            "data": [
+                dict(
+                    condition_id="c0",
+                    token_id="t0",
+                    timestamp=clock.wall() - age,
+                    side="BUY",
+                    size=1,
+                    price=0.5,
+                )
+                for age in ages
+            ]
+        }
+
+    client.get = get
+    runner.trades("c0")
+    assert [p["offset"] for p in calls] == ([0, 2, 4] if hit_cap else [0, 2])
+    poll = previous_rows(tmp_path, "trade_polls")[0]
+    assert poll["possibly_truncated"] == str(hit_cap)
+    assert poll["window_start_reached"] == str(not hit_cap)
+    assert poll["oldest_fill_ts_unknown"] == "False"
+    assert (
+        "trade_page_cap" in {g["gap_type"] for g in previous_rows(tmp_path, "gaps")}
+    ) == hit_cap
+
+
+def test_rotating_crons_match_pilot_documentation():
+    root = Path(__file__).resolve().parent.parent
+    workflow = (root / ".github/workflows/collect.yml").read_text()
+    docs = (root / "docs/PILOT.md").read_text()
+    for cron in (
+        "0 0-23/4 * * *",
+        "15 1-23/4 * * *",
+        "30 2-23/4 * * *",
+        "45 3-23/4 * * *",
+    ):
+        assert f"    - cron: '{cron}'" in workflow
+        assert f"`{cron}`" in docs
+    assert "  schedule:" in workflow and "  # schedule:" not in workflow
+    assert "timeout-minutes: 35" in workflow
+
+
+def test_taker_rebate_not_inferred_from_advertised_fee_or_rebate(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    client.markets[0].update(
+        feesEnabled=True, rebateRate=0.5, feeSchedule={"rate": 0.02, "rebateRate": 0.5}
+    )
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.refresh("start")
+    rows = previous_rows(tmp_path, "markets")
+    assert len(rows) == 2
+    assert all(row["taker_rebate_program_covered"] == "" for row in rows)
+    assert all(row["taker_rebate_program_unknown"] == "True" for row in rows)
+    assert all("OTH-004" in row["taker_rebate_program_source"] for row in rows)
+
+
+def test_later_book_batch_failure_preserves_quotes_and_forces_resync(tmp_path):
+    client, config, clock = Client(32), load_config(), Clock()
+    for market in client.markets[:16]:
+        market["feesEnabled"] = True
+    client.last_response_bytes = json.dumps(client.markets).encode()
+    roster(tmp_path, config["pilot_id"], client=client)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.socket = Socket(list(runner.tokens))
+    original_books, calls = client.books, []
+
+    def books(tokens):
+        calls.append(tokens)
+        if len(calls) == 2:
+            raise requests.Timeout("second batch failed")
+        return original_books(tokens)
+
+    client.books = books
+    runner.books()
+    assert len(previous_rows(tmp_path, "quotes")) == 60
+    assert runner.needs_resync and runner.errors == 1
+    gaps = previous_rows(tmp_path, "gaps")
+    assert {g["token_id"] for g in gaps} == set(calls[1])
+    assert all(g["reason"] == "book_batch_error:Timeout" for g in gaps)
+    runner.books()
+    assert not runner.needs_resync
+    quotes = previous_rows(tmp_path, "quotes")
+    assert len(quotes) == 124
+    assert all(q["source"] == "rest_fallback" for q in quotes[60:])
+
+
+@pytest.mark.parametrize("error", [requests.Timeout, Deadline, StopPilot])
+def test_later_trade_page_failure_preserves_fills_and_poll(tmp_path, error):
+    from pmliq.pilot_collect import stamp
+
+    client, config = prepare(tmp_path)
+    config.update(trade_page_size=1, trade_page_cap=3)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    lower = stamp(clock.wall() - 20)
+    runner.last_poll["c0"] = lower
+
+    def get(url, **params):
+        if params["offset"]:
+            raise error("page two failed")
+        return [
+            dict(
+                condition_id="c0",
+                token_id="t0",
+                timestamp=clock.wall() - 1,
+                side="BUY",
+                size=1,
+                price=0.5,
+            )
+        ]
+
+    client.get = get
+    if error is requests.Timeout:
+        runner.trades("c0")
+    else:
+        with pytest.raises(error):
+            runner.trades("c0")
+    assert len(previous_rows(tmp_path, "fills")) == 1
+    poll = previous_rows(tmp_path, "trade_polls")[0]
+    assert poll["possibly_truncated"] == "True" and poll["error_type"] == error.__name__
+    assert poll["failed_page"] == "2" and poll["pages_fetched"] == "1"
+    assert runner.last_poll["c0"] == lower
+    assert "trade_page_error" in {
+        g["gap_type"] for g in previous_rows(tmp_path, "gaps")
+    }
+    assert len(runner.seen) == 1

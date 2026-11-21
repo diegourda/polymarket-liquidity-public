@@ -1,0 +1,22 @@
+{
+  "source": "Gamma /markets saved freeze and GET /events?id=770450&limit=1, inspected 2026-11-21",
+  "note": "Minimal structural test projection, not a raw response archive. Market summaries omit tags; event details expose tags.",
+  "market": {
+    "events": [{"id": "770450", "ticker": "fed-decision-in-december-20260729232808632", "title": "Fed Decision in December?"}]
+  },
+  "event": {
+    "id": "770450",
+    "tags": [
+      {"id": "159", "label": "Fed", "slug": "fed"},
+      {"id": "100478", "label": "fomc", "slug": "fomc"},
+      {"id": "126", "label": "Trump", "slug": "trump"},
+      {"id": "100328", "label": "Economy", "slug": "economy"},
+      {"id": "100196", "label": "Fed Rates", "slug": "fed-rates"},
+      {"id": "104088", "label": "Kevin Warsh", "slug": "kevin-warsh"},
+      {"id": "103176", "label": "Global Rates", "slug": "Global-Rates"},
+      {"id": "101800", "label": "Economic Policy", "slug": "economic-policy"},
+      {"id": "102000", "label": "Macro Indicators", "slug": "macro-indicators"},
+      {"id": "101757", "label": "Recurring", "slug": "recurring"}
+    ]
+  }
+}

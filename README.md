@@ -16,3 +16,15 @@ Do rewards for displayed quotes or executed fills improve how many shares a trad
 The [research catalogue](research/file-catalogue.md) includes the remaining audits, dated decisions, previous brief editions, run manifests, replay scripts and tests. Run the offline unit suite with `python -m pytest tests/unit` with pytest and its subtests support installed. Replaying historical sources additionally requires the corresponding permitted input files and matching hashes. Raw responses and private exports are excluded from Git.
 
 To regenerate the current PDF with Python and ReportLab (tested with 5.0.1), run `python scripts/render_diego_decisions.py` from the repository root.
+
+## pmliq collector
+
+The self-contained public read-only pilot is documented in [docs/PILOT.md](docs/PILOT.md),
+with table contracts in [docs/LOG_FORMAT.md](docs/LOG_FORMAT.md). Its four rotating
+hourly crons are enabled, with a fixed acquisition window and minutes-budget guard.
+Collection files belong only on the separate data branch,
+never main. The research record above remains authoritative for scientific claims.
+Acquisition bounds and cited, explicitly uncertain regime boundaries live in
+`configs/pilot/public.json`; `python -m pmliq pilot` reads only a previously frozen
+roster and enforces a 30-minute/1,800-Actions-minute/2-GB ceiling with durable STOP
+markers. This is implementation, not permission to dispatch or collect.
