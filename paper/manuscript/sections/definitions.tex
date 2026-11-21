@@ -1,0 +1,211 @@
+\section{Definitions}\label{sec:definitions}
+
+\subsection{Institutional objects}
+
+\paragraph{Venue.} The Polymarket International central limit order book
+(CLOB). Polymarket US is a separate entity and is not an implicit control
+\epi{verified, SRC-013}.
+
+\paragraph{Market, condition and outcome token.} A \emph{market} is identified by
+its condition identifier $c$. Each binary condition has two outcome tokens,
+$j\in\{\textsc{yes},\textsc{no}\}$, each with its own book. A token pays one
+unit of collateral if its outcome resolves true. Books of the two tokens of one
+condition are economically complementary (a bid for \textsc{yes} at $p$ is
+close to an ask for \textsc{no} at $1-p$), so liquidity measured on both tokens
+is never summed as independent depth. All identifiers are strings; tokens are
+never matched by display name.
+
+\paragraph{Incentive dimensions.} Three policy dimensions are kept separate
+throughout \epi{verified, SRC-001--SRC-008}:
+\begin{enumerate}
+  \item \emph{Quote-based rewards}: payments to resting orders that meet a
+  market's minimum size and maximum spread, scored from sampled book states,
+  whether or not they execute. A fill is not required.
+  \item \emph{Taker fees}: charges on the aggressive side of an execution in
+  fee-enabled markets.
+  \item \emph{Fill-based maker rebates}: payments to passive counterparties,
+  funded from taker fees in eligible markets. Because the rebate pool is a
+  function of taker fees, a separate rebate effect requires variation in the
+  rebate that is independent of the fee schedule.
+\end{enumerate}
+A \emph{regime} is a market $\times$ date assignment of all three dimensions.
+Regimes are assigned only from the policy ledger and only after Gate~0
+\open{market-by-date crosswalk does not exist; coverage is \epi{unknown}}.
+
+\paragraph{Fee-enabled and no-fee strata.} In the pilot, markets are sampled in
+two strata according to the advertised \texttt{feesEnabled} flag at roster
+freeze. The strata are \emph{sampling frames, not treatments}: fee status nearly
+coincides with market category in the frozen roster, and no fee-versus-no-fee
+contrast is defined while Gate~0 is open.
+
+\subsection{Units and conventions}
+
+Prices $p\in[0,1]$ are quoted in collateral per share on the native
+probability scale. One \emph{cent} is $0.01$ in price units, and one
+\emph{probability point} is the same quantity; a \emph{basis point} is $10^{-4}$
+in price units and is used only for advertised fee parameters. Sizes $q$ are in
+outcome shares; notional is $p\,q$ in collateral units (USDC or pUSD, which
+are kept apart until their equivalence is verified for a given date). All times
+are UTC. For each observation we keep separately the exchange event time
+$\tau$ (trade timestamp, one-second resolution; book timestamp, milliseconds)
+and the local receipt time $t$. Unknown values are null and are never coded
+as zero.
+
+\subsection{Book states}
+
+A book observation for token $j$ at receipt time $t$ is a pair of price-ordered
+level lists $B_{jt}=(\{(b_k,v^b_k)\},\{(a_k,v^a_k)\})$ obtained from a REST
+snapshot or a WebSocket \texttt{book} message. WebSocket
+\texttt{price\_change} events are retained as an event log only: the feed
+returns no sequence number \epi{verified, LOG\_FORMAT.md}, so no delta-based
+reconstruction is claimed and every state used below is a full snapshot.
+
+\paragraph{Validity.} A state is \emph{two-sided} if both lists are nonempty,
+\emph{crossed} if $b_1>a_1$ and \emph{locked} if $b_1=a_1$. Crossed and locked
+states are flagged, never repaired. Missing, empty and crossed books are
+distinct categories.
+
+\paragraph{Best quotes, midpoint, quoted spread.} For a two-sided, uncrossed
+state, with best bid $b_{jt}$ and best ask $a_{jt}$,
+\begin{equation}
+  m_{jt}=\tfrac12\,(b_{jt}+a_{jt}),\qquad
+  S_{jt}=a_{jt}-b_{jt}\quad\text{(price units)}.
+\end{equation}
+Both are undefined otherwise. Relative spreads $S/m$ are not primary measures
+because they are unstable near the price bounds.
+
+\paragraph{Band depth.} For a band half-width $\delta$ (in price units),
+\begin{equation}
+  D^{\text{bid}}_{jt}(\delta)=\sum_{k:\,b_k\ge m_{jt}-\delta} v^b_k,\qquad
+  D^{\text{ask}}_{jt}(\delta)=\sum_{k:\,a_k\le m_{jt}+\delta} v^a_k,
+\end{equation}
+in shares, measured around the midpoint rather than from each side's best
+price. Depth is zero for a valid band with no orders and undefined when
+$m_{jt}$ is undefined. Pilot normalization retains every level within
+$\delta\le 0.10$; larger bands are not measurable from normalized rows
+\epi{verified, pilot amendment of 21~Nov.}.
+
+\paragraph{Prevailing state.} For an event at time $\tau$, the prevailing state
+is the latest valid snapshot with $t\le\tau$ and $\tau-t\le\Delta_{\max}$. If
+none exists the event has no prevailing state and is counted as unmatched, not
+dropped. No snapshot received after $\tau$ is ever used as prevailing. The
+comparison of $t$ with $\tau$ crosses two clocks; \S\ref{sec:clock} sets out
+how this is handled.
+
+\paragraph{Clocks.}\label{sec:clock} Three times are recorded: the exchange
+trade time $\tau_i$ (Data API, whole seconds), the book timestamp $t^{\text{bk}}$
+(CLOB, milliseconds) and the local receipt time $t^{\text{rx}}$ (collector
+clock). The offset between the collector clock and the exchange is not measured
+\epi{verified, LOG\_FORMAT.md}, so a tolerance on $\tau-t^{\text{rx}}$ alone
+cannot rule out that a state matched as prevailing already reflects the trade.
+That error mixes post-trade information into $m^-_i$ and biases $e$ and
+$\lambda(h)$. The prevailing-state rule is therefore made conservative against
+look-ahead: a state is eligible only if $t^{\text{rx}}\le\tau_i$ \emph{and}
+$t^{\text{bk}}<\lfloor\tau_i\rfloor$, requiring local receipt no later than the
+trade timestamp and a book timestamp strictly before the trade's second.
+Direct measurement of the collector's clock offset is planned
+for the logger from job~11 or~12 of the pilot \epi{planned, not yet done}; until
+it lands, the offset is bounded only indirectly, and earlier jobs never have a
+measured offset. Matches that pass under one clock but not the other are
+counted as \emph{clock-ambiguous} and reported. The distribution of
+$t^{\text{rx}}-t^{\text{bk}}$ per token, which combines latency, clock offset
+and book staleness, is reported before any outcome. Matching on either clock
+alone is a robustness check. That the Data API and CLOB clocks agree is
+\epi{assumption, not verified}. Poke approved the two-clock rule under Diego's
+delegation on parameters
+(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}).
+The primary tolerance is $\Delta_{\max}=30$~s, two REST checkpoint
+intervals of 15~s; the legacy log contract's 180~s is a robustness check
+(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}, fixed before any outcome was inspected).
+
+\subsection{Executable cost of a reference order}
+
+For a hypothetical marketable buy of $Q$ shares on state $B_{jt}$, walk the ask
+levels in price order:
+\begin{equation}
+  \bar{P}^{\text{buy}}_{jt}(Q)=\frac{1}{Q}\sum_k a_k\,x_k,\qquad
+  x_k=\min\Bigl(v^a_k,\;Q-\textstyle\sum_{l<k}x_l\Bigr),
+\end{equation}
+defined only if $\sum_k v^a_k\ge Q$; otherwise the attempt is recorded as
+\emph{insufficient displayed depth}, separately from missing and empty books.
+The half-spread cost is $C^{\text{buy}}_{jt}(Q)=\bar P^{\text{buy}}_{jt}(Q)-m_{jt}$,
+and symmetrically $C^{\text{sell}}_{jt}(Q)=m_{jt}-\bar P^{\text{sell}}_{jt}(Q)$.
+For fixed $Q$ on an unchanged book, $\bar P^{\text{buy}}$ is weakly increasing in
+$Q$. This is a walk of displayed depth, \emph{not an observed fill}: hidden
+liquidity, cancellations during execution and queue priority are not observed.
+$C(Q)$ is measured against the midpoint and \emph{before fees}; it is the
+primary cost measure throughout. The \emph{fee-inclusive} cost adds the taker
+fee per share for the same hypothetical order,
+\begin{equation}
+  C^{\text{fee}}_{jt}(Q)=C_{jt}(Q)+\frac{F_{jt}(Q)}{Q},
+\end{equation}
+with $F_{jt}(Q)$ the taker fee in collateral for $Q$ shares at the walked
+prices. $C^{\text{fee}}$ is computed only for a market and date whose fee
+schedule, formula variant and charging side are verified (\S\ref{sec:fees});
+otherwise it is undefined, not set equal to $C(Q)$. The reference size is
+$Q=100$ shares, as in the project's earlier fixed-share designs (\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}).
+
+\subsection{Fills, trade sign and fill-quality measures}
+
+\paragraph{Fill.} A \emph{fill} is a public trade record $i$ with token $j(i)$,
+price $p_i$, size $q_i$ and exchange time $\tau_i$. Overlapping polls return
+the same execution repeatedly, so fills are deduplicated on a composite hash of
+normalized trade fields (\texttt{trade\_key}); identical executions within one
+transaction may collapse, so counts are approximate.
+
+\paragraph{Trade sign.} Let $s_i=+1$ for a public \textsc{buy} and $-1$ for a
+\textsc{sell}. The public side field is \emph{not} a verified aggressor flag
+\epi{verified, LOG\_FORMAT.md}; $s_i$ is therefore a proxy. Sensitivity to
+signing is assessed with a quote rule ($s_i=\operatorname{sign}(p_i-m^-_i)$,
+undefined at the midpoint) against the public side.
+
+\paragraph{Signing error.} Let $s^*_i$ be the true aggressor sign and
+$s_i=s^*_i\,\varepsilon_i$ the observed proxy, with $\varepsilon_i\in\{-1,+1\}$.
+For any fill-level quantity $x_i$ (such as $p_i-m^-_i$ or $m^{+h}_i-m^-_i$),
+$\E[s_i x_i]=\E[s^*_i x_i]-2\,\E[s^*_i x_i\1\{\varepsilon_i=-1\}]$. The bias
+therefore depends on which fills are mis-signed. Only under the assumption that
+errors occur with probability $\pi$ independently of $(s^*_i,x_i)$ does
+$\E[s_i x_i]=(1-2\pi)\,\E[s^*_i x_i]$ hold, an attenuation toward zero
+\epi{assumption, not verified}. Errors that concentrate in fills with large
+or small price moves can bias $e$, $r(h)$ and $\lambda(h)$ in either direction,
+so no direction of bias is asserted.
+
+\paragraph{Effective spread, realized spread, price impact.} With $m^-_i$ the
+prevailing midpoint and $m^{+h}_i$ the midpoint of the first valid state
+received at or after $\tau_i+h$ (within a tolerance $\Delta_h$), define in
+price units
+\begin{align}
+  \text{effective half-spread:}\quad & e_i = s_i\,(p_i-m^-_i),\\
+  \text{realized half-spread:}\quad & r_i(h) = s_i\,(p_i-m^{+h}_i),\\
+  \text{price impact:}\quad & \lambda_i(h) = s_i\,(m^{+h}_i-m^-_i),
+\end{align}
+so that $e_i=r_i(h)+\lambda_i(h)$ identically. Under correct signing,
+$r_i(h)$ is the gross revenue per share of the passive side marked at horizon
+$h$, and $\lambda_i(h)$ is its loss to subsequent price movement (adverse
+selection). Conventional full-spread measures are $2e_i$ and $2r_i(h)$. These
+measures exclude fees, rebates and rewards. A fill lacking $m^-_i$ or
+$m^{+h}_i$ has an undefined measure and enters the unmatched count.
+The primary horizon is $h=120$~s (the legacy contract default), with
+$h=15$~min secondary; both use the tolerance $\Delta_h=30$~s (\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}).
+
+\paragraph{Boundary and resolution.} Markouts whose horizon crosses market
+close or resolution are undefined; near-boundary fills ($m^-_i<0.05$ or
+$>0.95$) are reported separately because the price bound truncates
+$\lambda_i(h)$ \epi{assumption: cut-offs to be fixed with the horizon}.
+
+\paragraph{Aggregation.} Fill-level measures are aggregated per token and
+window both equally weighted and share-weighted, $\sum_i q_i r_i/\sum_i q_i$.
+The unmatched share is reported alongside every aggregate.
+
+\subsection{Fees and net measures}\label{sec:fees}
+
+The fee guide archived on 20~February~2026 defines, for $C$ shares at price $p$,
+$F=C\,k\,[p(1-p)]^{\epsilon}$ with $(k,\epsilon)=(0.25,2)$ for covered crypto
+series and $(0.0175,1)$ for listed sports. The cash column of its worked tables
+is reproduced by $p\,F$ in all 42 printed rows, and by $F$ itself in 4 of 42
+\epi{supported for the printed tables only}. Production charges, other dates
+and market coverage are \epi{unknown}. The advertised base-fee fields in the
+public API are configuration parameters, not charges; public trades carry no
+fee, rebate or aggressor field. Fee-adjusted measures (taker all-in cost, maker
+realized spread net of rebate) are therefore defined only for markets and
+dates whose schedule is verified, and are otherwise not computed.
