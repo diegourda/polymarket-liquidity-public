@@ -1181,3 +1181,84 @@ def test_budget_counts_old_and_repaired_logger_versions(monkeypatch):
     )
     assert used == 70
     assert source == "runs_log_reserved_minutes_other_workflows_UNKNOWN"
+
+
+def test_cap_failure_does_not_publish_buffered_references_or_counts(tmp_path):
+    client, config = prepare(tmp_path)
+    config["raw_cap_bytes"] = (
+        sum(
+            max(p.stat().st_size, p.stat().st_blocks * 512)
+            for p in tmp_path.rglob("*")
+            if p.is_file()
+        )
+        + 16384
+    )
+    config_path = tmp_path / "cap-config.json"
+    config_path.write_text(json.dumps(config))
+    clock = Clock()
+
+    class LargeFrame(Socket):
+        def start(self):
+            super().start()
+            self.events.append(
+                (
+                    "frame",
+                    json.dumps(
+                        dict(
+                            event_type="price_change",
+                            market="c0",
+                            extra=hashlib.shake_256(b"raw").hexdigest(30000),
+                        )
+                    ),
+                    "2026-11-21T12:00:05Z",
+                )
+            )
+
+    result = pilot(
+        tmp_path,
+        config_path=config_path,
+        minutes=0.1,
+        client=client,
+        socket_factory=LargeFrame,
+        clock=clock.mono,
+        wall=clock.wall,
+        sleep=clock.sleep,
+    )
+    assert result["status"] == "stopped"
+    assert not previous_rows(tmp_path, "raw_ws")
+    assert not previous_rows(tmp_path, "book_events")
+    assert result["discarded_row_counts"]["raw_ws"] == 1
+    assert result["discarded_row_counts"]["book_events"] == 1
+    assert result["coverage_tokens_with_quotes"] == []
+    for table in set(result["row_counts"]) | set(result["discarded_row_counts"]):
+        persisted = [
+            row
+            for row in previous_rows(tmp_path, table)
+            if row["run_id"] == result["run_id"]
+        ]
+        assert result["row_counts"].get(table, 0) == len(persisted)
+
+    store = Store(tmp_path / "terminal", "p", cap=16384, flush_seconds=120)
+    row = dict(
+        collected_at="2026-11-21T12:00:05Z",
+        payload=hashlib.shake_256(b"raw").hexdigest(30000),
+    )
+    store.write("raw_ws", [row], "r")
+    store.write(
+        "book_events",
+        [dict(collected_at=row["collected_at"], raw_ws_sha256="a" * 64)],
+        "r",
+    )
+    with pytest.raises(StopPilot):
+        store.flush()
+    with pytest.raises(StopPilot):
+        store.write("book_events", [row], "r")
+    store.flush()
+    assert previous_rows(tmp_path / "terminal", "book_events") == []
+    store.write(
+        "gaps",
+        [dict(collected_at=row["collected_at"], reason="cap")],
+        "r",
+        control=True,
+    )
+    assert store.counts == {"gaps": 1}

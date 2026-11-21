@@ -303,6 +303,14 @@ reported separately. Annotations consume cap space like all other committed file
 
 ### Runs and immutable JSON manifests
 
+`row_counts` counts successfully written rows, not buffered submissions. On a
+size-cap stop, all remaining non-control buffers are discarded once and further
+non-control writes are rejected; finalization writes controls only. Optional
+`discarded_row_counts` is a JSON object of table names to discarded buffered-row
+counts. Quote coverage likewise counts persisted quote rows only. Raw tables
+flush before normalized references, so a rejected raw part cannot leave new
+references behind during finalization.
+
 `runs` carries common columns plus the manifest fields below. A started row
 reserves the full 35-minute budget; a final row updates the same run_id's state.
 Count unique run_ids/reservations, never sum both rows. Variable structured

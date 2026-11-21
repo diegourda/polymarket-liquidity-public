@@ -8,6 +8,7 @@ import os
 import time
 import threading
 import uuid
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
@@ -65,6 +66,9 @@ class Store:
         self.lock = threading.RLock()
         self.flush_seconds, self.last_flush = flush_seconds, time.monotonic()
         self.pending, self.pending_sizes, self.pending_bytes = {}, {}, 0
+        self.counts, self.discarded_counts = Counter(), Counter()
+        self.covered_tokens = set()
+        self.cap_exceeded = False
         self.state["raw_bytes"] = sum(
             max(p.stat().st_size, p.stat().st_blocks * 512)
             for p in self.root.rglob("*")
@@ -103,6 +107,8 @@ class Store:
     def _buffer(self, table, rows, run_id, control):
         if not rows:
             return
+        if self.cap_exceeded and not control:
+            raise StopPilot("raw_size_cap_2GB")
         partitions = {}
         for row in rows:
             partitions.setdefault(row["collected_at"][:10], []).append(row)
@@ -123,13 +129,26 @@ class Store:
 
     def flush(self, control_only=False):
         with self.lock:
-            for key in list(self.pending):
+            for key in sorted(
+                self.pending, key=lambda k: k[0] not in ("raw_ws", "raw_http")
+            ):
                 table, day, run_id, fields, control = key
                 if control_only and not control:
                     continue
-                part = self.pending.pop(key)
+                part = self.pending[key]
+                try:
+                    self._write_part(table, day, run_id, fields, part, control)
+                except StopPilot:
+                    self.cap_exceeded = True
+                    for discarded in list(self.pending):
+                        if not discarded[-1]:
+                            self.discarded_counts[discarded[0]] += len(
+                                self.pending.pop(discarded)
+                            )
+                            self.pending_bytes -= self.pending_sizes.pop(discarded)
+                    raise
+                del self.pending[key]
                 self.pending_bytes -= self.pending_sizes.pop(key)
-                self._write_part(table, day, run_id, fields, part, control)
             if not control_only:
                 self.last_flush = time.monotonic()
 
@@ -153,6 +172,9 @@ class Store:
         path = folder / f"{run_id}-{self.sequence:08d}-{uuid.uuid4().hex[:8]}.csv.gz"
         with path.open("xb") as f:
             f.write(compressed)
+        self.counts[table] += len(part)
+        if table == "quotes":
+            self.covered_tokens.update(row["token_id"] for row in part)
 
 
 class PublicClient:

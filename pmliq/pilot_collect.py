@@ -172,7 +172,7 @@ class Pilot:
         self.client, self.clock, self.wall, self.sleep = client, clock, wall, sleep
         self.markets = {m["condition_id"]: m for m in roster["selected"]}
         self.tokens = outcome_tokens(roster["selected"])
-        self.counts, self.errors = Counter(), 0
+        self.counts, self.errors = store.counts, 0
         self.socket_factory, self.socket = socket_factory, None
         self.seen = {
             r["trade_key"]
@@ -181,7 +181,7 @@ class Pilot:
         }
         self.last_poll = {}
         self.ws_notices = 0
-        self.covered_tokens = set()
+        self.covered_tokens = store.covered_tokens
         self.capture_started_at = None
         self.capture_finished_at = None
         self.needs_resync = False
@@ -194,7 +194,6 @@ class Pilot:
     def write(self, table, rows, control=False):
         with self.write_lock:
             self.store.write(table, rows, self.run_id, control=control)
-            self.counts[table] += len(rows)
 
     def base(self, at=None):
         return dict(
@@ -450,7 +449,6 @@ class Pilot:
                 )
             ],
         )
-        self.covered_tokens.add(token)
         return True
 
     def books(self):
@@ -1006,6 +1004,7 @@ def pilot(
             finished_at=finished,
             errors=runner.errors,
             row_counts=dict(runner.counts),
+            discarded_row_counts=dict(store.discarded_counts),
             excluded_markets=store.state["excluded"],
             raw_bytes=store.state["raw_bytes"],
             actual_duration_seconds=wall() - utc_seconds(started),
