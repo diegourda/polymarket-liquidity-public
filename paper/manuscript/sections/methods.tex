@@ -40,16 +40,29 @@ experiment:
   \item \emph{January 2026 maker-rebate pool change} in 15-minute crypto
   markets (ledger MR-001, MR-002): the pool share moved from 100\% to 20\% of
   taker fees between the 9--11 and 12--18~January periods \epi{verified as
-  published}. Implementation, actual weights and payouts are \epi{unknown}, and
-  the taker fee began in the same market class four days earlier.
+  published}. Implementation, market-level activation, actual weights and
+  payouts are \epi{unknown}. Three changes fall within two weeks in the same
+  class: the taker fee (stated 5~January), the pool share (12~January) and a
+  switch from volume to fee weighting dated 19~January by a later archive. The
+  proposed comparison (successive contracts at the same underlying, UTC slot and
+  time to expiry) leaves about one weekend per rate. Verdict: not yet a
+  single-policy event. The 100\% to 20\% contrast is usable for Q2 only if
+  per-market activation, stable taker charges and quote rules, and historical
+  books for those contracts are verified.
   \item \emph{November 2026 maker tiers} (ledger MR-A-2026-11-20): announced for
   20~November 23:59~UTC \epi{verified as announced; rollout unknown}. Revised
   taker fees and taker rebates (TF-A-, OTH-A-2026-11-20) were announced for the
-  same time, so the maker incentive does not move alone.
+  same minute, and the exchange contract rollout is planned from 23~November.
+  Verdict: fails as a calendar event. Only a within-market comparison of
+  makers just above and below the 200{,}000 maker-score cutoff remains
+  plausible. It needs account-level scores that public data do not provide, and
+  it is exposed to bunching at the cutoff and to wallet migration.
 \end{itemize}
 Before either can be used, the affected markets, the implementation date,
 concurrent changes and a comparison group must be verified from primary
-records. A candidate that fails this is dropped rather than weakened.
+records. A candidate that fails this is dropped rather than weakened. Neither candidate changes a quote reward, so neither ranks quote-based
+against fill-based incentives. At best each identifies the response to a change
+in fill-based terms, and the quote-versus-fill comparison stays open.
 
 \subsection{Data: public read-only collection pilot}
 \paragraph{Scope.} Polymarket public endpoints only: CLOB REST books,
