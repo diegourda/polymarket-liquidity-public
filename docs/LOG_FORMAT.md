@@ -230,6 +230,9 @@ After a message drop, malformed frame or reconnect, REST fallback is forced even
 if socket.connected is still true: an immediate attempt, then every 15 seconds
 until a complete, valid REST batch covers every active token. Only that resync
 clears the fallback flag; connected status alone does not restore 60-second polls.
+Live WS processing uses bounded batches; shutdown and reconnect stop the old
+socket and drain all remaining batches before discarding its queue. Queue-overflow
+losses are still recorded with a count in ws_message_drop gap reasons.
 
 ### Runs and immutable JSON manifests
 

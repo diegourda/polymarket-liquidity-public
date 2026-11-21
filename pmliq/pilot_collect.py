@@ -475,8 +475,17 @@ class Pilot:
         )
         self.last_poll[condition] = started
 
-    def events(self):
-        for kind, payload, at in self.socket.drain():
+    def events(self, full=False):
+        while True:
+            batch = self.socket.drain()
+            if not batch:
+                return
+            self.process_events(batch)
+            if not full:
+                return
+
+    def process_events(self, batch):
+        for kind, payload, at in batch:
             if kind != "frame":
                 self.gap(kind, json.dumps(payload))
                 if kind in ("ws_connect", "ws_drop", "ws_error", "ws_message_drop"):
@@ -553,6 +562,7 @@ class Pilot:
                 was_connected = connected
                 if not connected and self.clock() >= reconnect:
                     self.socket.stop()
+                    self.events(full=True)
                     self.gap("ws_reconnect", "public market channel")
                     self.socket = self.socket_factory(self.active_tokens())
                     self.socket.start()
@@ -585,7 +595,7 @@ class Pilot:
                 self.sleep(max(0, min(0.25, deadline - self.clock())))
         finally:
             self.socket.stop()
-            self.events()
+            self.events(full=True)
             self.capture_finished_at = stamp(self.wall())
 
 

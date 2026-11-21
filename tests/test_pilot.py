@@ -1,6 +1,7 @@
 import gzip
 import hashlib
 import json
+from collections import Counter
 from types import SimpleNamespace
 
 import pytest
@@ -578,3 +579,51 @@ def test_connected_message_drop_uses_fallback_until_full_checkpoint(tmp_path):
     quotes = previous_rows(tmp_path, "quotes")
     assert quotes[-2]["source"] == "rest_fallback"
     assert quotes[-1]["source"] == "rest_checkpoint"
+
+
+@pytest.mark.parametrize("reconnect", [False, True])
+def test_ws_final_drain_exceeds_batch_on_shutdown_and_reconnect(tmp_path, reconnect):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock, sockets = Clock(), []
+
+    class BufferedSocket(Socket):
+        queued = False
+
+        def __init__(self, tokens):
+            super().__init__(tokens)
+            self.first = not sockets
+            self.connected = not (self.first and reconnect)
+            sockets.append(self)
+
+        def stop(self):
+            super().stop()
+            if self.first and not self.queued:
+                self.events.extend([("frame", "[]", "2026-11-21T12:00:05Z")] * 1205)
+                self.queued = True
+
+        def drain(self):
+            result, self.events = self.events[:1000], self.events[1000:]
+            return result
+
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        BufferedSocket,
+    )
+    counts = Counter()
+
+    def write(table, rows, control=False):
+        counts[table] += len(rows)
+
+    runner.write = write
+    runner.capture(16 if reconnect else 0.25)
+    assert counts["raw_ws"] == 1205
+    assert len(sockets) == (2 if reconnect else 1)
+    assert all(not socket.events for socket in sockets)
