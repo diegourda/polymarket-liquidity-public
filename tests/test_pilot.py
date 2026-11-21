@@ -919,3 +919,58 @@ def test_next_job_stops_from_persisted_combined_changes_before_requests(tmp_path
         json.loads((tmp_path / "STOP.json").read_text())["reason"]
         == result["stop_reason"]
     )
+
+
+@pytest.mark.parametrize("change", ["fee", "reward"])
+def test_triggering_observations_are_persisted_before_global_stop(tmp_path, change):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "baseline",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.refresh("start")
+    if change == "fee":
+        client.rate = 5
+    else:
+        original_get = client.get
+
+        def get(url, **params):
+            if url.endswith("/markets/c0"):
+                return {
+                    "maker_base_fee": 0,
+                    "taker_base_fee": 0,
+                    "rewards": {"daily_rate": 10},
+                }
+            return original_get(url, **params)
+
+        client.get = get
+    result = run(tmp_path, client, clock)
+    assert result["status"] == "stopped"
+    assert result["stop_reason"] == "rule_fee_reward_change_over_20_percent"
+    triggering = {}
+    for table in ("fees", "markets", "crosswalk"):
+        rows = previous_rows(tmp_path, table)
+        assert len(rows) == 3
+        current = [r for r in rows if r["run_id"] == result["run_id"]]
+        assert len(current) == 1
+        triggering[table] = current[0]
+        if table != "markets":
+            assert current[0]["excluded"] == "True"
+    fee = json.loads(triggering["fees"]["settings"])
+    if change == "fee":
+        assert fee["token_base_bps"] == 5
+    else:
+        assert fee["rewards"] == {"daily_rate": 10}
+        assert json.loads(triggering["markets"]["clob"])["rewards"] == fee["rewards"]
+    assert (tmp_path / "STOP.json").exists()
+    assert run(tmp_path, client, clock)["reason"] == "existing_STOP_marker"
+    assert len(previous_rows(tmp_path, "fees")) == 3

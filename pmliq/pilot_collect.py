@@ -308,7 +308,6 @@ class Pilot:
                 ],
             )
         self.store.save()
-        self.check_market_changes()
         self.write(
             "fees",
             [
@@ -392,6 +391,8 @@ class Pilot:
             ],
         )
         self.store.save()
+
+        self.check_market_changes()
 
     def active_tokens(self):
         return [
