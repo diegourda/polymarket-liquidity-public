@@ -1,5 +1,9 @@
 # STATUS
 
+## 21 November 2026 UTC — SRC-015 scope widening
+
+Diego selected "Widen, include PMData free" on the sign-off card, as relayed by Poke. The [decision](decisions/2026-11-21-src015-scope-widening.md) widens scope to public read-only historical Polymarket trades around vetted policy changes, a larger category-matched forward roster and PMData's free historical-book tier. It remains free and internal-analysis only, with no credentials beyond a PMData free account and no raw-data redistribution; derived results may be published as PMData's license allows. The card's personal-research, not company, license basis is not independently verified. Post-pilot acquisition still needs a storage decision; the raw-data storage exception remains pilot-only. No rate-limit or terms relaxation is granted. Gate 0 remains **OPEN** on independent review and final pilot coverage.
+
 ## 21 November 2026 UTC — clock diagnostics amendment
 
 Owner requested bounded, non-fatal per-job SNTP start/end observations and

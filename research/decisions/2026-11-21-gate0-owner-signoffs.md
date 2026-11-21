@@ -18,6 +18,8 @@ The Terms are cleared only for:
 
 Not cleared: any wider or later collection, and any redistribution of raw data. Both need Diego's written scope first. This is the owner's scope decision, not a legal determination about the Terms.
 
+Superseded in part by the [21 November SRC-015 scope-widening decision](2026-11-21-src015-scope-widening.md) for its listed items only; its conditions apply, and the raw-data storage exception remains pilot-only.
+
 ## 3. Independent-review outreach
 
 Diego sent the Gate 0 independent-review ask to Philipp Dubach on 21 November 2026. The review has not yet been received. Gate 0 remains **OPEN** on independent review and final pilot coverage.
