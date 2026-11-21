@@ -12,6 +12,14 @@
 
 No future quote is used as a prevailing state. Unmatched fills stay null and are counted.
 
+## Two-clock prevailing-state eligibility
+
+**Disposition:** Decided by Poke under Diego's delegation on parameters, 2026-11-21: "Approved: adopt the clock rule as drafted. A book counts as pre-trade only if it precedes the trade on both the local and the exchange clock, and ambiguous matches are reported."
+
+A prevailing state must satisfy both t_rx ≤ τ and t_bk < ⌊τ⌋, in addition to the validity and Δmax requirements. Here τ is the Data API trade time in whole seconds, t_rx is local receipt time, and t_bk is the CLOB book timestamp. Matches that pass on one clock but not the other are counted and reported as clock-ambiguous. Matching on either clock alone is a robustness check, not the primary rule.
+
+Direct measurement of the collector's clock offset from pilot job 11 or 12 is planned, not done. Agreement between the Data API and CLOB clocks remains an unverified assumption; approval of the eligibility rule does not verify clock alignment.
+
 ## Gate 1 feasibility thresholds
 
 Gate 1 passes only if all three hold:

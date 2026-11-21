@@ -101,18 +101,19 @@ cannot rule out that a state matched as prevailing already reflects the trade.
 That error mixes post-trade information into $m^-_i$ and biases $e$ and
 $\lambda(h)$. The prevailing-state rule is therefore made conservative against
 look-ahead: a state is eligible only if $t^{\text{rx}}\le\tau_i$ \emph{and}
-$t^{\text{bk}}<\lfloor\tau_i\rfloor$, so both clocks place it strictly before
-the trade's second. Direct measurement of the collector's clock offset is being added
-to the logger from job~11 or~12 of the pilot \epi{planned, not yet done}; until
+$t^{\text{bk}}<\lfloor\tau_i\rfloor$, requiring local receipt no later than the
+trade timestamp and a book timestamp strictly before the trade's second.
+Direct measurement of the collector's clock offset is planned
+for the logger from job~11 or~12 of the pilot \epi{planned, not yet done}; until
 it lands, the offset is bounded only indirectly, and earlier jobs never have a
 measured offset. Matches that pass under one clock but not the other are
 counted as \emph{clock-ambiguous} and reported. The distribution of
 $t^{\text{rx}}-t^{\text{bk}}$ per token, which combines latency, clock offset
 and book staleness, is reported before any outcome. Matching on either clock
 alone is a robustness check. That the Data API and CLOB clocks agree is
-\epi{assumption, not verified}. \open{the two-clock eligibility rule is
-proposed here and needs a dated sign-off; the 21~November parameter decision
-fixed $\Delta_{\max}$, not the clock rule}.
+\epi{assumption, not verified}. Poke approved the two-clock rule under Diego's
+delegation on parameters
+(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}).
 The primary tolerance is $\Delta_{\max}=30$~s, two REST checkpoint
 intervals of 15~s; the legacy log contract's 180~s is a robustness check
 (\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}, fixed before any outcome was inspected).
