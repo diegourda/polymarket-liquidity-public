@@ -218,6 +218,7 @@ class Pilot:
         self.ws_sample_frames_skipped = 0
         self.ws_sample_gap_at = self.clock()
         self.initial_disk_bytes = store.state["raw_bytes"]
+        self.global_stop_reason = None
 
     def write(self, table, rows, control=False):
         with self.write_lock:
@@ -301,6 +302,9 @@ class Pilot:
     def safe(self, operation, kind):
         try:
             return operation()
+        except StopPilot as exc:
+            self.stop_acquisition(exc)
+            raise
         except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
             self.errors += 1
             self.gap("endpoint_error", f"{kind}:{type(exc).__name__}")
@@ -562,15 +566,24 @@ class Pilot:
                     self.ws_resync_tokens.add(token)
         self.store.save()
 
-    def stop_acquisition(self, reason):
-        if isinstance(self.client, PublicClient):
-            self.client.stop(reason)
+    def stop_acquisition(self, error):
+        with self.write_lock:
+            if isinstance(self.client, PublicClient):
+                self.client.stop(error)
+                error = self.client.stop_error
+            if (
+                not isinstance(error, JobStorageLimit)
+                and self.global_stop_reason is None
+            ):
+                self.global_stop_reason = str(error)
+            if self.global_stop_reason is not None:
+                self.store.stop(self.global_stop_reason)
 
     def trades(self, condition):
         try:
             return self._trades(condition)
         except StopPilot as exc:
-            self.stop_acquisition(str(exc))
+            self.stop_acquisition(exc)
             raise
 
     def _trades(self, condition):
@@ -615,7 +628,7 @@ class Pilot:
                 Deadline,
             ) as exc:
                 if isinstance(exc, StopPilot):
-                    self.stop_acquisition(str(exc))
+                    self.stop_acquisition(exc)
                 page_error, failed_page = exc, page + 1
                 with self.write_lock:
                     self.errors += 1
@@ -984,7 +997,7 @@ class Pilot:
                             )
                 self.sleep(max(0, min(0.25, deadline - self.clock())))
         except StopPilot as exc:
-            self.stop_acquisition(str(exc))
+            self.stop_acquisition(exc)
             raise
         finally:
             try:
@@ -1053,6 +1066,16 @@ def pilot(
     runner = Pilot(
         store, roster, config, run_id, client, clock, wall, sleep, socket_factory
     )
+
+    def finish_stop(error):
+        runner.stop_acquisition(error)
+        if runner.global_stop_reason is not None:
+            manifest.update(status="stopped", stop_reason=runner.global_stop_reason)
+            runner.gap("stop", runner.global_stop_reason)
+        else:
+            manifest.update(status="storage_limited", stop_reason=str(error))
+            runner.gap("planned_storage_budget", str(error))
+
     try:
         runner.check_market_changes()
         runs = previous_rows(root, "runs")
@@ -1093,13 +1116,8 @@ def pilot(
     except Deadline:
         manifest["status"] = "deadline"
         runner.gap("job_deadline", "request stopped at capture/window boundary")
-    except JobStorageLimit as exc:
-        manifest.update(status="storage_limited", stop_reason=str(exc))
-        runner.gap("planned_storage_budget", str(exc))
     except StopPilot as exc:
-        store.stop(str(exc))
-        manifest.update(status="stopped", stop_reason=str(exc))
-        runner.gap("stop", str(exc))
+        finish_stop(exc)
     except Exception as exc:
         manifest.update(status="failed", error_type=type(exc).__name__)
         runner.errors += 1
@@ -1107,13 +1125,8 @@ def pilot(
     finally:
         try:
             store.flush()
-        except JobStorageLimit as exc:
-            manifest.update(status="storage_limited", stop_reason=str(exc))
-            runner.gap("planned_storage_budget", str(exc))
         except StopPilot as exc:
-            store.stop(str(exc))
-            manifest.update(status="stopped", stop_reason=str(exc))
-            runner.gap("stop", str(exc))
+            finish_stop(exc)
         finished = stamp(wall())
         store.state["last_job_end"] = finished
         store.save()

@@ -15,7 +15,14 @@ from pmliq.history import previous_rows
 from pmliq.pilot_budget import allowed, budget_usage
 from pmliq.pilot_collect import Pilot, frozen_roster, pilot, settings, top_book
 from pmliq.pilot_config import load_config
-from pmliq.pilot_io import Deadline, PublicClient, StopPilot, Store, utc_seconds
+from pmliq.pilot_io import (
+    Deadline,
+    JobStorageLimit,
+    PublicClient,
+    StopPilot,
+    Store,
+    utc_seconds,
+)
 from pmliq.pilot_ws import MarketSocket
 from pmliq.roster import roster
 
@@ -353,6 +360,110 @@ def test_job_storage_limit_is_local_and_preserves_control_evidence(
         g["gap_type"] == "planned_storage_budget"
         for g in previous_rows(tmp_path, "gaps")
     )
+
+
+@pytest.mark.parametrize("cleanup", ["fills", "trade_polls", "raw_ws", "final_flush"])
+def test_global_stop_survives_job_cap_in_cleanup(tmp_path, monkeypatch, cleanup):
+    client, config = prepare(tmp_path)
+    config.update(trade_page_size=1, trade_page_cap=3)
+    from pmliq import pilot_collect
+
+    monkeypatch.setattr(pilot_collect, "load_config", lambda _: config)
+    reason = "repeated_rate_limit_or_terms_notice:data-api.polymarket.com"
+    stopping = False
+    original_get = client.get
+
+    def get(url, **params):
+        nonlocal stopping
+        if "/v2/trades" in url and cleanup in ("fills", "trade_polls"):
+            if params.get("cursor"):
+                stopping = True
+                raise StopPilot(reason)
+            return dict(
+                data=[
+                    dict(
+                        condition_id="c0",
+                        token_id="t0",
+                        timestamp=Clock().wall() + 1,
+                        price=0.5,
+                        side="BUY",
+                        size=1,
+                    )
+                ],
+                pagination=dict(has_more=True, next_cursor="page2"),
+            )
+        return original_get(url, **params)
+
+    def books(tokens):
+        nonlocal stopping
+        stopping = True
+        raise StopPilot(reason)
+
+    client.get = get
+    if cleanup in ("raw_ws", "final_flush"):
+        client.books = books
+
+    class DrainingSocket(Socket):
+        def stop(self):
+            super().stop()
+            self.events.append(
+                (
+                    "frame",
+                    json.dumps(
+                        dict(event_type="book", asset_id="t0", bids=[], asks=[])
+                    ),
+                    "2026-11-21T12:00:06Z",
+                )
+            )
+
+    original_write, original_flush = Store.write, Store.flush
+
+    def write(self, table, *args, **kwargs):
+        if stopping and table == cleanup:
+            raise JobStorageLimit("job_size_cap_bytes=28000000")
+        return original_write(self, table, *args, **kwargs)
+
+    def flush(self, control_only=False):
+        if stopping and cleanup == "final_flush" and not control_only:
+            raise JobStorageLimit("job_size_cap_bytes=28000000")
+        return original_flush(self, control_only=control_only)
+
+    monkeypatch.setattr(Store, "write", write)
+    monkeypatch.setattr(Store, "flush", flush)
+    result = run(tmp_path, client, Clock(), DrainingSocket, minutes=1)
+    assert result["status"] == "stopped"
+    assert result["stop_reason"] == reason
+    assert json.loads((tmp_path / "STOP.json").read_text())["reason"] == reason
+    manifest = json.loads(
+        (tmp_path / "run_manifests" / f"{result['run_id']}.json").read_text()
+    )
+    assert manifest["status"] == "stopped" and manifest["stop_reason"] == reason
+    final = previous_rows(tmp_path, "runs")[-1]
+    assert final["status"] == "stopped" and final["stop_reason"] == reason
+    assert run(tmp_path, client, Clock())["reason"] == "existing_STOP_marker"
+
+
+def test_shared_cancellation_preserves_local_type_and_upgrades_to_global():
+    clock = Clock()
+    transport = PublicClient(
+        100,
+        load_config()["end_utc"],
+        lambda *a: None,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+    )
+    local = JobStorageLimit("job_size_cap_bytes=28000000")
+    transport.stop(local)
+    with pytest.raises(JobStorageLimit, match=str(local)):
+        transport.check_stop()
+    transport.stop(StopPilot("forbidden"))
+    transport.stop(local)
+    transport.stop(StopPilot("later_global"))
+    with pytest.raises(StopPilot, match="^forbidden$") as exc:
+        transport.check_stop()
+    assert not isinstance(exc.value, JobStorageLimit)
+    assert transport.stop_reason == "forbidden"
 
 
 def test_fallback_and_top_twenty(tmp_path):

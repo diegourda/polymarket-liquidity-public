@@ -340,6 +340,11 @@ contracts, including the earlier statement that no depth band is used.
   are preserved, as for the global cap; exceptional control-only growth can
   exceed the allowance. The global 2 GB cap remains authoritative, using the
   measured existing-file baseline, and still creates a durable STOP.
+  Any global stop (including auth/terms/rate-limit notices) takes precedence over
+  a job-local cap during partial-trade persistence, socket draining or final
+  flushing. The first global reason is retained in STOP.json, the final runs
+  row and immutable manifest. Shared cancellation preserves job-local exception
+  types; a global stop upgrades a local cancellation, never the reverse.
 
 ### Additive run annotations
 

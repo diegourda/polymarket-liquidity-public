@@ -213,16 +213,22 @@ class PublicClient:
         self.stop_event = threading.Event()
         self.stop_lock = threading.Lock()
         self.stop_reason = None
+        self.stop_error = None
 
     def stop(self, reason):
+        error = reason if isinstance(reason, StopPilot) else StopPilot(reason)
         with self.stop_lock:
-            if not self.stop_event.is_set():
-                self.stop_reason = reason
+            if not self.stop_event.is_set() or (
+                isinstance(self.stop_error, JobStorageLimit)
+                and not isinstance(error, JobStorageLimit)
+            ):
+                self.stop_reason = str(error)
+                self.stop_error = error
                 self.stop_event.set()
 
     def check_stop(self):
         if self.stop_event.is_set():
-            raise StopPilot(self.stop_reason)
+            raise type(self.stop_error)(str(self.stop_error))
 
     def remaining(self):
         return min(self.deadline - self.clock(), self.end - self.wall())
@@ -241,7 +247,7 @@ class PublicClient:
         try:
             return self._request(method, url, **kwargs)
         except StopPilot as exc:
-            self.stop(str(exc))
+            self.stop(exc)
             raise
 
     def _request(self, method, url, **kwargs):
