@@ -67,14 +67,23 @@ A fill in a planned gap, or after an observed configuration change, is never
 imputed from a neighbouring job.
 
 \subsection{Feasibility criteria (Gate~1)}
-The pilot establishes feasibility, not effects. Before any outcome is examined,
-we will record whether (i) the share of fills with both a prevailing and a
-horizon state is large enough that $r_i(h)$ and $\lambda_i(h)$ are estimable
-per market, (ii) book cadence supports the chosen $\Delta_{\max}$ and $h$, and
-(iii) the reference order of $Q$ shares is executable on displayed depth often
-enough to report $C(Q)$ without a dominant insufficient-depth category.
-\open{numeric thresholds for (i)--(iii) to be fixed and dated before the
-pilot ends}. If these fail, the executable-liquidity question is revised
+The pilot establishes feasibility, not effects. The thresholds below were fixed
+on 21~November~2026, before any outcome was examined
+(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision}).
+Gate~1 passes only if all three hold:
+\begin{enumerate}
+  \item[(i)] \emph{Matching}: in at least 30 of the 60 roster markets, at least
+  50\% of deduplicated fills have both a prevailing state within
+  $\Delta_{\max}=30$~s and a horizon state at $h=120$~s within $\Delta_h=30$~s,
+  so that $r_i(h)$ and $\lambda_i(h)$ are estimable per market;
+  \item[(ii)] \emph{Cadence}: the median within-job interval between REST
+  snapshots is at most 30~s for each collected token;
+  \item[(iii)] \emph{Executability}: in at least 30 of the 60 roster markets, an
+  order of $Q=100$ shares is fillable on displayed depth in at least 50\% of
+  valid book states, so $C(Q)$ is reported without a dominant
+  insufficient-depth category.
+\end{enumerate}
+If these fail, the executable-liquidity question is revised
 rather than measured with weaker proxies.
 
 \subsection{Estimands, conditional on Gate~0}
