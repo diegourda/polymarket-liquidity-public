@@ -1,5 +1,9 @@
 # STATUS
 
+## 21 November 2026 UTC — manuscript definitions and methods draft
+
+A LaTeX draft of the definitions and methods sections is in [`paper/manuscript/`](../paper/manuscript/). It fixes vocabulary, units and measurement procedures only and reports no estimates or comparisons; Gate 0 remains OPEN. The primary book-age tolerance, markout horizon, reference order size and Gate 1 feasibility thresholds are marked open and must be fixed and dated before outcomes are inspected.
+
 ## 21 November 2026 UTC — public read-only collection pilot
 
 The user approved a small, free collection pilot on Polymarket's public read-only APIs, recorded in the [pilot decision](decisions/2026-11-21-public-api-collection-pilot.md). It covers 48 hours, 21–23 November, with a frozen roster of up to 60 markets. It is a Gate 1 data-feasibility check only. **Gate 0 remains OPEN**, and no treatment or comparison is constructed. Two items are open for the user: SRC-015 (Terms of Use) and storing raw pilot data in Git on the `data` branch.

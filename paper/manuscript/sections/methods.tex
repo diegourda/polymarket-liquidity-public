@@ -1,0 +1,120 @@
+\section{Methods}\label{sec:methods}
+
+\subsection{Research question and claims not made}
+The study asks how paying for displayed quotes versus paying (or charging) for
+executions changes the cost, depth and adverse-selection exposure of
+executable liquidity. Null and mixed findings are admissible. While Gate~0 is
+open the paper states no treatment effect, no fee-versus-no-fee contrast and no
+conclusion about fill quality.
+
+\subsection{Data: public read-only collection pilot}
+\paragraph{Scope.} Polymarket public endpoints only: CLOB REST books,
+CLOB market WebSocket, Data API \texttt{/v2/trades}, Gamma metadata and CLOB
+fee fields. No accounts, credentials, orders or own-account data. Window:
+21~November~2026 12:00~UTC to 23~November~2026 12:00~UTC, chosen to lie in a
+single rule regime after the 20~November maker-tier cutover
+\epi{supported, not in policy ledger} and before the planned 23~November
+exchange rollout \epi{planned; execution unknown}.
+
+\paragraph{Roster.} Up to 60 active binary markets frozen from one paginated
+Gamma snapshot before collection, by rule and without looking at books, fills
+or fees: up to 30 no-fee and 30 fee-enabled markets with 24-hour volume of at
+least 5{,}000~USDC, taken by top-volume rank within each category. Both outcome tokens are collected. The rule, list and SHA-256 hash are
+in an immutable manifest; a first freeze that truncated the snapshot is kept
+as superseded.
+
+\paragraph{Schedule.} One job per hour, each capturing for at most 30 minutes
+within a 28~MB storage allowance; the remainder of each hour is a planned gap.
+Within a job: REST book checkpoints every 15~s, WebSocket book messages,
+\texttt{price\_change} events retained at most once per market per 10~s, trade
+polls every 30~s per condition with cursor pagination up to five pages, and fee
+and metadata snapshots at job start and end. Collection parameters changed
+after job~1 and again after job~2 (book cadence, depth retained, trade-poll
+interval, per-job storage); each job's run manifest records its code commit and
+configuration hash, and analyses condition on that configuration.
+
+\paragraph{Exclusions and stop rules.} A market whose fee or reward settings
+change is excluded from the first observation of the change onward. Collection
+stops on a rate-limit or terms notice, an endpoint requiring authentication,
+total raw size above 2~GB, or a rule or contract change affecting more than
+20\% of the roster.
+
+\paragraph{Storage.} Raw responses and frames are stored byte-for-byte with
+SHA-256 hashes on a separate \texttt{data} branch, never on the main branch.
+\open{keeping raw data in Git departs from the repository rule and awaits the
+owner's ruling}.
+
+\subsection{Data-quality pipeline}
+Each stage writes a manifest (input hashes, code commit, row counts):
+\begin{enumerate}
+  \item \emph{Integrity}: verify file and payload hashes against the run
+  manifests; resolve duplicate-payload references.
+  \item \emph{Coverage}: per token and job, count snapshots, the longest
+  within-job interval between snapshots, and typed gaps (planned job
+  boundary, WebSocket loss, REST miss, missing book). Report coverage by
+  calendar hour, stratum and market before any outcome is computed.
+  \item \emph{Book validity}: shares of missing, empty, one-sided, crossed and
+  locked states; book timestamp versus receipt time to detect stale books.
+  \item \emph{Fills}: deduplicate on \texttt{trade\_key}; report raw-to-unique
+  ratios, polls flagged as possibly truncated, and fills falling in planned
+  gaps (which have no prevailing state by construction).
+  \item \emph{Matching}: share of fills with a prevailing state and with a
+  horizon state, by token and job.
+\end{enumerate}
+A fill in a planned gap, or after an observed configuration change, is never
+imputed from a neighbouring job.
+
+\subsection{Feasibility criteria (Gate~1)}
+The pilot establishes feasibility, not effects. Before any outcome is examined,
+we will record whether (i) the share of fills with both a prevailing and a
+horizon state is large enough that $r_i(h)$ and $\lambda_i(h)$ are estimable
+per market, (ii) book cadence supports the chosen $\Delta_{\max}$ and $h$, and
+(iii) the reference order of $Q$ shares is executable on displayed depth often
+enough to report $C(Q)$ without a dominant insufficient-depth category.
+\open{numeric thresholds for (i)--(iii) to be fixed and dated before the
+pilot ends}. If these fail, the executable-liquidity question is revised
+rather than measured with weaker proxies.
+
+\subsection{Estimands, conditional on Gate~0}
+No estimand below is evaluated until Gate~0 closes and an identification card
+is accepted. Candidate primary outcomes, in order:
+\begin{enumerate}
+  \item all-in cost $C(Q)$ of the reference marketable order, by side,
+  time-weighted over valid states;
+  \item time-weighted band depth $D(\delta)$ with snapshot persistence
+  diagnostics;
+  \item the share-weighted realized half-spread $r(h)$ and price impact
+  $\lambda(h)$ of public fills.
+\end{enumerate}
+Comparisons across incentive regimes require a verified, market-level policy
+variation with a documented counterfactual: for example the January maker
+rebate pool change in recurring crypto contracts at fixed underlying, slot and
+time to expiry, or the announced November maker tier. Each design and its
+failure modes are documented in the project's identification cards; none is
+selected here.
+
+\subsection{Inference}
+Fill-level observations within a market and hour are dependent. Uncertainty is
+clustered at the market level at minimum, with a block bootstrap over hours as
+a check; with at most 60 markets, cluster counts are reported with every
+interval. Effect sizes are reported with intervals in price units. Horizons
+other than the primary $h$, alternative signing rules and alternative
+$\Delta_{\max}$ are robustness checks and labelled as such. Any analysis not
+fixed in a dated plan before outcomes are inspected is labelled exploratory.
+
+\subsection{Threats to measurement}
+\begin{itemize}
+  \item \emph{Signing}: the public side may not identify the aggressor;
+  misclassification biases $r$ and $\lambda$ toward zero.
+  \item \emph{Sampling cadence}: snapshots every 15~s cannot show
+  intra-interval book changes, so fleeting liquidity and quote survival are not
+  identified at shorter scales.
+  \item \emph{Clock alignment}: trade times have one-second resolution and
+  local clock offset is not measured; results are re-estimated with
+  $\pm$1--2~s alignment shifts.
+  \item \emph{Selection}: the roster is volume-ranked; fee status is confounded
+  with category; trades in planned gaps are missing by design, not at random
+  with respect to time of day.
+  \item \emph{Fees}: advertised fee parameters are not charges; net measures
+  are undefined without a verified schedule.
+\end{itemize}
