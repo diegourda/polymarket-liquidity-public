@@ -490,7 +490,18 @@ class Pilot:
         self.needs_resync = not complete or not (self.socket and self.socket.connected)
         self.store.save()
 
+    def stop_acquisition(self, reason):
+        if isinstance(self.client, PublicClient):
+            self.client.stop(reason)
+
     def trades(self, condition):
+        try:
+            return self._trades(condition)
+        except StopPilot as exc:
+            self.stop_acquisition(str(exc))
+            raise
+
+    def _trades(self, condition):
         token = self.markets[condition]["token_id"]
         if condition in self.store.state["excluded"]:
             return
@@ -509,6 +520,8 @@ class Pilot:
         )
         for page in range(page_cap):
             try:
+                if isinstance(self.client, PublicClient):
+                    self.client.check_stop()
                 params = dict(condition=condition, limit=page_size)
                 if cursor is not None:
                     params["cursor"] = cursor
@@ -529,6 +542,8 @@ class Pilot:
                 StopPilot,
                 Deadline,
             ) as exc:
+                if isinstance(exc, StopPilot):
+                    self.stop_acquisition(str(exc))
                 page_error, failed_page = exc, page + 1
                 with self.write_lock:
                     self.errors += 1
@@ -882,6 +897,9 @@ class Pilot:
                                 self.clock() + self.config["trade_seconds"]
                             )
                 self.sleep(max(0, min(0.25, deadline - self.clock())))
+        except StopPilot as exc:
+            self.stop_acquisition(str(exc))
+            raise
         finally:
             try:
                 if pool:

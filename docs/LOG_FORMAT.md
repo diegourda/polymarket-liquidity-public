@@ -311,6 +311,12 @@ counts. Quote coverage likewise counts persisted quote rows only. Raw tables
 flush before normalized references, so a rejected raw part cannot leave new
 references behind during finalization.
 
+Global StopPilot failures latch a shared transport stop immediately. Trade workers
+check it before each page; transport requests check it before dispatch and around
+retry/rate-limit waits. Shutdown cancels queued polls and waits for already
+dispatched HTTP calls, which cannot be recalled. Their received pages are retained
+with truncated/error poll metadata, but no further pages are requested.
+
 `runs` carries common columns plus the manifest fields below. A started row
 reserves the full 35-minute budget; a final row updates the same run_id's state.
 Count unique run_ids/reservations, never sum both rows. Variable structured

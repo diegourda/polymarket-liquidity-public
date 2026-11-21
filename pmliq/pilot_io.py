@@ -195,16 +195,42 @@ class PublicClient:
         self.next_request = {}
         self.rate_lock = threading.Lock()
         self.local = threading.local()
+        self.stop_event = threading.Event()
+        self.stop_lock = threading.Lock()
+        self.stop_reason = None
+
+    def stop(self, reason):
+        with self.stop_lock:
+            if not self.stop_event.is_set():
+                self.stop_reason = reason
+                self.stop_event.set()
+
+    def check_stop(self):
+        if self.stop_event.is_set():
+            raise StopPilot(self.stop_reason)
 
     def remaining(self):
         return min(self.deadline - self.clock(), self.end - self.wall())
 
     def pause(self, delay):
+        self.check_stop()
         if self.remaining() <= delay:
             raise Deadline
-        self.sleep(max(0, delay))
+        if self.sleep is time.sleep:
+            self.stop_event.wait(max(0, delay))
+        else:
+            self.sleep(max(0, delay))
+        self.check_stop()
 
     def request(self, method, url, **kwargs):
+        self.check_stop()
+        try:
+            return self._request(method, url, **kwargs)
+        except StopPilot as exc:
+            self.stop(str(exc))
+            raise
+
+    def _request(self, method, url, **kwargs):
         host = url.split("/")[2]
         if host not in {
             "gamma-api.polymarket.com",
@@ -223,6 +249,7 @@ class PublicClient:
                     if not hasattr(self.local, "session"):
                         self.local.session = requests.Session()
                     session = self.local.session
+                self.check_stop()
                 r = session.request(
                     method,
                     url,

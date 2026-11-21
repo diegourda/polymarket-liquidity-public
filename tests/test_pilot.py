@@ -2,6 +2,7 @@ import gzip
 import hashlib
 import json
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 import threading
@@ -1262,3 +1263,118 @@ def test_cap_failure_does_not_publish_buffered_references_or_counts(tmp_path):
         control=True,
     )
     assert store.counts == {"gaps": 1}
+
+
+@pytest.mark.parametrize("status", [403, 429])
+def test_global_http_stop_prevents_other_workers_from_fetching_more_pages(
+    tmp_path, monkeypatch, status
+):
+    _, config = prepare(tmp_path, count=2)
+    config["trade_page_size"] = 1
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    transport = PublicClient(
+        100, config["end_utc"], lambda *a: None, clock.mono, clock.wall, clock.sleep
+    )
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        transport,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.last_poll["c1"] = "2026-11-21T11:59:00Z"
+    first_dispatched, stopped = threading.Event(), threading.Event()
+    calls = []
+
+    def request(method, url, **kwargs):
+        params = kwargs["params"]
+        calls.append(dict(params))
+        response = requests.Response()
+        if params["condition"] == "c0":
+            assert first_dispatched.wait(2)
+            response.status_code = status
+            response._content = b"{}"
+        else:
+            first_dispatched.set()
+            assert stopped.wait(2)
+            response.status_code = 200
+            data = (
+                []
+                if params.get("cursor")
+                else [
+                    dict(
+                        condition_id="c1",
+                        token_id="t1",
+                        timestamp=clock.wall() - 1,
+                        side="BUY",
+                        size=1,
+                        price=0.5,
+                    )
+                ]
+            )
+            response._content = json.dumps(
+                dict(
+                    data=data, pagination=dict(has_more=bool(data), next_cursor="next")
+                )
+            ).encode()
+        return response
+
+    monkeypatch.setattr(requests, "Session", lambda: SimpleNamespace(request=request))
+
+    def stopping_poll():
+        try:
+            runner.trades("c0")
+        finally:
+            stopped.set()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        other = pool.submit(runner.trades, "c1")
+        stopper = pool.submit(stopping_poll)
+        with pytest.raises(StopPilot):
+            stopper.result(timeout=3)
+        with pytest.raises(StopPilot):
+            other.result(timeout=3)
+    assert len([c for c in calls if c["condition"] == "c0"]) == (
+        1 if status == 403 else 2
+    )
+    assert len([c for c in calls if c["condition"] == "c1"]) == 1
+    assert len(previous_rows(tmp_path, "fills")) == 1
+    poll = next(
+        p for p in previous_rows(tmp_path, "trade_polls") if p["condition_id"] == "c1"
+    )
+    assert poll["pages_fetched"] == "1"
+    assert poll["possibly_truncated"] == "True"
+    assert poll["failed_page"] == "2"
+    with pytest.raises(StopPilot):
+        transport.get("https://data-api.polymarket.com/v2/trades", condition="c1")
+
+
+def test_global_stop_interrupts_retry_backoff():
+    clock = Clock()
+    transport = PublicClient(
+        100,
+        load_config()["end_utc"],
+        lambda *a: None,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+    )
+    calls = []
+
+    def request(*a, **k):
+        calls.append(k)
+        raise requests.Timeout()
+
+    def pause(seconds):
+        if seconds:
+            transport.stop("other_worker_stopped")
+
+    transport.session.request, transport.sleep = request, pause
+    with pytest.raises(StopPilot, match="other_worker_stopped"):
+        transport.get("https://data-api.polymarket.com/v2/trades", condition="c0")
+    assert len(calls) == 1
