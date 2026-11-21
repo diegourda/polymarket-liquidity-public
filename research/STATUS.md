@@ -6,7 +6,7 @@ A LaTeX draft of the definitions and methods sections is in [`paper/manuscript/`
 
 ## 21 November 2026 UTC — public read-only collection pilot
 
-The user approved a small, free collection pilot on Polymarket's public read-only APIs, recorded in the [pilot decision](decisions/2026-11-21-public-api-collection-pilot.md). It covers 48 hours, 21–23 November, with a frozen roster of up to 60 markets. It is a Gate 1 data-feasibility check only. **Gate 0 remains OPEN**, and no treatment or comparison is constructed. Two items are open for the user: SRC-015 (Terms of Use) and storing raw pilot data in Git on the `data` branch.
+The user approved a small, free collection pilot on Polymarket's public read-only APIs, recorded in the [pilot decision](decisions/2026-11-21-public-api-collection-pilot.md). It covers 48 hours, 21–23 November, with a frozen roster of up to 60 markets. It is a Gate 1 data-feasibility check only. **Gate 0 remains OPEN**, and no treatment or comparison is constructed. SRC-015 (Terms of Use) is open for the user. Raw pilot data on the `data` branch are allowed for this pilot only ([exception](decisions/2026-11-21-pilot-raw-data-storage-exception.md)).
 
 ## Current handoff | 19 November 2026 UTC
 
