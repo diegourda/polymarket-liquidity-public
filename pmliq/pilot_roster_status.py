@@ -210,6 +210,16 @@ class RosterStatus:
                 )
             ):
                 events[(row["collected_at"], "transition", ref)] = (row, None, None)
+        batches = {}
+        for key, (identity, present, obs) in list(events.items()):
+            if key[1] == "books":
+                batch_key = (obs["at"], "books", obs["ref"])
+                requested, returned, _ = batches.setdefault(batch_key, ([], set(), obs))
+                requested.append(identity)
+                if present:
+                    returned.add(identity)
+                del events[key]
+        events.update(batches)
         for (_, source, _), (identity, value, obs) in sorted(
             events.items(), key=lambda item: (utc_seconds(item[0][0]), *item[0][1:])
         ):
@@ -218,9 +228,7 @@ class RosterStatus:
             elif source == "transition":
                 self.restore_transition(identity)
             else:
-                self.books(
-                    [identity], {identity} if value else set(), obs, report=False
-                )
+                self.books(identity, value, obs, report=False)
         self.covered_runs.update(runs)
 
     def gamma(self, condition, value, obs, report=True):

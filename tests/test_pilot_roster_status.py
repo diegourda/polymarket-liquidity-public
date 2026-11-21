@@ -297,3 +297,41 @@ def test_transition_alone_recovers_episode_and_gamma_provenance(
     assert state["last_gamma_raw_sha256"] == "gamma-sha"
     assert state["last_gamma_fields"]["umaResolutionStatus"] == "proposed"
     assert recovered_rows == []
+
+
+def test_historical_missing_token_swap_is_one_atomic_batch(tmp_path):
+    store = Store(tmp_path, PILOT)
+    run = "a" * 32
+    live = RosterStatus(tmp_path, PILOT, TOKENS, lambda row: None)
+    for at, returned, sha in [("00:00", {"yes"}, "first"), ("01:00", {"no"}, "second")]:
+        obs = observation(at, sha)
+        live.books(list(TOKENS), returned, obs)
+        base = dict(run_id=run, pilot_id=PILOT, collected_at=obs["at"])
+        store.write("raw_http", [dict(**base, source=BOOKS, sha256=sha)], run)
+        store.write(
+            "quotes",
+            [dict(**base, source="rest_checkpoint", token_id=t) for t in returned],
+            run,
+        )
+        store.write(
+            "gaps",
+            [
+                dict(
+                    **base,
+                    gap_type="missed_poll",
+                    reason="book_absent_from_batch",
+                    token_id=t,
+                )
+                for t in TOKENS
+                if t not in returned
+            ],
+            run,
+        )
+    replayed = RosterStatus(tmp_path, PILOT, TOKENS, lambda row: None)
+    replayed.load()
+    assert replayed.markets["c"]["books"] == live.markets["c"]["books"]
+    assert (
+        replayed.markets["c"]["books"]["first_unobserved_at"]
+        == observation("00:00")["at"]
+    )
+    assert replayed.markets["c"]["books"]["first_unobserved_raw_sha256"] == "first"
