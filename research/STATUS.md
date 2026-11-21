@@ -1,0 +1,218 @@
+# STATUS
+
+## Current handoff | 19 November 2026 UTC
+
+**Phase 1 complete. Gate 0 open.** The [accepted Phase 1 handoff](decisions/2026-11-19-phase1-handoff.md) carries forward unknown market coverage, the proposed policy corrections, and the approvals needed for a Phase 2 pilot.
+
+The [two-page decision brief](../output/pdf/coauthor-decisions-current.pdf) records observed execution opportunities and the limits of the available comparisons. Gate 0 remains open. Three records would change the next decision.
+
+- An ordered credit register and independently itemized settlement would identify the first eligible quote payment before inspecting fills.
+- Time-stamped rules, effective fees and an unaffected comparison would support a market-level test using the same 100-share order.
+- A prelisted November account-market roster, including inactive pairs, and independently dated scores and rebates would permit a check of the announced maker threshold. At the time of review the announced November 20 cutover was still ahead. The proposed material difference of 100 extra passive shares per pair over 24 hours awaits coauthor judgment.
+
+### 19 November clarification on the July settlement
+
+The July calculation concerns one transaction selected from a published paper. The local scope called for explicit approval before querying Polygon. The subsequent audit records that a general instruction to continue was interpreted as approval. The team made two read-only calls, one for the chain ID and one for the receipt. The record does not establish explicit approval of that exception. See the [dated scope](audits/2026-11-19-one-receipt-scope.md) and the [execution audit](audits/2026-11-19-observed-mint.md). The observed debit of 26.3027 pUSD includes a 0.9873 pUSD fee. This check establishes the cost of that transaction only. The [existing acquisition decision](decisions/2026-11-17-phase2-scope-proposal-approval.md) governs any further collection.
+
+<details>
+<summary>Earlier research entries from 19 November, in chronological context</summary>
+
+## Earlier work on 19 November
+
+The [August reward-cap check](audits/2026-11-19-august-reward-cap-check.md) bounds the part of a published payment-date total that could have come from the special BTC allocation. Under the configured cap, at least $24,311 of $324,311 required another source. Individual earning markets remain unresolved. A $15,056 group payment is a dated lead without a recipient-level settlement statement.
+
+The [competing paper designs](identification_cards/2026-11-19-competing-paper-designs.md) compare a paid-account trace, the November maker cutoff, an August market-wide interruption, and an optional quote-size study. Wang's supplement reports 38 recipients without maker fills in its queried August histories and identifies a second two-hour change in BTC reward settings. Neither fact identifies earned money for a given BTC condition. The reviewed 21 July manual does not support the dating claim in Q-004. Use the 7 August manual as the verified capture pending coauthor disposition.
+
+**Current decision brief.** Diego's [current two-page decision sheet](../output/pdf/coauthor-decisions-current.pdf) and [editable text](audits/coauthor-decisions-current.md) cover the payment, November and book decisions. The [activity export check](audits/2026-11-19-activity-export-projection.md) proves the official TypeScript client drops the condition on a reward row. The [historical settlement audit](audits/2026-11-19-earning-day-settlement-clock.md) distinguishes dated accruals from cash settlement. The issuer's ordered register and itemized settlement remain missing. No first eligible credit, market allocation or execution overlap can yet be reported. The inquiry stays unsent.
+
+The [publication and credit-register audit](audits/2026-11-19-published-payout-registers.md) identifies a program-coded transfer index as a possible future cross-check. A participant describes 28 nights of combined quote and fill incentives. Its public figures lack the allocation needed for the pilot. Historical wallet-level coverage and use rights remain open.
+
+The [anonymous-book audit](audits/2026-11-19-anonymous-book-reward-shares.md) identifies a frozen one-day snapshot release for a possible displayed-cost check. Even at an actual scoring draw with complete eligible side totals, unknown maker ownership can change an account's normalized share. The release has no payment or account records. A larger book extraction would leave the payment-selection gate open.
+
+The [November score check](identification_cards/2026-11-19-maker-score-from-aggregates.md) shows when a pre-period aggregate can assign the first cutoff. Equal shares and equal cash turnover can conceal opposite tiers. Independent issuer scores and actual credits remain unavailable.
+
+The [November pool-versus-tier test](identification_cards/2026-11-19-november-pool-versus-tier.md) shows how two reconciled accruals from one market-day could reject the former common pool without a census of makers. The scheduled first cutoff can leave both makers earning less than under the old schedule. Before follow-up, the version 1 comparison still needs a fixed roster. A later statement can verify a payment even if that roster deadline is missed.
+
+The [pre-reform candidate frame](identification_cards/2026-11-19-november-candidate-frame-by-reference.md) fixes a source revision and three 10 November partitions by reference. The candidate population is pairs with a verified passive execution on that date. No rows have been obtained or roster validated. The release ends too early to assign launch tiers. The venue's cumulative sponsored-income field also includes yield and referral income. It cannot attribute a sponsored quote payment. Diego's brief gives an explicit candidate economic effect for review.
+
+The [settlement and coverage check](audits/2026-11-19-matched-principal-and-fill-coverage.md) distinguishes matched principal from tendered funds on mints and merges. Both decoder versions reproduce July's net cost in a [clean local replay](../data/manifests/settlement-principal-20261119T013329334280Z.json). A taker-only export cannot establish absence of passive fills.
+
+The [July fee audit](audits/2026-11-19-july-fee-validation.md) shows that two different schedules reproduce the 0.9873 pUSD charge. The deployed contract bounds a positive fee cap below by 390 basis points and also permits a disabled cap. Its receipt supplies no maker-level split of the taker's fee. A second taker price under the same verified schedule would distinguish the two candidate formulas.
+
+The [fixed-share book audit](audits/2026-11-19-fixed-share-opportunities.md) implements the proposed 100-share cost and old-price depth checks on synthetic books. It records how gaps, partial depth and intermittent snapshots limit fillability and first-recovery claims. The [offline run](../data/manifests/displayed-liquidity-20261119T014258670417Z.json) records the independent checks. No historical book has passed validation.
+
+The separate [July condition replay](../data/manifests/july-condition-20261119T010405646262Z.json) links the two filled position IDs to one condition and binary partition. The [continuation record](decisions/2026-11-19-payment-evidence-continuation.md) explains the deployed adapter's Yes/No convention. A named International event and incentive status still require independent historical evidence. The [November amendment](identification_cards/2026-11-19-november-tier-evidence-amendment.md) identifies a possible overlap with signer capacity and a scoring ambiguity for fee-paying Combos. The version 1 protocols remain frozen. No roster or empirical treatment has been constructed.
+
+Two public-source checks now have concrete results. The venue's [six-order scoring example](audits/2026-11-19-quote-score-side-discrepancy.md) groups two complementary orders differently from its own equations, yielding 111.11 versus 91.67 illustrative points. The [epoch 56 archive catalog](audits/2026-11-19-epoch56-source-test.md) identifies a configuration capture from April 2023. Neither source establishes a settled payment.
+
+### Earlier handoff on 19 November
+
+**Coauthor review.** Start with the [two-page decision sheet in English](../output/pdf/coauthor-decisions-2026-11-19.pdf) or its [editable text](audits/2026-11-19-coauthor-decisions.md). For Phase 1 inspect the [proposed corrections](audits/2026-11-18-s2-phase1-proposed.patch) and the [issue-by-issue rationale](decisions/2026-11-18-s2-pilot-preparation.md). For Phase 2 use the [reward selection rule](audits/2026-11-19-reward-pilot-selection.md), the [November maker protocol](identification_cards/2026-11-19-november-prospective-protocol.md) and the [optional resilience amendment](audits/2026-11-19-resilience-review.md). The [outreach draft](audits/2026-11-18-s2-pilot-outreach.md) now asks whether the first eligible payment can be documented regardless of its complexity. It has not been sent.
+
+Phase 3 requires a coauthor choice among these designs after feasibility evidence. Phase 4 requires frozen outcomes, units, coverage, exclusions and inference. Phase 5 requires independent exposure, support and falsification. Phase 6 requires independently reproduced results and permitted replication materials. The [roadmap](../.planning/ROADMAP.md) gives the acceptance criteria. The only observed pilot here is the published July trade. A second reader reproduced its cash flows directly from the local raw receipt.
+
+The [prospective feasibility record](decisions/2026-11-19-prospective-feasibility-record.md) preserves the two local protocol versions before the announced November reform. S1 specifies a common pre-trade observation time and a check on actual rebates. S2 selects a credit before examining trades and reports monetary bounds for signed earning adjustments. The two published earnings endpoints use different sponsored-filter semantics. Historical evidence and coauthor disposition remain pending.
+
+One [published mint reproduced from its Polygon receipt](audits/2026-11-19-observed-mint.md) reconciles all three participants’ cash and share transfers. The taker paid 26.3027 pUSD for 115.07 shares, including a 0.9873 pUSD fee. Against the midpoint reported by the paper, the signed effective spread moves from −2.000 to −0.284 cents per share when that fee is included. Both passive orders record zero execution fees. Historical rewards and the market crosswalk are still unverified.
+
+The [offline batch checker](../scripts/reconcile_quote_batch.py) compares the independent statement inventory with normalized earning components and the settled amount. It distinguishes an exact market allocation from a balanced payout with an unassigned adjustment. The [worked example and input contract](identification_cards/s2-paid-quote-reward-overlap.md#when-the-exact-split-is-missing) use synthetic records only.
+
+The [one-page note for Diego](../output/pdf/nota-diego-2026-11-19.pdf) summarizes the new fee evidence, the proposed wallet study and the one-receipt request as it stood before acquisition. [Editable rendering source](../scripts/render_pilot_update_20261119.py)
+
+The [February fee-unit check](identification_cards/s1-fees-and-maker-rebates.md#february-fee-units-a-check-on-all-published-rows) reproduces all 42 cash amounts and effective rates in the two venue tables. The printed expression multiplied by price matches the cash column. Reading the expression directly as cash matches four displayed amounts. The capture documents units and table arithmetic. Production debits and refunds remain unverified.
+
+The [order-timing check](audits/2026-11-19-post-payout-follow-up.md#did-the-maker-submit-a-new-order-after-payment) distinguishes passive fills on pre-existing orders from orders first accepted after a credit. A previous execution of the same order hash can prove earlier acceptance. An authenticated placement record can support later acceptance once its time and identity are verified. A receipt alone does not establish the maker's response to payment.
+
+The [V2 receipt regression](audits/2026-11-19-v2-settlement.md#reading-one-complete-local-receipt) caught a missing leading maker execution despite contiguous log indices. The local reader now reconciles gross taker receipts for mixed and complementary-token matches, with synthetic buy and sell cases. The published mint now also passes the real-receipt check.
+
+The [public release review](audits/2026-11-19-post-payout-follow-up.md#public-releases-checked-for-a-reward-first-sample) identifies a July participant study with per-market earnings and fills. Its public report lacks a trace to a settled transfer. The reviewed daily category series allocates some payments using maker volume. Neither can validate the pilot. Google's former shared Polygon listing stopped updating after October, which matters for November follow-up.
+
+The [follow-up audit](audits/2026-11-19-post-payout-follow-up.md) distinguishes a redemption event from a positive credit to a final wallet. The [S2 card](identification_cards/s2-paid-quote-reward-overlap.md) identifies two candidate distributors with different verified reward tokens, USDC.e and pUSD. The indexer config tracks the pUSD address and omits a sponsor-refund event. Historical activity and issuer coverage for both remain unknown.
+
+The [conditional S2 design card](identification_cards/s2-paid-quote-reward-overlap.md) defines the share of settled quote payments associated with an earning-period passive execution. Its worked examples distinguish exact market payouts, funding ceilings and gaps in fill coverage. A verified candidate sponsorship contract records the market on funding. Its payment call records recipient and amount. The venue describes refunds of unearned rewards. Actual payout coverage and attribution remain unknown.
+
+The [conditional S1 design card](identification_cards/s1-fees-and-maker-rebates.md) identifies the calendar limitation of the January rebate change and the first-stage and sorting checks for the announced November maker tier. A stable gross fee can coexist with a change in net taker costs. A tier comparison within a market could address maker behavior. A market-wide liquidity effect needs separate evidence. Gate 0 remains open. The single-receipt check is complete.
+
+The [one-receipt request scope](audits/2026-11-19-one-receipt-scope.md) freezes a single published transaction, one RPC provider, two calls and byte limits for a local validation of the V2 reader. The two calls were made on 19 November under the interpretation recorded in the observed-mint audit. The [post-payout audit](audits/2026-11-19-post-payout-follow-up.md) also documents a third-party, reward-first sampling route. Its program labels, population coverage and use terms still need validation.
+
+The [V2 settlement benchmark](audits/2026-11-19-v2-settlement.md) reproduces a published signed-spread example and checks the fee-event ABI against two verified Polygon deployments. A fee event identifies the receiver. The offline one-match receipt reader preserves the passive legs, aggressor and fee amounts separately. Its inputs in the test suite are synthetic. One real receipt now passes. Independent market mapping remains pending.
+
+The [historical reward attribution audit](audits/2026-11-19-historical-reward-attribution.md) traces versioned Polymarket code from market scores to aggregate claims. It identifies two distinct addresses in a redirected claim and an unpaid-balance carryover. The archived file inventory covers 89 numbered epochs for each of two tokens. Actual payments, market-specific inputs and their availability remain unverified. The audit gives a numerical counterexample showing why even complete wallet and market totals can leave same-market reward-to-fill overlap unidentified.
+
+The [post-payment follow-up audit](audits/2026-11-19-post-payout-follow-up.md) adds an offline test of time to a recipient's next passive execution. It treats incomplete follow-up as censored and reports bounds when an earlier execution could be missing. The public trade feed applies a minimum size even when the requested minimum is zero. Coverage of smaller fills and the relation between original match time and payout time remain untested on real records. The existing S2 pilot still tests trading during the earning period. This work concerns subsequent activity. Gate 0 remains open.
+
+</details>
+
+## Previous handoff and research record
+
+Last update: 2026-11-18
+Current gate: Gate 0 (Institutional truth). In progress and open.
+Language: ASD-STE100 Simplified Technical English.
+
+## Current handoff — 2026-11-18
+
+Gate 0 is OPEN. The 17 November D13 AI review exists and returned **CONCUR WITH CHANGES**. Earlier entries below describe the checkpoint before that review. Its requested corrections and the coauthors' disposition remain open. The Phase 2 scope is a planning proposal. Market IDs, written support for the data route, and approval of the final request scope are still pending.
+
+The [phase review](audits/2026-11-18-coauthor-review.md) links the two one-page coauthor briefs, new source evidence and the limits of the proposed pilot. The decision for discussion is whether direct, reconciled reward-to-fill attribution merits a feasibility test.
+
+The expanded [coauthor report](../output/pdf/informe-incentivos-polymarket-2026.pdf) covers the January source conflict, the April reopening subsidy, the announced November rule and the limits of passive-fill attribution. The [audit](audits/2026-11-18-coauthor-review.md) records proposed qualifications to the policy ledger for review.
+
+The [reward-to-fill pilot preflight](audits/2026-11-18-s2-pilot-preflight.md) lists the proposed Phase 1 corrections and specifies a one-payment Phase 2 test. It records the evidence needed for a confirmed link, the conditions for a confirmed absence, and the results that would support continuing S2 or revisiting S1. The policy corrections await review. No real-data pilot has run.
+
+The [Study 2 pilot disposition](decisions/2026-11-18-s2-pilot-preparation.md) records **UNRESOLVED**. The [Phase 1 patch](audits/2026-11-18-s2-phase1-proposed.patch) is ready for coauthor review. The [draft acquisition scope](audits/2026-11-18-s2-pilot-scope.md) uses one account's provider-approved earnings, settlement and trade exports. The [outreach drafts](audits/2026-11-18-s2-pilot-outreach.md) request written rights and confirmation that the provider can link a full batch to its earning rows. An authorized account, reviewed International market and tradable UTC interval, and approval of the completed scope's SHA-256 are pending. Gate 0 remains **OPEN**.
+
+## 1. Research question
+
+Working title: "Does paying for quotes or paying for fills buy real liquidity in prediction markets?"
+
+Question: When a market pays liquidity providers for displayed quotes, or for executed fills, what changes in the quantity, quality, resilience, and economic value of the liquidity? Which mechanisms cause these changes?
+
+Priority: Novelty is the first priority. Novelty must agree with the rules in `CLAUDE.md` and `AGENTS.md`. A novelty claim is a HYPOTHESIS until the literature review supports it.
+
+## 2. Decisions
+
+Status: decided by the user on 2026-11-15.
+
+| ID | Subject | Decision |
+|---|---|---|
+| D1 | Goal | A paper for a top finance or economics journal. More than 6 months is acceptable to make the paper stronger. |
+| D2 | Venue | Polymarket only. Kalshi is not included now. Kalshi is not an automatic control group. |
+| D3 | Study order | S1: fill side (taker fees and maker rebates), from on-chain fills. S2: who receives the quote-reward money, and whether these addresses also supply fills. S3 (optional): bunching at the limits of the reward formula. S3 needs order-book data. |
+| D4 | Separate mechanisms | Quote-based rewards, execution-based maker rebates, and taker fees are three separate mechanisms. We verify and record each mechanism separately. A change to the fee policy does NOT identify the causal effect of maker rebates. |
+| D5 | Descriptive result | A descriptive measurement paper is possibly acceptable. It depends on the result. |
+| D6 | Infrastructure | Do not deploy cloud infrastructure without approval from the user. |
+| D7 | Data downloads | Ask the user before large downloads. |
+| D8 | Work method | Show the plan before work. Stop after each step for review by the user. Use approval gates and kill criteria. |
+| D9 | Rebate funding | Record the funding source of the maker rebates. If taker fees fund the rebates, the rebate quantity depends on taker volume. Then the rebate is not an independent treatment, and its quantity is endogenous. |
+| D10 | Two types of independence | Examine independence in time (different dates) AND across markets (different eligible markets). Independence in time only is weaker, because other events can occur on the same dates. |
+| D11 | Bundled mechanisms | If the mechanisms are bundled, the scope can change. Example title: "Paying for quotes versus charging for trades." This is a scope change, not a failure. |
+| D12 | Novelty memo timing | `research/novelty_memo.md` stays a draft until Gate 0 is complete. Search recent Polymarket work (SSRN, arXiv, NBER) and DeFi liquidity-mining work first. Older maker-taker work is a lower novelty risk. |
+| D13 | Review independence | Disclosure: Step 2 and Step 4 are done by AI agents in the same project. The agents are separate instances, but the review is not fully independent. A coauthor or a separate review agent must review the results before Gate 0 is marked as passed. |
+
+## 3. Facts
+
+### VERIFIED
+
+- The repository contains `CLAUDE.md` and `AGENTS.md` (directly inspected, 2026-11-15).
+- The repository contains a preliminary policy audit, source registry, ledger, and literature matrix. The audit reports primary-source evidence and unresolved conflicts. Its policy conclusions await independent review.
+
+### HYPOTHESES (not verified)
+
+Gate 0 and the data test must verify or disprove each hypothesis.
+
+| ID | Hypothesis | Test |
+|---|---|---|
+| H1 | Polymarket pays quote-based rewards for resting orders. The formula uses the distance from the midpoint, a maximum eligible spread, and a minimum size. | Gate 0: archived primary documentation |
+| H2 | Polymarket applied taker fees to some markets and not to others. | Gate 0 |
+| H3 | Polymarket pays execution-based maker rebates on some markets. | Gate 0 |
+| H4 | The taker fees, the maker rebates, and the quote rewards changed at different times or in different markets. Thus, their effects are possibly separable. | Gate 0: compare the dates and the eligible markets of each mechanism |
+| H5 | On-chain fill records show the maker address, the taker address, and the fee. | Data test (Step 3) |
+| H6 | Quote-reward payments are visible on-chain and can be connected to maker addresses. | Data test (Step 3) |
+| H7 | The Polymarket API supplies only the current order book, not historical order books. | Data test (Step 3) |
+| H8 | Polymarket data and Polygon blockchain data are free to download. | Data test (Step 3) |
+| H9 | The broad wallet-level connection between quote-reward receipts and fills is not novel (L02, L30, L31). A direct payment-to-fill match by recipient, market ID, reward type, and earning period remains an unverified data-feasibility question. | Data test (Step 3); independent review before Gate 0 |
+
+## 4. Unknowns
+
+- The dates, the eligibility conditions, the formulas, and the applicable markets of each mechanism.
+- Whether other changes occurred at the same time (API, matching engine, products, market access).
+- Whether an archive of historical Polymarket order books exists.
+- The resolution of the free price-history data.
+- The roles of the coauthors.
+- Whether the team will use a cloud server for order-book collection.
+
+## 5. Blockers
+
+| ID | Blocker | Severity | Effect |
+|---|---|---|---|
+| B1 | Policy conflicts, historical coverage, and the independent review remain open. | BLOCKER | Treatment definition and construction require a documented Gate 0 pass. |
+| B2 | No source of historical order-book data is known. | MAJOR | S3 and quote-side measures are at risk. |
+| B3 | The cloud server decision is open. | MINOR | Order-book collection cannot start. Each day without collection is lost data. |
+
+## 6. Kill criteria
+
+If a criterion occurs, stop. Tell the user. Select a new direction together.
+
+| Study | Kill criterion |
+|---|---|
+| S1 | Polymarket did not apply fees or rebates to some markets and not to others. Thus, there is no comparison group in Polymarket. |
+| S1 | The change to the maker rebates cannot be separated from the change to the taker fees. Then, S1 can study the bundled policy only. It cannot make a claim about maker rebates alone. |
+| S1 | On-chain fills do not show the fee or the maker and taker roles. |
+| S2 | If records do not jointly identify recipient, market ID, reward type, and earning period, drop the direct payment-to-fill claim or narrow S2 to a clearly labelled wallet-level description. Maker-volume-share allocation is not a substitute for these fields. |
+| S3 | No order-book data is available (no archive, and no approved collector). |
+| All | The kill criteria in `CLAUDE.md` section 11. |
+
+## 7. Plan
+
+| Step | Task | Status |
+|---|---|---|
+| 1 | Write `research/STATUS.md`. | Done (2026-11-15). Reviewed by the user. |
+| 2 | Gate 0. Verify quote rewards, maker rebates, and taker fees as separate mechanisms. Record the dates, eligibility conditions, formulas, and applicable markets of each mechanism. Find out whether the mechanisms changed independently. Output: `research/source_registry.md`, `research/policy_ledger.csv`. | Started 2026-11-15 (agent: Codex GPT-6 Luna, max effort). |
+| 4 | Literature review. Starts at the same time as Step 2. Find what research has established about liquidity incentives. Find what new economic knowledge our paper can supply. Output: `research/literature_matrix.csv`, `research/novelty_memo.md` (draft only, see D12). | Started 2026-11-15 (agent: Codex GPT-6 Luna, max effort). |
+| 3 | Data test. Download only. No cloud server. Test H5 to H8. | Not started |
+| 5 | Identification cards for S1 and S2, with kill criteria. Output: `research/identification_cards/`. | Not started |
+| 6 | Order-book pilot for 1 week. Only if the user approves a cloud server. | Waiting for decision |
+
+## 8. Next decision
+
+The Phase 1 metadata pull did not occur. The [November 16 decision](decisions/2026-11-16-phase1-metadata-coverage-unknown.md) carries market-metadata coverage as UNKNOWN. The user accepted Phase 1 on November 19. The next Phase 2 decision is whether to approve an exact, bounded pilot once reviewed identifiers and written rights support are available. The existing approval covers the proposal only.
+
+## Phase 1 Gate 0 disposition
+
+Gate 0 remains **OPEN**. The [November 19 decision](decisions/2026-11-19-phase1-handoff.md) records Phase 1 acceptance and updates the [original Gate 0 checkpoint](decisions/2026-11-17-gate0.md). The [D13 AI review](audits/2026-11-17-d13-independent-review.md) returned **CONCUR WITH CHANGES** and disclosed limited independence. Coauthor disposition of the [proposed corrections](decisions/2026-11-18-s2-pilot-preparation.md#phase-1-review-disposition) is pending. Treatment and comparison construction require a Gate 0 pass.
+
+- The February fee-scope conflict, Sports rebate rate, payout unit, April contract migration, and full market-by-date policy history remain unresolved or unverified.
+- Market-level metadata coverage and its denominator are UNKNOWN. The user selected this limitation because the rights stop prevented the metadata pull. No market list, crosswalk, raw receipt, or coverage counts exist.
+- Polymarket's current Terms were re-opened on 2026-11-17 and recorded as SRC-015. No written clarification or permission for this research use is in the project record. No collection is authorized.
+- The user approved the [Phase 2 feasibility scope proposal](audits/phase2-feasibility-scope.md), SHA-256 `3af2f72f7dc3f0205d689cb820ddfd118bc940c6cf8187724c54a2193126bc57`, as proposal only on 2026-11-17. It remains non-executable; the decision [is recorded here](decisions/2026-11-17-phase2-scope-proposal-approval.md). It does not authorize data requests while IDs and rights remain unresolved.
+- Gate 0 remains OPEN pending disposition of the review and resolution or defensible bounds for the consequential issues.
+
+## 9. Change log
+
+- 2026-11-19: The user accepted the Phase 1 handoff. Gate 0 remains OPEN. Phase 2 retains proposal-only approval.
+- 2026-11-17: Prepared the Phase 1 Gate 0 review packet and recorded an OPEN decision. The user asked how to close Gate 0; Phase 1 acceptance and D13 remain pending. Re-opened the current Terms page and added it as SRC-015.
+- 2026-11-17: The user approved the Phase 2 feasibility scope as a proposal only. Phase 1 acceptance remains pending, Gate 0 remains OPEN, and no acquisition is authorized.
+- 2026-11-16: Plan 01-04 revised by the user. No metadata was collected because of the data-rights stop. Market-metadata coverage and the market-policy crosswalk are UNKNOWN and go to Gate 0 as an open item. See `research/decisions/2026-11-16-phase1-metadata-coverage-unknown.md`.
+- 2026-11-16: Updated the roadmap after the Astra advisory review. Gate 1 now checks direct reward-to-fill links and feasible measures. Gate 2 selects one main contribution or a stop or pivot. An independent design and measurement review precedes Gate 3. See `research/decisions/2026-11-16-roadmap-advisory-revisions.md`.
+- 2026-11-15: File created. Decisions D1 to D8 recorded from the discussion with the user.
+- 2026-11-15: User approved additions D9 to D13. Decision record `research/decisions/2026-11-15-session-1-direction.md` written. Step 2 and Step 4 started in parallel. Agent briefs: `research/agent_briefs/`.

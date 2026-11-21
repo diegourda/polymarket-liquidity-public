@@ -1,0 +1,44 @@
+{
+  "run_id": "credit-register-schema-20261119T013516Z-cbdd75f3",
+  "created_at_utc": "2026-11-19T01:35:17.145173+00:00",
+  "scope": "Published machine-readable API description and address-resolution documentation at pinned pre-cutoff version; schema metadata only.",
+  "cap_bytes": 600000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/openapi.json",
+      "started_utc": "2026-11-19T01:35:16.002361+00:00",
+      "path": "data/raw/credit-register-schema-20261119T013516Z-cbdd75f3/schema.body",
+      "http_status": 200,
+      "bytes": 503393,
+      "complete": true,
+      "sha256": "6286cac6cee6a7ce2dcb08badc4ee793f4b283e9ada1f160d982f2e6aed60642",
+      "final_url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/openapi.json",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:35:16.488030+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/snippets/owner-addresses.mdx",
+      "started_utc": "2026-11-19T01:35:16.488060+00:00",
+      "path": "data/raw/credit-register-schema-20261119T013516Z-cbdd75f3/owner-note.body",
+      "http_status": 200,
+      "bytes": 387,
+      "complete": true,
+      "sha256": "3a4248cedecc0c1b909e79573faf910518b196da161f9591e88c3edc9a5134f7",
+      "final_url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/snippets/owner-addresses.mdx",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:35:16.820477+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/data/overview.mdx",
+      "started_utc": "2026-11-19T01:35:16.820501+00:00",
+      "path": "data/raw/credit-register-schema-20261119T013516Z-cbdd75f3/overview.body",
+      "http_status": 200,
+      "bytes": 13011,
+      "complete": true,
+      "sha256": "b515934f8c366d4219f81278c7bb268397c55f771f0aaa10ed137bdcb4148758",
+      "final_url": "https://raw.githubusercontent.com/joinQuantish/docs/36cfde072a9628a8f63ecb21b58ea4f87f0b03c7/data/overview.mdx",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:35:17.144841+00:00"
+    }
+  ]
+}

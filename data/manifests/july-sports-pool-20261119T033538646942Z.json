@@ -1,0 +1,54 @@
+{
+  "run_id": "july-sports-pool-20261119T033538646942Z",
+  "created_at_utc": "2026-11-19T03:35:38.646942+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "research_plan_version": "Retrospective documentary supplement. July outcomes already public.",
+  "mode": "exploratory",
+  "question": "Does the July fee schedule change gross pool funding on an unchanged reference fill?",
+  "estimand": "Eligible gross pool contribution and taker commission in collateral per reference fill.",
+  "treatment_definition": "July 10 Sports announcement. Pre 0.03 and 25%, post 0.05 and 15%. Conflicting 20% post share modeled separately.",
+  "outcomes": [
+    "Commission",
+    "Pool contribution before allocation",
+    "Reported half-spread plus gross fee per share"
+  ],
+  "sample": "Synthetic 100 shares at 0.50. Separate published averages across 120 pre and 167 post MLB games.",
+  "input_manifests": {
+    "data/manifests/published-sports-cost-20261119T033127Z-48557419.json": "906adeb92fb7e2b3e54a4856c6f83523986e50428a86c0a6cb241cd573e22634",
+    "data/manifests/fee-month-documents-20261119T033022028699Z.json": "0db960c775469fca8b175d4071ae2e7a556000d19723a3db1af3869031a4ea9e"
+  },
+  "config_hash": "5ae111593e487084e573899b6857da88b924c0fd0a541ea16d760e68c32bfaeb",
+  "environment_lock_hash": null,
+  "environment_note": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "random_seed": null,
+  "estimator": "Exact fractions. Published MLB means transcribed from publisher.",
+  "inference": "No unaffected comparison or individual maker payments.",
+  "outputs": [
+    "research/identification_cards/s1-fees-and-maker-rebates.md#july-sports-fees-and-maker-pool-funding"
+  ],
+  "known_limitations": [
+    "Effective clock, allocation base, distributed pool and actual credits unverified. Underlying game and book records unavailable for replay.",
+    "Rounded quoted costs exclude size and personal rebates."
+  ],
+  "results": {
+    "published_cents_per_share": [
+      "1.22",
+      "1.74"
+    ],
+    "reported_games": [
+      120,
+      167
+    ],
+    "reference_gross_fee": [
+      "0.75",
+      "1.25"
+    ],
+    "reference_pool_old_announced_and_alternative": [
+      "0.1875",
+      "0.1875",
+      "0.25"
+    ],
+    "constant_half_spread_example_cents": "0.50"
+  },
+  "replay_python_from_repo_root": "inputs={'data/manifests/published-sports-cost-20261119T033127Z-48557419.json': '906adeb92fb7e2b3e54a4856c6f83523986e50428a86c0a6cb241cd573e22634', 'data/manifests/fee-month-documents-20261119T033022028699Z.json': '0db960c775469fca8b175d4071ae2e7a556000d19723a3db1af3869031a4ea9e'}\nfrom pathlib import Path\nfrom fractions import Fraction as F\nfrom html import unescape\nimport json,hashlib,re\ndef read(row):\n    raw=Path(row['path']).read_bytes()\n    assert int(row.get('status',row.get('http_status')))==200\n    assert hashlib.sha256(raw).hexdigest()==row['sha256'] and len(raw)==row['bytes']\n    return ' '.join(unescape(re.sub('<[^>]+>', ' ',raw.decode('utf8'))).split())\na,b=map(Path,inputs)\nfor path,digest in inputs.items(): assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==digest\nr,=json.loads(a.read_bytes())['requests']\nassert r['complete']\nstudy=read(r)\nv,=[v for v in json.loads(b.read_bytes())['responses'] if v['name']=='venue-changelog']\nvenue=read(v)\nfor term in ('about 1.22','about 1.74','120 games before','167 after','03:00 UTC','25% to 15%','15 days before','26 days after'): assert term in study,term\nassert 'from `0.03` to `0.05` at midnight UTC' in venue and '25% to 15% of collected taker fees' in venue\nbasis=100*F('.5')*(1-F('.5'))\nfees=[basis*r for r in (F('.03'),F('.05'))]\npool=[fees[0]*F('.25'),fees[1]*F('.15'),fees[1]*F('.20')]\nassert fees==[F('.75'),F('1.25')]\nassert pool==[F('.1875'),F('.1875'),F('.25')] and pool[2]/pool[0]==F(4,3)\npre_q=F('.4')*(1-F('.4'))\npost_q=F(4,5)*F('.45')*(1-F('.45'))+F(1,5)*F('.5')**2\nassert F('.5')+3*pre_q==F('1.22') and F('.5')+5*post_q==F('1.74')\nprint(json.dumps(dict(published_cents_per_share=['1.22','1.74'],reported_games=[120,167],reference_gross_fee=['0.75','1.25'],reference_pool_old_announced_and_alternative=['0.1875','0.1875','0.25'],constant_half_spread_example_cents='0.50')))"
+}

@@ -1,0 +1,20 @@
+{
+  "run_id": "published-book-margins-20261119T034044735880Z",
+  "created_at_utc": "2026-11-19T03:40:44.735880+00:00",
+  "mode": "exploratory",
+  "input_manifest": "data/manifests/published-100-share-books-20261119T033855173324Z.json",
+  "input_manifest_sha256": "5713834763e85fb2d884ff09bd6127863580dc2f9c92aa32bffc15437a3fb6fe",
+  "question": "What can reported marginal counts establish about the same book supporting 100 first-token shares on each side at the published read?",
+  "estimator": "Exact finite-set intersection bounds, monotonic quantity, conventional nearest rounding of published percentages.",
+  "inference": "Partial identification under the source denominator; no individual book matching, execution or policy exposure.",
+  "replay_python_from_repo_root": "from pathlib import Path\nfrom fractions import Fraction as F\nimport json,hashlib,subprocess\np=Path(manifest['input_manifest'])\nassert hashlib.sha256(p.read_bytes()).hexdigest()==manifest['input_manifest_sha256']\nbase=json.loads(p.read_bytes()); counts=base['results']\nz=next(p for p in base['input_manifests'] if 'fixed-size-archived-paper-' in p)\ny=Path(z); assert hashlib.sha256(y.read_bytes()).hexdigest()==base['input_manifests'][z]\nd=json.loads(y.read_bytes())['requests'][0]; paper=Path(d['path']); assert hashlib.sha256(paper.read_bytes()).hexdigest()==d['sha256']\nt=' '.join(subprocess.check_output(['pdftotext','-raw',str(paper),'-']).decode().split())\nfor q in ['65% of books could absorb 1,000 contracts sold','Selling 10,000 contracts: could fill 96.7% 24.4%', '246 of the 316 books', 'In 156 of those books','In 182 of them','At random 100 contracts 96.8% 0.49']:\n    assert q.lower() in t.lower(),q\nn=counts['screened_random']; b=counts['screened_busy']\ndef rounded_counts(n,r,half):\n    return [a for a in range(n+1) if abs(F(100*a,n)-r)<half]\nrandom_sells=rounded_counts(n,65,F(1,2)); busy_sells=rounded_counts(b,F('96.7'),F(1,20))\nassert random_sells==[204,205,206] and busy_sells==[174]\nfull=counts['screened_random_full']; best=n-182\nresult={'random_joint_lower':min(random_sells)+full-n,'busy_joint_lower':busy_sells[0]+counts['screened_busy_full']-b,'random_zero_reported_volume_buy_lower':246+full-n,'random_full_at_best':best,'random_full_walked':full-best,'busy_full_at_best':156,'busy_full_walked':counts['screened_busy_full']-156}\nassert list(result.values())==[194,174,236,134,172,156,24]\nprint(json.dumps(result,sort_keys=True))",
+  "results": {
+    "busy_full_at_best": 156,
+    "busy_full_walked": 24,
+    "busy_joint_lower": 174,
+    "random_full_at_best": 134,
+    "random_full_walked": 172,
+    "random_joint_lower": 194,
+    "random_zero_reported_volume_buy_lower": 236
+  }
+}

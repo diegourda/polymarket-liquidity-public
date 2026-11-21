@@ -1,0 +1,28 @@
+{
+  "run_id": "brazil-holiday-bound-20261119T035226237017Z",
+  "created_at_utc": "2026-11-19T03:52:26.237017+00:00",
+  "mode": "exploratory",
+  "question": "Does the identified Lula YES book support full 100-share buys during the announced holiday, and does the public aggregate bound an absolute cash price?",
+  "sample": "One named election, 15 collection snapshots within one post-result-update window, 2026-10-25 [22:06,23:24) UTC.",
+  "inference": "Bounds conditional on the published valid ask sizes and prices; no representative frequency or causal/fee attribution. Intersection count applies only to the medians of the same 15 observations.",
+  "input_manifests": {
+    "data/manifests/brazil-holiday-aggregate-20261119T035038752113Z.json": "9f7f0fa90d2242ff60de61ae2b629aad45d172d780d036e851fa5d42f23b808e",
+    "data/manifests/brazil-holiday-method-20261119T035013340537Z.json": "5e04951bf16b40bd5c10533540c2f4860795d61047eb0445974512fe2917fdb0",
+    "data/manifests/brazil-holiday-identifiers-20261119T035100444895Z.json": "d5a5f14bf45c751a3adaa0fa6a7ad079ecc76469040851392eaff95d7d12d8d8",
+    "data/manifests/july-condition-20261119T010405646262Z.json": "a73b3a89c787cc298500073eb5c3a1e2361c94af65852ccba9771355fc36e9c8",
+    "data/manifests/october-holiday-docs-20261119T033202589289Z.json": "cf447b34bd35988ea4e47f91783cc5977a4d6213915217f77d0dc67a8458b66f",
+    "data/manifests/brazil-holiday-case-20261119T034944396409Z.json": "ef8f1681808a076f39a0f827cf9cd456fefe315a16313c1e1b345a4510e0de32"
+  },
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "replay_python_from_repo_root": "from pathlib import Path\nimport ast,json,hashlib,subprocess,sys\nfrom fractions import Fraction as F\nfrom datetime import datetime,timezone,timedelta\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\npaths={};records={}\nfor p,digest in manifest['input_manifests'].items():\n    file=Path(p); assert sha(file)==digest; j=json.loads(file.read_bytes())\n    for req in j.get('requests',[]):\n        if 'path' in req and 'name' in req:\n            b=Path(req['path']); assert sha(b)==req['sha256']; records[req['name']]=b\n    paths[file.name.split('-2026')[0]]=j\nsrc=Path('scripts/check_july_condition.py'); assert sha(src)==paths['july-condition']['worktree_scripts_sha256'][src.as_posix()]\nsys.path.insert(0,str(src.parent.resolve()))\nfrom check_july_condition import openssl_binary,root_position\nop=openssl_binary()\ndef keccak(b):return subprocess.run([op,'dgst','-keccak-256','-binary'],input=b,capture_output=True,check=True).stdout\njuly=json.loads(subprocess.check_output([sys.executable,'-B',str(src)])); collateral=int(july['collateral'],16)\ndef declared(path,var):return next(ast.literal_eval(n.value) for n in ast.parse(path.read_bytes()).body if isinstance(n,ast.Assign) and any(isinstance(x,ast.Name) and x.id==var for x in n.targets))\ncid,yes,no=declared(records['build_pm_trades'],'MARKETS')['winner_lula']\nassetmap=declared(records['fetch_hf_orderbook.py'],'TOKENS')\nassert assetmap[yes]=='winner_lula_yes' and assetmap[no]=='winner_lula_no' and declared(records['fetch_pm_dataapi'],'MARKETS')['winner_lula'][0]==cid\nposition=[root_position(bytes.fromhex(cid[2:]),collateral,k,keccak) for k in (1,2)]\nassert position==[int(yes),int(no)]\nassert all(root_position(bytes.fromhex(cid[2:]),int('2791bca1f2de4661ed88a30c99a7a9449aa84174',16),i,keccak)!=j for i,j in zip([1,2],position))\nagg=json.loads(records['tradeability-summary'].read_bytes(),parse_float=F); a=agg['pm_book']; assert a['snapshots']==15\nassert a['ask_usdc_2c_min']>1146 and a['ask_tokens_5c_min']==F('9014.24')\nn=a['snapshots']; majority=(n+1)//2; shared=2*majority-n; assert shared==1 and a['ask_tokens_5c_min']>=100\nmax_cost=100*a['ask_usdc_5c_median']/a['ask_tokens_5c_median']; assert F('56.30553')<max_cost<F('56.30554')<F('56.31')\nfor local,utc in [('19:06','22:06'),('20:24','23:24')]:\n    t=datetime.fromisoformat('2026-10-25T'+local).replace(tzinfo=timezone(-timedelta(hours=3)));assert t.astimezone(timezone.utc).strftime('%H:%M')==utc\nprint(json.dumps(dict(condition=cid,yes=yes,no=no,first_snapshot_count_lower=shared,at_least_one_principal_usd_ceiling=56.31,all_snapshots_2cent_buy_count=15,all_5cent_band_shares_min=float(a['ask_tokens_5c_min']),sample_lula_equivalent_vwap=float(agg['polymarket']['vwap'])),sort_keys=True))",
+  "results": {
+    "all_5cent_band_shares_min": 9014.24,
+    "all_snapshots_2cent_buy_count": 15,
+    "at_least_one_principal_usd_ceiling": 56.31,
+    "condition": "0xdf8e2dc5860027decbe6164555c3c1c9645c3bd33e16b9dc57ca87125047d4a8",
+    "first_snapshot_count_lower": 1,
+    "no": "79191939610100241429039499950443680906623179487184628479206155805558220344190",
+    "sample_lula_equivalent_vwap": 0.7704367802248648,
+    "yes": "30630994248667897740988010928640156931882346081873066002335460180076741328029"
+  }
+}

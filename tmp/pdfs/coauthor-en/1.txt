@@ -1,0 +1,109 @@
+ opportunity nobody took.
+
+Sponsors can add money to the native reward pool. The sponsor chooses the market and budget, and providers are paid under the scoring rule. For a 2026 study, I would record native and sponsored amounts separately, along with the asset and earning period. Funding a pool does not make an address a recipient.
+
+## Fees and allocation from January to April 2026
+*Evidence annex | Fees and allocation*
+
+For 15-minute crypto, the changelog dates the start to January 5. The manual captured on January 6 said 100% of fees would be distributed in proportion to executed maker volume within each market. The January 22 capture specifies 100% from January 9 to 11 and 20% from January 12 to 18. The published rule is documented before January 9. The first fee deduction and payout still need verification. The category “crypto” alone is insufficient to assign a rate.
+
+### How the pool was allocated
+
+On January 16, the changelog records a documentation update on allocation by volume and by fee equivalent. A February 20 capture dates the 20% share and weighting by the fee curve for the 15-minute product to January 19. The page captured on January 22 still described volume weighting. Under fee weighting, two makers with equal volume can earn different amounts if they trade at different prices. The February changelog presents per-market calculation as new, although the January capture already described it. A study of the weighting change would need to date its implementation and verify which pool was used.
+
+### New market cohorts
+
+Five-minute crypto launched on February 12 with fees and a 20% maker share. Fees for newly created NCAAB and Serie A markets and a 25% share were announced for February 18. A help page archived on February 26 still mentioned only 15-minute crypto. The market fee guide and February changelog provide more detail on the published eligibility of new cohorts. Neither identifies the first block in which a fee was charged.
+
+The March 6 expansion covered new crypto markets, including one-hour, four-hour, daily, and weekly markets. The March 30 announcement included crypto, sports, finance, politics, economics, culture, weather, technology, mentions, and other markets. Geopolitics remained exempt. The June guide still described several of these expansions as future changes. Without historical settings, I would leave the markets affected by this discrepancy unclassified.
+
+### A fee discrepancy we can check by hand
+
+In the February guide, for 100 contracts at 0.50, the crypto coefficient was 0.25 and the exponent was 2. The printed equation gives 100 × 0.25 × (0.5 × 0.5)² = 1.5625. The table gives 0.78 currency units, or 1.56% of the 50-unit notional. Multiplying by price again reproduces the table at that point. We need to test both expressions at other prices, on both buys and sells, and identify which asset was charged. Using the current page to reconstruct January fees would erase this discrepancy.
+
+## Simultaneous changes from April to November 2026
+*Evidence annex | Overlapping changes*
+
+The April 17 announcement scheduled the CLOB V2 migration. The April 28 announcement confirmed the launch, the change in contracts, and the need to repost orders. Polymarket announced $500,000 in quote rewards for the first two hours of the reopening and another $500,000 for the rest of the day. The book and incentives reset together. Measuring an increase in depth on April 28 would mix order reposting, the special incentive, and access to different trading channels.
+
+### Sports and crypto over the summer
+
+For March Madness, Polymarket announced more than $2 million on March 17 across pre-game and in-play markets, with a stated minimum quote age of 3.5 seconds. During the World Cup from June 11 to July 19, limits varied by match, tournament stage, and whether the game was in play. On July 2, the minimum price increment fell to 0.0025 in selected World Cup markets. That change alone allowed orders at previously unavailable prices. Sports parameters also changed on July 10.
+
+For the sports rebate after that announcement, the changelog and July 14 fee guide give 15%, while the July 21 help article gives 20%. Sports schedules from different generations also coexisted. Candidate values in the documents are 15% and 20% for the new schedule and up to 25% where the schedule is unknown. These are figures from the documents, with no observed payments or statistical interval behind them. NFL and NCAAF had a promotional coefficient of 0.03 in October. The rebate applied during that promotion is still unverified.
+
+In August, the announced crypto budget was $1 million for markets settling by TWAP. The allocations were $550,000 for five-minute markets, $350,000 for fifteen-minute markets, and $100,000 for four-hour markets. The final-price calculation window changed again on August 14 for five-minute markets. The taker delay also changed in August and September. Wang finds an interruption and describes related payments through September 5 in the setting studied. The August announcement, the last active configuration, and the final payout can have different dates.
+
+### What November's announcement says
+
+The November 16 announcement schedules the change for November 20 at 23:59 UTC. A phased migration of new markets to Protocol V2, which would use ExchangeV3, is also planned from November 23. Existing CTF markets are expected to keep their contracts. A window spanning both announcements needs to identify the generation, cohort, and asset. The calendar date alone is insufficient.
+
+## Can we estimate the effect of the rebate separately?
+*Research design annex | Fee study*
+
+The taker's cost is the fee ultimately paid. The maker's expected benefit also depends on the chance that someone fills the order and the amount the maker would receive if that happens. Using realized daily payouts as treatment would be circular because payouts already reflect the volume we want to explain. Isolating the maker incentive requires a change in the allocation rule while taker costs remain comparable.
+
+### Three comparisons worth testing
+
+January offers two possible changes. On January 12 the share going to makers fell. Around January 19, weighting by fee equivalent appears, with the documented share at 20%. The second change could alter incentives for fills nearer the center or the ends of the price range. Prices themselves respond to news and time to expiry. I would look for comparable recurring series, define exposure using prior data, and check taker costs at the same price, size, and side. January 9 to 11 ran Friday through Sunday. With only one subsequent week and no valid comparison, I would keep the conclusion descriptive.
+
+July shows why the base of the percentage matters. Under the same fee curve, which is linear in the coefficient, at a price of 0.50 and for 100 contracts the illustrative fee rises from 0.75 to 1.25. Under the announced shares, 25% of 0.75 and 15% of 1.25 both equal 0.1875. This is a hypothetical contribution to the pool. Individual payouts still depend on other makers, fills, the applicable rate, and rounding. The higher taker cost does change the incentive to cross the spread. For October, I would compare the NFL/NCAAF promotion with other leagues only after verifying the rebate, season, and conditions of play.
+
+November introduces variation among participants in the same market. The announced maker thresholds are 200,000, 1 million, 4 million, and 10 million in weighted volume over 30 days. Rates would rise from 0% to 3%, 7%, 10%, and 15%. A wallet can change tiers precisely because it chose to trade more. Before using a threshold, we would need to reconstruct prior volume, check for trading in anticipation of the change or clustering near the cutoff, and verify that earlier activity is comparable. The taker rebate also changes. The announcement and threshold crossings alone do not provide an experiment.
+
+### What outcome would justify saying liquidity improved?
+
+Using a sample with valid order books, I would measure the cost of buying or selling a fixed number of contracts relative to the immediately preceding midpoint, with fees in the same units. I would report how often there was insufficient depth to trade that quantity. New contracts have no history of their own before launch. I would use earlier cohorts in the same series at the same market age and time to expiry. If placebo dates fail, rewards change at the same time, or comparable markets are unavailable, I would drop the causal claim.
+
+## The November 20 changes by category
+*Evidence annex | Announced rules*
+
+As of November 18, the current guide calculates taker fees as number of contracts × coefficient × price × (1 − price), with price in dollars per contract. For example, 100 contracts at 0.50 and a coefficient of 0.05 generate $1.25 in fees on $50 notional. That is 2.5% of notional. Calling the coefficient a “5% fee” would be misleading. These are the parameters from the November guides. Historical data require the rule version for each market.
+
+### Published and announced coefficients
+
+The current crypto coefficient is 0.07. The announced schedule lists 0.05 for five- and fifteen-minute BTC up-or-down markets and 0.01 for other crypto categories. Finance and technology would move from 0.04 to 0.05. Politics would move from 0.04 to 0.05 for elections and to 0.01 for the rest, except geopolitics. Economics, culture, and weather would move from 0.05 to 0.01, and mentions from 0.04 to 0.01.
+
+The general guide keeps sports at 0.05, and the reform explicitly includes NFL and college football at that coefficient. Other/general markets and combo contracts are listed at 0.05 in both tables. Combo contracts have their own rule even if one of their legs is geopolitical. Geopolitics stays at 0. This compares two general schedules. Any series retaining an older or promotional rate needs a separate comparison.
+
+### Why two makers could earn different amounts on the same trade
+
+Under the pool system, the participant's execution share is calculated within each market. The current general schedule allocates 20% of fees to the crypto pool, 15% to sports according to the technical guide, and 25% to several other categories. Under the announced system, the maker's previous 30 days matter. At a price of 0.50, each contract adds 0.25 units of weighted volume regardless of the notional used in a dollar-volume report. Combos and fee-free fills are excluded from maker rebates.
+
+On the taker side, Bronze and Silver tiers, category multipliers, and one-time tier-up bonuses would also be removed. Below 200,000 in weighted volume, the announced taker rebate would be zero. Beyond that, the announced rates are 10%, 25%, 40%, 50%, and 60%. To study who ultimately bears the costs, record gross fees, maker rebates, and taker rebates separately. An address can act as a maker on some trades and a taker on others.
+
+Dating actual exposure would require effective settings for the contract and participant and a first compatible receipt for each cohort. The fee changes and the following week's protocol migration have different schedules. This review predates both.
+
+## What other researchers have already measured
+*Literature annex | Overlap with the paper*
+
+Wang (2026) is the closest prior study for wallets. Wang identifies 16,128 addresses that traded five-minute BTC contracts from August 7 to 31. Those addresses received $324,000 in rewards across all markets. To attribute $160,000 to the contract studied, Wang allocates each address's payouts by the share of its maker volume traded there. Addresses that never traded BTC are outside that population. The 71% the study attributes to wallets classified as makers answers a different question from how much was paid for quoting in the specific condition and on the day a fill occurred.
+
+### What the most recent evidence adds
+
+A November 17 Polytrading note compares rewards and trading results for 41 wallets. It reports trading losses for 37. The authors say they did not retain the observation period, exact attribution method, or selection rule. It provides context on provider profitability. Its published data cannot reconstruct total rewards for a market. OrcaLayer publishes rules for classifying providers and makers using payments, frequency, and passive volume. A wallet can meet a standing classification even when the payment and trade occurred in different markets.
+
+Singh collects distributor transfers from November 2023 through July 2025 and explicitly describes the difficulty of assigning them to markets. Prakash observes reward settings being removed from certain BTC series in 2025. Settings can show when a pool stopped being offered. Identifying who was paid requires settlement records and a breakdown of the earnings.
+
+### What a market-quality study requires
+
+Qin and Yang already study the introduction of Polymarket fees using a market-month panel. In Section 5 they find evidence of pre-existing trends in measures of toxic order flow and illiquidity. Another before-and-after regression by category would add little and inherit the comparability problem. Our outcome requires reconstructing the price available after fees and the number of contracts available at that price. Dubach documents how correctly attributing fills and observing order lifetimes pose different measurement problems.
+
+On the Toronto Stock Exchange, Malinova and Park compared securities subject to changes in the allocation of fees. Quoted spreads could narrow without a statistically clear reduction in effective trading costs including fees in the subsample with stable total fees. For Polymarket, I would keep both measures and explain how much of the change comes from price and how much from explicit charges. The evidence reviewed supports testing direct market attribution. Whether the method is new and whether the data can support it remain open.
+
+## How to reconcile earnings with payouts
+*Measurement annex | Wallet study*
+
+The starting point is an address credited with quote earnings. The daily statement includes condition_id, maker_address, asset_address, and amount. It requires authentication and returns paginated results. The activity history distinguishes quote rewards, maker rebates, and taker rebates. The REWARD example shows a wallet, transaction, time, and amount. A trade's condition in another row of the same history cannot be assigned to the payout.
+
+### Reconciling one account
+
+For each account and asset, I would collect the breakdown for all markets included in the settlement. I would verify the earning day and payment time, preserving the original time zone and transaction ID. The guide describes payments around midnight UTC for the previous day. Daily earnings below the $1 minimum are neither paid nor carried forward. Applying the threshold to each market row before summing could drop valid components of a payout. If the amounts differ, I would retain the balance and check the threshold, timing, rounding, and possible partial payments. An amount with several possible explanations remains unresolved.
+
+For the market-level endpoint, sponsored=true means sponsored earnings only. For the totals endpoint, the guide says the same setting includes both native and sponsored earnings, with an optional breakdown. I would record endpoint, version, parameter, and asset before summing. Maker rebate tables contain condition and day, but by construction they return participants with fills. Using them to identify quote rewards would bias measured overlap upward.
+
+A distributor's published interface shows what gets lost when tracing a payment to a market. The Sponsored event carries the funded market ID, sponsor, and interval. DistributedRewards carries the recipient and amount. The contract documents incoming funding and outgoing provider payments using different fields. It remains unverified whether this emitter covers the native program or the pilot dates.
+
+### Worked example
+
+An account earns 0.80 in one market and 0.70 in another, in the same asset and cycle. If the full statement reconciles to an identified program payout of 1.50, a passive fill 

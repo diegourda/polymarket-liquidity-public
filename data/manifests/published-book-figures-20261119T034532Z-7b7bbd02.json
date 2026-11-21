@@ -1,0 +1,66 @@
+{
+  "run_id": "published-book-figures-20261119T034532Z-7b7bbd02",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://zenodo.org/api/records/24292871/files/book-read-2026-11-11.json/content",
+      "started_utc": "2026-11-19T03:45:32.023177+00:00",
+      "ended_utc": "2026-11-19T03:45:32.338696+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/24292871/files/book-read-2026-11-11.json/content",
+      "content_type": [
+        "text/plain; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 3975,
+      "sha256": "5dd9582d4d332dd3e96884b446b6ca24e1d69a895fe7eed437cc92ba56967386",
+      "path": "data/raw/published-book-figures-20261119T034532Z-7b7bbd02/book-read-2026-11-11.json.body"
+    },
+    {
+      "url": "https://zenodo.org/api/records/24292871/files/book-read-2026-10-19.json/content",
+      "started_utc": "2026-11-19T03:45:32.338781+00:00",
+      "ended_utc": "2026-11-19T03:45:32.651825+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/24292871/files/book-read-2026-10-19.json/content",
+      "content_type": [
+        "text/plain; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 3861,
+      "sha256": "62ddf0cc551944441a8356167fe379fa9ed3df3e4521a9ddbdbbd3e119c04753",
+      "path": "data/raw/published-book-figures-20261119T034532Z-7b7bbd02/book-read-2026-10-19.json.body"
+    },
+    {
+      "url": "https://zenodo.org/api/records/24292871/files/book-read-2026-11-11-desk-measures.json/content",
+      "started_utc": "2026-11-19T03:45:32.651882+00:00",
+      "ended_utc": "2026-11-19T03:45:32.908697+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/24292871/files/book-read-2026-11-11-desk-measures.json/content",
+      "content_type": [
+        "text/plain; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 4184,
+      "sha256": "6140c904ce012a3fe0ad454411abc6dff2c4560dfe8353babdbf3a037144ebc5",
+      "path": "data/raw/published-book-figures-20261119T034532Z-7b7bbd02/book-read-2026-11-11-desk-measures.json.body"
+    },
+    {
+      "url": "https://zenodo.org/api/records/24292871/files/test_vwap_depth.py/content",
+      "started_utc": "2026-11-19T03:45:32.908748+00:00",
+      "ended_utc": "2026-11-19T03:45:33.169522+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/24292871/files/test_vwap_depth.py/content",
+      "content_type": [
+        "application/octet-stream"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 3427,
+      "sha256": "7fe7de9e9afc4db0bd85a983f0a392a6cc999482c6f43dbc6d6ba5c54ace4874",
+      "path": "data/raw/published-book-figures-20261119T034532Z-7b7bbd02/test_vwap_depth.py.body"
+    }
+  ]
+}

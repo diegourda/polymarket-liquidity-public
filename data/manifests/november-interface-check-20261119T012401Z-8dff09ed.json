@@ -1,0 +1,80 @@
+{
+  "run_id": "november-interface-check-20261119T012401Z-8dff09ed",
+  "created_at_utc": "2026-11-19T01:24:02.904337+00:00",
+  "scope": "Pinned public SDK implementation and unit-test source, plus market/account trade schemas and policy text only. No SDK data methods called and no account or market payloads requested.",
+  "cap_bytes": 700000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/data/activity.ts",
+      "started_utc": "2026-11-19T01:24:01.882437+00:00",
+      "path": "data/raw/november-interface-check-20261119T012401Z-8dff09ed/activity.body",
+      "http_status": 200,
+      "bytes": 30015,
+      "complete": true,
+      "sha256": "d6bbcf1d9ea72a149a243a0fcfa9bb15dd5fc24f161cd03967a048d7e53fc22a",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/data/activity.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:24:02.015205+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/data/activity.test.ts",
+      "started_utc": "2026-11-19T01:24:02.015238+00:00",
+      "path": "data/raw/november-interface-check-20261119T012401Z-8dff09ed/activity-test.body",
+      "http_status": 200,
+      "bytes": 13891,
+      "complete": true,
+      "sha256": "6e5bd037c282732a71b277ce732dd81d1d7bcbb05a20c463145572f2d7012df9",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ts-sdk/57e5f0961bcd485e654450958e8ff49ade5c40ea/packages/bindings/src/data/activity.test.ts",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:24:02.127236+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/api-reference/trade/get-trades.md",
+      "started_utc": "2026-11-19T01:24:02.127257+00:00",
+      "path": "data/raw/november-interface-check-20261119T012401Z-8dff09ed/maker-trades.body",
+      "http_status": 200,
+      "bytes": 12041,
+      "complete": true,
+      "sha256": "39ce70f2a8474b672cf11da1b7078cee1d2e8b206e25c58cfc018de88b5f8095",
+      "final_url": "https://docs.polymarket.com/api-reference/trade/get-trades.md",
+      "content_type": "text/markdown; charset=utf-8",
+      "ended_utc": "2026-11-19T01:24:02.319725+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/api-reference/feeds/list-trades.md",
+      "started_utc": "2026-11-19T01:24:02.319745+00:00",
+      "path": "data/raw/november-interface-check-20261119T012401Z-8dff09ed/feed.body",
+      "http_status": 200,
+      "bytes": 17024,
+      "complete": true,
+      "sha256": "507b47690c31d7d47657b667d304868e2d86aa959d368a42644691fa78ec2b5d",
+      "final_url": "https://docs.polymarket.com/api-reference/feeds/list-trades.md",
+      "content_type": "text/markdown; charset=utf-8",
+      "ended_utc": "2026-11-19T01:24:02.511464+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/api-reference/trade/get-single-order-by-id.md",
+      "started_utc": "2026-11-19T01:24:02.511485+00:00",
+      "path": "data/raw/november-interface-check-20261119T012401Z-8dff09ed/order.body",
+      "http_status": 200,
+      "bytes": 8393,
+      "complete": true,
+      "sha256": "ce2489a8f2e6e2af107d58d4d3a4a262d1e8caa46edfa3802a4ba43f3aace6d4",
+      "final_url": "https://docs.polymarket.com/api-reference/trade/get-single-order-by-id.md",
+      "content_type": "text/markdown; charset=utf-8",
+      "ended_utc": "2026-11-19T01:24:02.715810+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/programs/fee-and-rebate-changes-november-2026.md",
+      "started_utc": "2026-11-19T01:24:02.715831+00:00",
+      "path": "data/raw/november-interface-check-20261119T012401Z-8dff09ed/change.body",
+      "http_status": 200,
+      "bytes": 4167,
+      "complete": true,
+      "sha256": "6137cbcc6da0b11722d44e2cbcfe3c557aac96e89fd7d0a421377e6f2b02dc5f",
+      "final_url": "https://docs.polymarket.com/programs/fee-and-rebate-changes-november-2026.md",
+      "content_type": "text/markdown; charset=utf-8",
+      "ended_utc": "2026-11-19T01:24:02.904028+00:00"
+    }
+  ]
+}

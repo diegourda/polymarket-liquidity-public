@@ -1,0 +1,27 @@
+{
+  "run_id": "brazil-holiday-case-20261119T034944396409Z",
+  "created_at_utc": "2026-11-19T03:49:44.692802+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "scope": "Public original research paper only. No market, order or account data retrieved. Source authors retain rights.",
+  "cap_bytes": 4000000,
+  "requests": [
+    {
+      "name": "coelho-paper",
+      "started_utc": "2026-11-19T03:49:44.396409+00:00",
+      "ended_utc": "2026-11-19T03:49:44.692052+00:00",
+      "url": "https://arxiv.org/pdf/2611.00338v1",
+      "final_url": "https://arxiv.org/pdf/2611.00338v1",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "declared_length": "369173",
+      "bytes": 369173,
+      "path": "data/raw/brazil-holiday-case-20261119T034944396409Z/coelho-paper.body",
+      "complete": true,
+      "sha256": "c0f0ea57fbe62a74cbfdf6edc8ed3224c00e768c00ab0c8c423c9feb1c675732"
+    }
+  ],
+  "event_interval": "October 25 2026, 19:06 to 20:24 in UTC-3, 15 book snapshots inside trading window.",
+  "mode": "exploratory",
+  "estimand": "Displayed quantity at then-current best ask plus two cents, conditional on the published dollar depth being asks only.",
+  "treatment": "Named election during October fee waiver; specific condition fee assignment unknown."
+}

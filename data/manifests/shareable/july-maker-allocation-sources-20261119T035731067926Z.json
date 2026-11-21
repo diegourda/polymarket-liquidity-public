@@ -1,0 +1,103 @@
+{
+  "run_id": "july-maker-allocation-sources-20261119T035731067926Z",
+  "created_at_utc": "2026-11-19T03:57:31.067926+00:00",
+  "description": "Archived official International documentation retrieved as published for the July sports maker-allocation design check. No market observations.",
+  "requests": [
+    {
+      "name": "developer-june11",
+      "url": "https://web.archive.org/web/20260611160346id_/https://docs.polymarket.com/market-makers/maker-rebates",
+      "final_url": "https://web.archive.org/web/20260611160346id_/https://docs.polymarket.com/market-makers/maker-rebates",
+      "retrieved_at_utc": "2026-11-19T03:57:31.069074+00:00",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:57:32 GMT",
+        "Content-Type": "text/html; charset=utf-8",
+        "memento-datetime": "Thu, 11 Jun 2026 16:03:46 GMT"
+      },
+      "bytes": 68327,
+      "sha256": "356ae07cb3d0e24b64eb59d83366635a9e3fc0356defebdc0e604a3b50664cc6",
+      "path": "data/raw/july-maker-allocation-sources-20261119T035731067926Z/developer-june11.body"
+    },
+    {
+      "name": "developer-july21",
+      "url": "https://web.archive.org/web/20260721044505id_/https://docs.polymarket.com/market-makers/maker-rebates",
+      "final_url": "https://web.archive.org/web/20260721044505id_/https://docs.polymarket.com/market-makers/maker-rebates",
+      "retrieved_at_utc": "2026-11-19T03:57:31.069715+00:00",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:57:37 GMT",
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Length": "471619",
+        "memento-datetime": "Tue, 21 Jul 2026 04:45:05 GMT"
+      },
+      "bytes": 471619,
+      "sha256": "dfd4d04cb6a8e6720cba377c96018a0d0928d8b5e3af1fb545e96141fefcbe34",
+      "path": "data/raw/july-maker-allocation-sources-20261119T035731067926Z/developer-july21.body"
+    },
+    {
+      "name": "help-june10",
+      "url": "https://web.archive.org/web/20260610165840id_/https://help.polymarket.com/en/articles/13364471-maker-rebates-program",
+      "final_url": "https://web.archive.org/web/20260610165840id_/https://help.polymarket.com/en/articles/13364471-maker-rebates-program",
+      "retrieved_at_utc": "2026-11-19T03:57:32.277590+00:00",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:57:33 GMT",
+        "Content-Type": "text/html; charset=utf-8",
+        "memento-datetime": "Wed, 10 Jun 2026 16:58:40 GMT"
+      },
+      "bytes": 21934,
+      "sha256": "98ad4187818581d4c4d2e2476036c7a8641bb6e37a51cdf97adee8aaa80374f7",
+      "path": "data/raw/july-maker-allocation-sources-20261119T035731067926Z/help-june10.body"
+    },
+    {
+      "name": "help-july14",
+      "url": "https://web.archive.org/web/20260714203927id_/https://help.polymarket.com/en/articles/13364471-maker-rebates-program",
+      "final_url": "https://web.archive.org/web/20260714203927id_/https://help.polymarket.com/en/articles/13364471-maker-rebates-program",
+      "retrieved_at_utc": "2026-11-19T03:57:33.402794+00:00",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:57:34 GMT",
+        "Content-Type": "text/html; charset=utf-8",
+        "memento-datetime": "Tue, 14 Jul 2026 20:39:27 GMT"
+      },
+      "bytes": 21670,
+      "sha256": "92f070480019fea9613fb59f8dc6ffbf062a9457073adab0d2dcbe5a76b93b42",
+      "path": "data/raw/july-maker-allocation-sources-20261119T035731067926Z/help-july14.body"
+    },
+    {
+      "name": "help-trading-july14",
+      "url": "https://web.archive.org/web/20260714203927id_/https://help.polymarket.com/en/articles/13364478-trading-fees",
+      "final_url": "https://web.archive.org/web/20260714203927id_/https://help.polymarket.com/en/articles/13364478-trading-fees",
+      "retrieved_at_utc": "2026-11-19T03:57:34.634508+00:00",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:57:36 GMT",
+        "Content-Type": "text/html; charset=utf-8",
+        "memento-datetime": "Tue, 14 Jul 2026 20:39:27 GMT"
+      },
+      "bytes": 17815,
+      "sha256": "8d5e6c1cc0a4cd151e22b2937e8bf996a0ed355ca8e7f5ee076dca467b98283c",
+      "path": "data/raw/july-maker-allocation-sources-20261119T035731067926Z/help-trading-july14.body"
+    },
+    {
+      "name": "developer-aug7",
+      "url": "https://web.archive.org/web/20260807183144id_/https://docs.polymarket.com/programs/maker-rebates",
+      "final_url": "https://web.archive.org/web/20260807183144id_/https://docs.polymarket.com/programs/maker-rebates",
+      "retrieved_at_utc": "2026-11-19T03:57:35.788403+00:00",
+      "status": 200,
+      "headers": {
+        "Date": "Thu, 19 Nov 2026 03:57:37 GMT",
+        "Content-Type": "text/html; charset=utf-8",
+        "memento-datetime": "Fri, 07 Aug 2026 18:31:44 GMT"
+      },
+      "bytes": 56964,
+      "sha256": "9dd95831e8d13cde52b56cc472c8d09264b4f5e90b384e9a414d86d522ec9951",
+      "path": "data/raw/july-maker-allocation-sources-20261119T035731067926Z/developer-aug7.body"
+    }
+  ],
+  "distribution_note": {
+    "original_sha256": "f62b0565d2dc3ba2c5d8b82f198ff2f06246d3b17f4fdc51d302e1e55f7db78f",
+    "original_path": "data/manifests/july-maker-allocation-sources-20261119T035731067926Z.json",
+    "scope": "Shareable derivative. Selected response metadata and source locators are retained. The exact acquisition manifest is held locally."
+  }
+}

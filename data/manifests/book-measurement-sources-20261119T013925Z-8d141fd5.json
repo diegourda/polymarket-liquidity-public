@@ -1,0 +1,80 @@
+{
+  "run_id": "book-measurement-sources-20261119T013925Z-8d141fd5",
+  "created_at_utc": "2026-11-19T01:39:26.610091+00:00",
+  "scope": "Public venue documentation and pinned client source only. No market stream, order, snapshot, endpoint data or account request.",
+  "cap_bytes": 500000,
+  "requests": [
+    {
+      "url": "https://docs.polymarket.com/api-reference/market-data/get-order-book.md",
+      "started_utc": "2026-11-19T01:39:25.004057+00:00",
+      "path": "data/raw/book-measurement-sources-20261119T013925Z-8d141fd5/snapshot-spec.body",
+      "http_status": 200,
+      "bytes": 5803,
+      "complete": true,
+      "sha256": "85a606166da518d9c85523406bfeeeae76f4f069171320ea3b8c6c906974fcc4",
+      "final_url": "https://docs.polymarket.com/api-reference/market-data/get-order-book.md",
+      "content_type": "text/markdown; charset=utf-8",
+      "ended_utc": "2026-11-19T01:39:25.279963+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/market-data/realtime-data.md",
+      "started_utc": "2026-11-19T01:39:25.280002+00:00",
+      "path": "data/raw/book-measurement-sources-20261119T013925Z-8d141fd5/stream-spec.body",
+      "http_status": 200,
+      "bytes": 63589,
+      "complete": true,
+      "sha256": "a892315113ff75b8d9c3e29e246e6d9f205ab1039f01553abc660b1c92317c12",
+      "final_url": "https://docs.polymarket.com/market-data/realtime-data.md",
+      "content_type": "text/markdown; charset=utf-8",
+      "ended_utc": "2026-11-19T01:39:25.497922+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/py-clob-client-v2/215fc63a8fd6ec3a10c7edb73997c9772d8686d3/py_clob_client_v2/order_builder/builder.py",
+      "started_utc": "2026-11-19T01:39:25.497944+00:00",
+      "path": "data/raw/book-measurement-sources-20261119T013925Z-8d141fd5/builder.body",
+      "http_status": 200,
+      "bytes": 12822,
+      "complete": true,
+      "sha256": "cb5d2499da246ec713840ac0c490b5d7cf80e6bef68ff51e6f43fe8e1f231e82",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/py-clob-client-v2/215fc63a8fd6ec3a10c7edb73997c9772d8686d3/py_clob_client_v2/order_builder/builder.py",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:39:25.756012+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/py-clob-client-v2/215fc63a8fd6ec3a10c7edb73997c9772d8686d3/py_clob_client_v2/client.py",
+      "started_utc": "2026-11-19T01:39:25.756038+00:00",
+      "path": "data/raw/book-measurement-sources-20261119T013925Z-8d141fd5/client.body",
+      "http_status": 200,
+      "bytes": 45794,
+      "complete": true,
+      "sha256": "66604f43bf37f8482f3f50674b9f3e3834ff13ef83722c00c69520e37052bd3a",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/py-clob-client-v2/215fc63a8fd6ec3a10c7edb73997c9772d8686d3/py_clob_client_v2/client.py",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:39:26.158809+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/py-clob-client-v2/215fc63a8fd6ec3a10c7edb73997c9772d8686d3/py_clob_client_v2/clob_types.py",
+      "started_utc": "2026-11-19T01:39:26.158839+00:00",
+      "path": "data/raw/book-measurement-sources-20261119T013925Z-8d141fd5/types.body",
+      "http_status": 200,
+      "bytes": 11097,
+      "complete": true,
+      "sha256": "1eaab86968594bdaa58c20e1bec33c789149441ee1e4e0164922f361f83a8060",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/py-clob-client-v2/215fc63a8fd6ec3a10c7edb73997c9772d8686d3/py_clob_client_v2/clob_types.py",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:39:26.414931+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/trading/fees.md",
+      "started_utc": "2026-11-19T01:39:26.414957+00:00",
+      "path": "data/raw/book-measurement-sources-20261119T013925Z-8d141fd5/v2-fees.body",
+      "http_status": 200,
+      "bytes": 6294,
+      "complete": true,
+      "sha256": "13368754c22dc5fe7a333e9c3ea3e2e8a4fa7d0faac6a0236a0c60d493754535",
+      "final_url": "https://docs.polymarket.com/trading/fees.md",
+      "content_type": "text/markdown; charset=utf-8",
+      "ended_utc": "2026-11-19T01:39:26.609769+00:00"
+    }
+  ]
+}

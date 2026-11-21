@@ -1,0 +1,68 @@
+{
+  "run_id": "prelandmark-archive-inventory-20261119T020908Z-1e784664",
+  "created_at_utc": "2026-11-19T02:09:09.527090+00:00",
+  "scope": "Versioned repository tree listings and metadata-only published feature schema. No Parquet bytes, wallet or trade rows, or Polymarket endpoints.",
+  "cap_bytes": 450000,
+  "requests": [
+    {
+      "url": "https://huggingface.co/api/datasets/TimeSeventeen/Polymarket-v2/tree/c0bd06725be3e9a400240c1da43df09bea54f131/OrderFilled?limit=1000",
+      "started_utc": "2026-11-19T02:09:08.187707+00:00",
+      "path": "data/raw/prelandmark-archive-inventory-20261119T020908Z-1e784664/OrderFilled.body",
+      "http_status": 200,
+      "bytes": 70311,
+      "complete": true,
+      "sha256": "3e4d75481dc77e5de4463f1200e4510e206b9ebcaf5a61ac65476f5485f0a898",
+      "final_url": "https://huggingface.co/api/datasets/TimeSeventeen/Polymarket-v2/tree/c0bd06725be3e9a400240c1da43df09bea54f131/OrderFilled?limit=1000",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T02:09:08.494905+00:00"
+    },
+    {
+      "url": "https://huggingface.co/api/datasets/TimeSeventeen/Polymarket-v2/tree/c0bd06725be3e9a400240c1da43df09bea54f131/daily_aligned?limit=1000",
+      "started_utc": "2026-11-19T02:09:08.494946+00:00",
+      "path": "data/raw/prelandmark-archive-inventory-20261119T020908Z-1e784664/daily_aligned.body",
+      "http_status": 200,
+      "bytes": 69446,
+      "complete": true,
+      "sha256": "3a9490037d5a13f30da01a6a150dafd081f38292ebbe9b3d19bacdbd3ee119e9",
+      "final_url": "https://huggingface.co/api/datasets/TimeSeventeen/Polymarket-v2/tree/c0bd06725be3e9a400240c1da43df09bea54f131/daily_aligned?limit=1000",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T02:09:08.764160+00:00"
+    },
+    {
+      "url": "https://huggingface.co/api/datasets/TimeSeventeen/Polymarket-v2/tree/c0bd06725be3e9a400240c1da43df09bea54f131/daily_aligned_multi?limit=1000",
+      "started_utc": "2026-11-19T02:09:08.764185+00:00",
+      "path": "data/raw/prelandmark-archive-inventory-20261119T020908Z-1e784664/daily_aligned_multi.body",
+      "http_status": 200,
+      "bytes": 70678,
+      "complete": true,
+      "sha256": "16983a450d345d5ce5c662deb9f638b18ab5ef93394234ada7ee5b45d6dc72f3",
+      "final_url": "https://huggingface.co/api/datasets/TimeSeventeen/Polymarket-v2/tree/c0bd06725be3e9a400240c1da43df09bea54f131/daily_aligned_multi?limit=1000",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T02:09:09.035856+00:00"
+    },
+    {
+      "url": "https://datasets-server.huggingface.co/info?dataset=TimeSeventeen%2FPolymarket-v2&config=daily_aligned",
+      "started_utc": "2026-11-19T02:09:09.035881+00:00",
+      "path": "data/raw/prelandmark-archive-inventory-20261119T020908Z-1e784664/aligned-schema.body",
+      "http_status": 200,
+      "bytes": 1697,
+      "complete": true,
+      "sha256": "e0280c45a219de07ccf755d9b61e8b79ea394046faea3409378f6cd41575bcee",
+      "final_url": "https://datasets-server.huggingface.co/info?dataset=TimeSeventeen%2FPolymarket-v2&config=daily_aligned",
+      "content_type": "application/json",
+      "ended_utc": "2026-11-19T02:09:09.310609+00:00"
+    },
+    {
+      "url": "https://datasets-server.huggingface.co/info?dataset=TimeSeventeen%2FPolymarket-v2&config=orderfilled",
+      "started_utc": "2026-11-19T02:09:09.310631+00:00",
+      "path": "data/raw/prelandmark-archive-inventory-20261119T020908Z-1e784664/raw-schema.body",
+      "http_status": 200,
+      "bytes": 1076,
+      "complete": true,
+      "sha256": "cbbde31f9c8b471e536991463c1b76760d9d52094f4182204f391ab4cffb81b4",
+      "final_url": "https://datasets-server.huggingface.co/info?dataset=TimeSeventeen%2FPolymarket-v2&config=orderfilled",
+      "content_type": "application/json",
+      "ended_utc": "2026-11-19T02:09:09.526720+00:00"
+    }
+  ]
+}

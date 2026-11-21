@@ -1,0 +1,56 @@
+{
+  "run_id": "prelandmark-source-pointers-20261119T020743Z-fb5556f9",
+  "created_at_utc": "2026-11-19T02:07:45.413879+00:00",
+  "scope": "Publisher Git references, methodology and data catalog metadata only. No data partitions, leaderboard rows, acquisition API or account histories.",
+  "cap_bytes": 230000,
+  "requests": [
+    {
+      "url": "https://api.github.com/repos/coreyjoshuamiller/prediction-market-public-metrics/git/ref/heads/main",
+      "started_utc": "2026-11-19T02:07:43.675213+00:00",
+      "path": "data/raw/prelandmark-source-pointers-20261119T020743Z-fb5556f9/metrics-ref.body",
+      "http_status": 200,
+      "bytes": 398,
+      "complete": true,
+      "sha256": "817b1c8b41f2cf5582adb24d714c9a21bc169715792750e4fbfc87e7146a1d73",
+      "final_url": "https://api.github.com/repos/coreyjoshuamiller/prediction-market-public-metrics/git/ref/heads/main",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T02:07:44.057489+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/coreyjoshuamiller/prediction-market-public-metrics",
+      "started_utc": "2026-11-19T02:07:44.057516+00:00",
+      "path": "data/raw/prelandmark-source-pointers-20261119T020743Z-fb5556f9/metrics-repo.body",
+      "http_status": 200,
+      "bytes": 6600,
+      "complete": true,
+      "sha256": "7e3cf1a3ca6e76141882e825e56a4ba6bf4e06de13da0ad3fd22e8708b4d2bee",
+      "final_url": "https://api.github.com/repos/coreyjoshuamiller/prediction-market-public-metrics",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T02:07:44.504476+00:00"
+    },
+    {
+      "url": "https://probpocket.com/methodology/",
+      "started_utc": "2026-11-19T02:07:44.504499+00:00",
+      "path": "data/raw/prelandmark-source-pointers-20261119T020743Z-fb5556f9/probpocket-method.body",
+      "http_status": 200,
+      "bytes": 27875,
+      "complete": true,
+      "sha256": "fca43ac6c9437702be3cb4dcc967719abcc2fd43f2316ea4710bc3d4c0c12788",
+      "final_url": "https://probpocket.com/methodology/",
+      "content_type": "text/html; charset=utf-8",
+      "ended_utc": "2026-11-19T02:07:44.855910+00:00"
+    },
+    {
+      "url": "https://bitquery.io/datastore/datasets/polymarket-traders",
+      "started_utc": "2026-11-19T02:07:44.855936+00:00",
+      "path": "data/raw/prelandmark-source-pointers-20261119T020743Z-fb5556f9/bitquery-schema.body",
+      "http_status": 200,
+      "bytes": 163313,
+      "complete": true,
+      "sha256": "0e95b4512eb1c2588783f9642cda28576c5f4ca37e409c30333f4084a7412e2f",
+      "final_url": "https://bitquery.io/datastore/datasets/polymarket-traders",
+      "content_type": "text/html; charset=utf-8",
+      "ended_utc": "2026-11-19T02:07:45.413468+00:00"
+    }
+  ]
+}

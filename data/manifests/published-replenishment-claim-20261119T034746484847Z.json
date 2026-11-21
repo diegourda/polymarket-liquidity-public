@@ -1,0 +1,25 @@
+{
+  "run_id": "published-replenishment-claim-20261119T034746484847Z",
+  "created_at_utc": "2026-11-19T03:47:47.110305+00:00",
+  "scope": "Primary published practitioner report and embedded plots only, retrieved retrospectively after the study and outcome; no underlying book or transaction requests.",
+  "access": "Public research report. Local verification; no grant of rights to the underlying dataset established.",
+  "event_interval": "2026-02-12 to 2026-02-15 UTC books, Feb 15 event.",
+  "cap_bytes": 8388608,
+  "requests": [
+    {
+      "name": "publisher-paper",
+      "started_utc": "2026-11-19T03:47:46.484847+00:00",
+      "ended_utc": "2026-11-19T03:47:47.109692+00:00",
+      "url": "https://marketmeaning.com/reports/jesus_manipulation_report.pdf",
+      "final_url": "https://marketmeaning.com/reports/jesus_manipulation_report.pdf",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "bytes": 1134192,
+      "declared_length": "1134192",
+      "complete": true,
+      "path": "data/raw/published-replenishment-claim-20261119T034746484847Z/publisher-paper.body",
+      "sha256": "265ed6bedc28dcbfe9125e7c7043a242e5dc61063d3a0b4da43ce803010ed485"
+    }
+  ],
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521"
+}

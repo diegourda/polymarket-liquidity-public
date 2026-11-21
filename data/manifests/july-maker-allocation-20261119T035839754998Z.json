@@ -1,0 +1,51 @@
+{
+  "run_id": "july-maker-allocation-20261119T035839754998Z",
+  "created_at_utc": "2026-11-19T03:58:39.754998+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "research_plan_version": "Retrospective supplement to July S1 design. No observational assignment or policy decision.",
+  "mode": "exploratory",
+  "question": "Under the documented July program, can other makers alone change a maker accrual holding own eligible fills fixed?",
+  "estimand": "Modeled gross daily maker accrual on the unchanged eligible own fills in a single compatible market-day; separate from threshold payment or account cash.",
+  "treatment_definition": "June 11 and July 21 archived developer maker guides: 0.03/25% and 0.05/15% Sports rate/share; July 14 Help Center conflicts; alternate 20% on later-dated page as in prior audit.",
+  "outcomes": [
+    "modeled per-maker gross accrual and failure when funding base differs"
+  ],
+  "sample": "Exact arithmetic on invented competing fills and two compatible homogeneous market-days. No market, account, fees, or payout records.",
+  "input_manifests": {
+    "data/manifests/july-maker-allocation-sources-20261119T035731067926Z.json": "f62b0565d2dc3ba2c5d8b82f198ff2f06246d3b17f4fdc51d302e1e55f7db78f",
+    "data/manifests/july-sports-pool-20261119T033538646942Z.json": "f77e5e0c7b613a872f9abe5262f06c68c3da2ce6c949a253f5a18c2fca23117a"
+  },
+  "document_manifest": "data/manifests/july-maker-allocation-sources-20261119T035731067926Z.json",
+  "pool_manifest": "data/manifests/july-sports-pool-20261119T033538646942Z.json",
+  "config_hash": "97887467748c4f1ee5ab2f4a7547a658cd25ce20abb42c65e40c32401858b461",
+  "environment_lock_hash": null,
+  "environment_note": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "random_seed": null,
+  "estimator": "Exact fraction algebra using reconstructed textual public documentation.",
+  "inference": "Conditional mathematical identity; no causal coefficient, observed eligibility or payment.",
+  "outputs": [
+    "research/identification_cards/s1-fees-and-maker-rebates.md#july-sports-fees-and-maker-pool-funding",
+    "results in manifest"
+  ],
+  "known_limitations": [
+    "The venue published percentage of collected fees and separately a normalized weight, not a ledger reconciliation. Same time/accounting pool and one consistent rate/share are hypotheses for the example.",
+    "Financial rounding, eligibility, fee/refund base, one-to-many matched quantities, threshold and actual disposition of sub-minimum amounts need records. July 21 Help Center article differs; July 14 maker guide says 25% while same-day trading-fee guide says 15%."
+  ],
+  "replay_python_from_repo_root": "from fractions import Fraction as F\nfrom pathlib import Path\nfrom html.parser import HTMLParser\nimport hashlib,gzip,json\nclass Visible(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.visible=True\n        self.words=[]\n    def handle_starttag(self, tag, attrs):\n        if tag in ('script','style'): self.visible=False\n    def handle_endtag(self, tag):\n        if tag in ('script','style'): self.visible=True\n    def handle_data(self, data):\n        if self.visible: self.words.extend(data.split())\nfor path,digest in manifest['input_manifests'].items():\n    assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==digest\ncapture=json.loads(Path(manifest['document_manifest']).read_bytes())\nguides={}\nfor doc in capture['requests']:\n    body=Path(doc['path']).read_bytes()\n    assert doc['status']==200 and len(body)==doc['bytes'] and hashlib.sha256(body).hexdigest()==doc['sha256']\n    parser=Visible()\n    parser.feed((gzip.decompress(body) if body.startswith(bytes([31,139])) else body).decode())\n    guides[doc['name']]=' '.join(parser.words)\nfor key in ('developer-june11','developer-july21'):\n    guide=guides[key]\n    assert 'For each filled maker order: fee_equivalent = C' in guide\n    assert 'Your daily rebate: rebate = (your_fee_equivalent / total_fee_equivalent) * rebate_pool' in guide\n    assert 'Totals are calculated per market' in guide\n    assert 'funded by taker fees collected in eligible markets' in guide\n    assert 'A percentage of these fees are redistributed to makers' in guide\n    assert 'minimum accrued rebate of $1 pUSD' in guide\n    assert 'Fees are rounded to 5 decimal places' in guide and 'get filled' in guide\nassert 'Sports 25% Fee-curve weighted' in guides['developer-june11'] and 'Sports 0.03 0' in guides['developer-june11']\nassert 'Sports 15% Fee-curve weighted' in guides['developer-july21'] and 'Sports 0.05 0' in guides['developer-july21']\nassert 'Sports 0.05 0 15%' in guides['help-trading-july14']\nassert 'Sports 25% Fee-curve weighted' in guides['help-july14'] and 'Pre-existing markets are unaffected' in guides['help-july14']\nprior=json.loads(Path(manifest['pool_manifest']).read_bytes())\nassert prior['results']['reference_pool_old_announced_and_alternative']==['0.1875','0.1875','0.25']\ndef allocation(rate,pool_share,own_basis,other_basis,collected_adjustment=F(0)):\n    own=rate*own_basis\n    total=rate*(own_basis+other_basis)\n    return own/total * pool_share*(total+collected_adjustment)\nold=F('.03'),F('.25')\nnew=F('.05'),F('.15')\nalt=F('.05'),F('.20')\n# One maker supplies 100 at .50 in each regime, while others go from 100 to 900 at .50.\nbasis=lambda q,p:F(q)*p*(1-p)\nhalf=F(1,2)\nown=basis(100,half)\nothers=[basis(q,half) for q in (100,900)]\nassert [allocation(*old,own,x) for x in others]==[F(3,16)]*2\nassert [allocation(*new,own,x) for x in others]==[F(3,16)]*2\nassert allocation(*alt,own,others[1])==F(1,4)\n# Distinct passive pieces of one 100-share taker buy, with additional unrelated eligible fills.\nfor regime in (old,new):\n    pieces=[basis(40,half),basis(60,half)]\n    accruals=[allocation(*regime,p,others[1]+sum(pieces)-p) for p in pieces]\n    assert accruals==[F('.075'),F('.1125')] and sum(accruals)==F('.1875')\n# Failure of cancellation when collected fees deviate from summed weights, illustrated with invented extra funding.\nassert allocation(*new,own,others[0],F(1))==F('.2625')\nassert allocation(*new,own,others[1],F(1))==F('.2025')\nprint(json.dumps(dict(pre_and_announced_post='0.1875',alternative_post='0.25',own_share_of_normalized_weight=['1/2','1/10'],multi_maker_split=['0.075','0.1125'],invented_divergent_base=['0.2625','0.2025']),sort_keys=True))",
+  "results": {
+    "alternative_post": "0.25",
+    "invented_divergent_base": [
+      "0.2625",
+      "0.2025"
+    ],
+    "multi_maker_split": [
+      "0.075",
+      "0.1125"
+    ],
+    "own_share_of_normalized_weight": [
+      "1/2",
+      "1/10"
+    ],
+    "pre_and_announced_post": "0.1875"
+  }
+}

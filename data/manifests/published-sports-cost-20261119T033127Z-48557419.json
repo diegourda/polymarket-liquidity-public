@@ -1,0 +1,21 @@
+{
+  "run_id": "published-sports-cost-20261119T033127Z-48557419",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://mysports.ai/en/research/polymarket-fees-trading-cost/",
+      "started_utc": "2026-11-19T03:31:27.011844+00:00",
+      "ended_utc": "2026-11-19T03:31:29.408243+00:00",
+      "http_status": "200",
+      "final_url": "https://mysports.ai/en/research/polymarket-fees-trading-cost/",
+      "content_type": [
+        "text/html; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 170231,
+      "sha256": "2b049ea942e31a8d8d342ee6fba0d218f48ce963fd8d6dc61e162ddf1d5ce737",
+      "path": "data/raw/published-sports-cost-20261119T033127Z-48557419/study.body"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "run_id": "venue-v2-schema-discovery-20261119T020957Z-4f849f7d",
+  "created_at_utc": "2026-11-19T02:09:57.914692+00:00",
+  "scope": "Published documentation and OpenAPI definition only, no method execution, trade rows or wallet lookup.",
+  "cap_bytes": 1200000,
+  "requests": [
+    {
+      "url": "https://data-api.polymarket.com/v2/docs",
+      "started_utc": "2026-11-19T02:09:57.426566+00:00",
+      "path": "data/raw/venue-v2-schema-discovery-20261119T020957Z-4f849f7d/api-docs.body",
+      "http_status": 200,
+      "bytes": 159468,
+      "complete": true,
+      "sha256": "923cd48c117a3af9796e6446785683cb10381c07fb88e59db44f841f6bf24c31",
+      "final_url": "https://data-api.polymarket.com/v2/docs",
+      "content_type": "text/html; charset=utf-8",
+      "ended_utc": "2026-11-19T02:09:57.685305+00:00"
+    },
+    {
+      "url": "https://data-api.polymarket.com/v2/openapi.json",
+      "started_utc": "2026-11-19T02:09:57.685338+00:00",
+      "path": "data/raw/venue-v2-schema-discovery-20261119T020957Z-4f849f7d/api-schema.body",
+      "http_status": 200,
+      "bytes": 158115,
+      "complete": true,
+      "sha256": "cf4ceff85c26e6586c4164377dc4a1e9c1196ea7fa3ed94ce11a0fc083ca8fea",
+      "final_url": "https://data-api.polymarket.com/v2/openapi.json",
+      "content_type": "application/json",
+      "ended_utc": "2026-11-19T02:09:57.914336+00:00"
+    }
+  ]
+}

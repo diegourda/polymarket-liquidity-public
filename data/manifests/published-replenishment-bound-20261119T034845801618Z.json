@@ -1,0 +1,12 @@
+{
+  "run_id": "published-replenishment-bound-20261119T034845801618Z",
+  "created_at_utc": "2026-11-19T03:48:45.801618+00:00",
+  "upstream": "data/manifests/published-replenishment-claim-20261119T034746484847Z.json",
+  "upstream_sha256": "970f03819e790051ee8ee7033773c326179b886047d035a0d6a375f657584d75",
+  "mode": "exploratory",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "outcome": "Upper bound on displayed principal for 100 shares below the published YES ask-price threshold; no realized fee, recovery or treatment.",
+  "estimator": "If C=sum(p*q) over positive asks p<=T, then total displayed quantity>=C/T.",
+  "coverage": "Reported before/after threshold totals selected by original publisher, original 10-level source sampled at 30 minutes. Published clock conflicts prevent precise event anchoring.",
+  "replay_python_from_repo_root": "import json,hashlib,subprocess\nfrom pathlib import Path\nfrom fractions import Fraction as F\np=Path(manifest['upstream'])\nassert hashlib.sha256(p.read_bytes()).hexdigest()==manifest['upstream_sha256']\nd=json.loads(p.read_bytes())['requests'][0]; b=Path(d['path']); assert d['complete'] and hashlib.sha256(b.read_bytes()).hexdigest()==d['sha256'] and b.stat().st_size==d['bytes']\nt=' '.join(subprocess.check_output(['pdftotext','-raw',str(b),'-']).decode().split())\nfor q in ['ask_i <= T','ask_i * ask_i_size','30-minute intervals','10-minute intervals', '$8,702', '$43,000-$53,616','within 1-3 minutes of each sweep', '01:21 UTC', '03:00 UTC', '09:00 UTC','~2s resolution']:\n    assert q.lower() in t.lower(),q\n# Even downward half-dollar rounding cannot change this coarse share lower bound.\nthreshold=F(5,100); hundred=100\nassert (8702-F(1,2))/threshold>170000 and (43000-500)/threshold>=850000\nassert hundred*threshold==5 and (F(53616,8702)>6)\nprint('Conditional on the two printed cost summaries: 100 first-token YES shares, principal at most $5 each read; no time-to-refill or fee inferred.')"
+}

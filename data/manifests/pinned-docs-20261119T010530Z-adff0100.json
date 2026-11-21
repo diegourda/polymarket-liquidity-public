@@ -1,0 +1,118 @@
+{
+  "run_id": "pinned-docs-20261119T010530Z-adff0100",
+  "created_at_utc": "2026-11-19T01:05:32.547643+00:00",
+  "scope": "Documentary reproduction of immutable GitHub source and venue specifications for local review. No market/account records. 1 MiB complete-body limit.",
+  "revision": "57d2271285e1421a40cd1bd21a1c6a6beb268e05",
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/57d2271285e1421a40cd1bd21a1c6a6beb268e05/sdk/src/distributorSdk.ts",
+      "started_utc": "2026-11-19T01:05:30.616973+00:00",
+      "path": "data/raw/pinned-docs-20261119T010530Z-adff0100/distributorSdk.ts.body",
+      "http_status": 200,
+      "bytes": 7959,
+      "complete": true,
+      "sha256": "9de5cf57af31ea291c56d7f6ea29eb40c120fe32d8d426d2b0e5066e1289a4d4",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/57d2271285e1421a40cd1bd21a1c6a6beb268e05/sdk/src/distributorSdk.ts",
+      "ended_utc": "2026-11-19T01:05:30.758027+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/57d2271285e1421a40cd1bd21a1c6a6beb268e05/snapshots/scripts/run-liq-mining-snapshot.ts",
+      "started_utc": "2026-11-19T01:05:30.758055+00:00",
+      "path": "data/raw/pinned-docs-20261119T010530Z-adff0100/run-liq-mining-snapshot.ts.body",
+      "http_status": 200,
+      "bytes": 22355,
+      "complete": true,
+      "sha256": "b1c887d2c2e395a3bab7d2c72ae24b2a821205061a8665fdc042956d47466f47",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/57d2271285e1421a40cd1bd21a1c6a6beb268e05/snapshots/scripts/run-liq-mining-snapshot.ts",
+      "ended_utc": "2026-11-19T01:05:30.879559+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/57d2271285e1421a40cd1bd21a1c6a6beb268e05/snapshots/src/helpers.ts",
+      "started_utc": "2026-11-19T01:05:30.879585+00:00",
+      "path": "data/raw/pinned-docs-20261119T010530Z-adff0100/helpers.ts.body",
+      "http_status": 200,
+      "bytes": 10118,
+      "complete": true,
+      "sha256": "9af2d983a10773c458f78d230cb5c15a602aae62904924c50698f5610acf1b68",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/57d2271285e1421a40cd1bd21a1c6a6beb268e05/snapshots/src/helpers.ts",
+      "ended_utc": "2026-11-19T01:05:30.981509+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/57d2271285e1421a40cd1bd21a1c6a6beb268e05/merkle-distributor/contracts/MerkleDistributor.sol",
+      "started_utc": "2026-11-19T01:05:30.981531+00:00",
+      "path": "data/raw/pinned-docs-20261119T010530Z-adff0100/MerkleDistributor.sol.body",
+      "http_status": 200,
+      "bytes": 4667,
+      "complete": true,
+      "sha256": "b94c1c8d80da916aa62b7c702c0bc3db62b990d8b9b2e3c81aad85c974814415",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/57d2271285e1421a40cd1bd21a1c6a6beb268e05/merkle-distributor/contracts/MerkleDistributor.sol",
+      "ended_utc": "2026-11-19T01:05:31.075419+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/57d2271285e1421a40cd1bd21a1c6a6beb268e05/snapshots/src/clob-liq.ts",
+      "started_utc": "2026-11-19T01:05:31.075454+00:00",
+      "path": "data/raw/pinned-docs-20261119T010530Z-adff0100/clob-liq.ts.body",
+      "http_status": 200,
+      "bytes": 4846,
+      "complete": true,
+      "sha256": "c8be72fa47be0338a79e693ebcc927dec0036062dba1be30d549042c056e8597",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/polymarket-liq-mining/57d2271285e1421a40cd1bd21a1c6a6beb268e05/snapshots/src/clob-liq.ts",
+      "ended_utc": "2026-11-19T01:05:31.177870+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/api-reference/account/get-rate-limit-tier.md",
+      "started_utc": "2026-11-19T01:05:31.177897+00:00",
+      "path": "data/raw/pinned-docs-20261119T010530Z-adff0100/get-rate-limit-tier.md.body",
+      "http_status": 200,
+      "bytes": 6536,
+      "complete": true,
+      "sha256": "17b56badada138a5ae67971f9c078df23a456cf02d4753306f5f7de8c9b40a3f",
+      "final_url": "https://docs.polymarket.com/api-reference/account/get-rate-limit-tier.md",
+      "ended_utc": "2026-11-19T01:05:31.373106+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/programs/taker-rebates.md",
+      "started_utc": "2026-11-19T01:05:31.373126+00:00",
+      "path": "data/raw/pinned-docs-20261119T010530Z-adff0100/taker-rebates.md.body",
+      "http_status": 200,
+      "bytes": 10281,
+      "complete": true,
+      "sha256": "8cb85f7d377dc5997cf42f78dbd08207cd95856a64fddb983fab91715c2f9ddc",
+      "final_url": "https://docs.polymarket.com/programs/taker-rebates.md",
+      "ended_utc": "2026-11-19T01:05:31.584255+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/api-reference/rebates/get-current-rebated-fees-for-a-maker.md",
+      "started_utc": "2026-11-19T01:05:31.584275+00:00",
+      "path": "data/raw/pinned-docs-20261119T010530Z-adff0100/get-current-rebated-fees-for-a-maker.md.body",
+      "http_status": 200,
+      "bytes": 5236,
+      "complete": true,
+      "sha256": "bffed60d00b6448f61b8a3780d4a7d76e2981f6d4c15340ccfc35edb3596edde",
+      "final_url": "https://docs.polymarket.com/api-reference/rebates/get-current-rebated-fees-for-a-maker.md",
+      "ended_utc": "2026-11-19T01:05:31.772190+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/api-spec/clob-openapi.yaml",
+      "started_utc": "2026-11-19T01:05:31.772211+00:00",
+      "path": "data/raw/pinned-docs-20261119T010530Z-adff0100/clob-openapi.yaml.body",
+      "http_status": 200,
+      "bytes": 235622,
+      "complete": true,
+      "sha256": "c4e520bcbdf41e9683701cec713d786b5785de40bf2b6badfdce71539e26ebfc",
+      "final_url": "https://docs.polymarket.com/api-spec/clob-openapi.yaml",
+      "ended_utc": "2026-11-19T01:05:32.337744+00:00"
+    },
+    {
+      "url": "https://docs.polymarket.com/api-reference/feeds/list-account-activity.md",
+      "started_utc": "2026-11-19T01:05:32.337770+00:00",
+      "path": "data/raw/pinned-docs-20261119T010530Z-adff0100/list-account-activity.md.body",
+      "http_status": 200,
+      "bytes": 20470,
+      "complete": true,
+      "sha256": "96c4507b05a10c96add9568271026a5f28ac1b9b1fbae9a90b9ccb272a60c39e",
+      "final_url": "https://docs.polymarket.com/api-reference/feeds/list-account-activity.md",
+      "ended_utc": "2026-11-19T01:05:32.547409+00:00"
+    }
+  ]
+}

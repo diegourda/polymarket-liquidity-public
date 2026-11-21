@@ -1,0 +1,20 @@
+{
+  "run_id": "quote-example-20261119T011330Z-13c3dc3c",
+  "created_at_utc": "2026-11-19T01:13:31.435332+00:00",
+  "scope": "Public venue description of quote-scoring equations and worked example, obtained for offline falsification of complementary-side accounting. No market or account queries.",
+  "cap_bytes": 131072,
+  "requests": [
+    {
+      "url": "https://docs.polymarket.com/programs/liquidity-rewards.md",
+      "started_utc": "2026-11-19T01:13:30.148619+00:00",
+      "path": "data/raw/quote-example-20261119T011330Z-13c3dc3c/method.body",
+      "http_status": 200,
+      "bytes": 15449,
+      "complete": true,
+      "sha256": "cc667d3da6b749602991db79c5e02c919090a04a8f687f0f48044eb844e8d748",
+      "final_url": "https://docs.polymarket.com/programs/liquidity-rewards.md",
+      "content_type": "text/markdown; charset=utf-8",
+      "ended_utc": "2026-11-19T01:13:31.434985+00:00"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "run_id": "maker-score-sdk-review-20261119T012819116143Z",
+  "created_at_utc": "2026-11-19T01:28:19.116143+00:00",
+  "mode": "falsification",
+  "research_plan_version": {
+    "research/audits/2026-11-19-reward-pilot-selection.md": "d2bb001287afca450e51618dcbf2f52f8be5111d63287009805bea1ca6020185",
+    "research/identification_cards/2026-11-19-november-prospective-protocol.md": "03822f84ea0920d34f5443ad83ccdf385066d262af3015d52cc332b395d6256c"
+  },
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "question": "Do two complete pre-period aggregates identify opposite maker tiers, and can a normalized SDK reward record preserve an original market ID?",
+  "estimand": "Range of sum q*p*(1-p) given Q, gross N and a verified price support; fields retained by the pinned SDK conversion.",
+  "sample": "Synthetic portfolios, two passive legs in the previously selected July mint for arithmetic control only, two pairs of synthetic parsed activity rows. Zero November scores, transfers or follow-up trades.",
+  "treatment_definition": "Announced November schedule as publicly documented before cutover, no observed treatment.",
+  "outcomes": [
+    "exact rational score bounds",
+    "projection equality"
+  ],
+  "config_hash": "476d45c0c261b88008d90dcab308fe57fde99be73e5b4b75319dbbddbfb878f7",
+  "environment_lock_hash": null,
+  "environment": "Python standard library only for score and tests; SDK projection check with Node v26.7.0",
+  "random_seed": null,
+  "estimator": "Analytic chord and Jensen bounds and direct source projection.",
+  "inference": "Deterministic; no statistical inference.",
+  "input_manifests": {
+    "data/manifests/november-interface-check-20261119T012401Z-8dff09ed.json": "655bbdb6a7cc56191e3e1ac03321f39b215b356e44c0211586d3c9e07acb4b54",
+    "data/manifests/activity-clock-20261119T012601Z-209fd79b.json": "c78f758c9fa2dccabd1fae9ed77ecadbdec653f53453ba40edb928e85b33e069",
+    "data/manifests/v2-one-receipt-20261119T000721Z-a458e88b.json": "95505138616ea05aceffd4ae08790e37f8cee6c2bdd9caf9ac7549668048ea81"
+  },
+  "worktree_hashes": {
+    "scripts/maker_score_bounds.py": "e909c7ea9e8e2ebe8808e0b8bf5162a87711523ad5edcca435012b97b90ed6b4",
+    "tests/unit/test_maker_score_bounds.py": "476d45c0c261b88008d90dcab308fe57fde99be73e5b4b75319dbbddbfb878f7",
+    "scripts/check_published_mint.py": "13aa5914c0a895850f3bef3afedee1ac280a064601ebdd55d4c41340ee7250fa",
+    "scripts/decode_v2_match.py": "3a1eb0f62dbf6cd8538df4588222b5daa57aa02d157ee631fa287a8f195637f0",
+    "scripts/render_diego_decisions.py": "64acb4c7c19dfc6ae66fe3871fa798dc40c003a496f093471e50f50ec675cb23",
+    "research/identification_cards/2026-11-19-maker-score-from-aggregates.md": "3698ee8274d5e4530b2dd89cb49fba4a703ab7656f1eff3dd9c80d26ce295f33",
+    "research/audits/2026-11-19-activity-export-projection.md": "9f82128656af79c7c8aa53f230e24d4d0d1be3b584e1f3830337e96c759260f1",
+    "research/audits/coauthor-decisions-current.md": "d7139a0324ec79ed7d3ce9c5e51e3fdc374d1797886da756bba386e3a847610e",
+    "output/pdf/coauthor-decisions-current.pdf": "1aa18a40bc0bad1bacb94dcb7e980050756bd5cd60b0cc08eef96958932a0811"
+  },
+  "known_limitations": [
+    "Actual implementation, score seeding, tier rounding, eligible contribution inventory and independent credits missing. Bounds assume additive eligible fills in the same active window.",
+    "SDK test isolates two pure post-parse functions. No production data, networked SDK, or end-to-end private export used.",
+    "Same project AI reviewers; no external human review. Live web-renderer failed on November .md; retained direct HTTPS capture was successful. Mutable current PDF/brief identified by hashes at this run."
+  ],
+  "verification": {
+    "synthetic_equal_totals": {
+      "shares": 820000,
+      "principal": 410000,
+      "range_040_060": [
+        196800,
+        205000
+      ],
+      "range_045_055": [
+        202950,
+        205000
+      ]
+    },
+    "july_control": {
+      "logs": [
+        1974,
+        1976
+      ],
+      "price": "39/50",
+      "shares": [
+        "1507/100",
+        "100"
+      ],
+      "individual_score_formula_values": [
+        "646503/250000",
+        "429/25"
+      ],
+      "observed_november_assignment": null
+    },
+    "sdk_fixture": "From SHA256 d6bbcf1d9ea72a149a243a0fcfa9bb15dd5fc24f161cd03967a048d7e53fc22a extract normalizeActivityBase and normalizeActivity verbatim (through their unindented closing brace). Run with Node native TypeScript and an ActivityType object defining REWARD and MAKER_REBATE. Pass a parsed row with proxy_wallet mock-proxy, timestamp 1000, transaction_hash mock-tx, usdc_size 1.00 as a string and each type. Compare outputs for condition_id 0x followed by 32 bytes of 11 vs 22. All fields identical for each type; no condition ID field.",
+    "independent_oracle": "All 11,385 portfolios of 1 through 5 integer shares on contiguous supports within {0,1/8,...,1}; 2,025 buckets. 1,260 buckets had lower bound below discrete minimum; 1,200 had upper bound above discrete maximum.",
+    "clean_score_tests": 3,
+    "full_suite": "39 passed, 30 subtests passed",
+    "phase1_patch_check": "passed",
+    "render": "two A4 pages visually checked, repeated rendering matched SHA256"
+  },
+  "outputs": [
+    "research/identification_cards/2026-11-19-maker-score-from-aggregates.md",
+    "research/audits/2026-11-19-activity-export-projection.md",
+    "research/audits/coauthor-decisions-current.md",
+    "output/pdf/coauthor-decisions-current.pdf"
+  ]
+}

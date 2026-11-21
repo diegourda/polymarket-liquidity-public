@@ -1,0 +1,44 @@
+{
+  "run_id": "settlement-source-20261119T012849Z-47e71b34",
+  "created_at_utc": "2026-11-19T01:28:50.356468+00:00",
+  "scope": "Published version-controlled historical settlement source and test files only. No transactions, RPC calls or market data.",
+  "cap_bytes": 700000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/exchange/mixins/Trading.sol",
+      "started_utc": "2026-11-19T01:28:49.456073+00:00",
+      "path": "data/raw/settlement-source-20261119T012849Z-47e71b34/trading.body",
+      "http_status": 200,
+      "bytes": 29162,
+      "complete": true,
+      "sha256": "dd8d18fca897e664583a93944b379435e6f70e84f4190c39d669b2be62596012",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/exchange/mixins/Trading.sol",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:28:49.763340+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/exchange/mixins/AssetOperations.sol",
+      "started_utc": "2026-11-19T01:28:49.763368+00:00",
+      "path": "data/raw/settlement-source-20261119T012849Z-47e71b34/assets.body",
+      "http_status": 200,
+      "bytes": 2777,
+      "complete": true,
+      "sha256": "320a0b48a78843a8a68769166a00b82cca15bec3216169d81015e7750833d7a4",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/exchange/mixins/AssetOperations.sol",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:28:50.067673+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/exchange/libraries/OrderStructs.sol",
+      "started_utc": "2026-11-19T01:28:50.067701+00:00",
+      "path": "data/raw/settlement-source-20261119T012849Z-47e71b34/orderlib.body",
+      "http_status": 404,
+      "bytes": 14,
+      "complete": true,
+      "sha256": "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed",
+      "final_url": "https://raw.githubusercontent.com/Polymarket/ctf-exchange-v2/ccc0596074f4dfd62c944fbca4de252893b82b4b/src/exchange/libraries/OrderStructs.sol",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T01:28:50.356164+00:00"
+    }
+  ]
+}

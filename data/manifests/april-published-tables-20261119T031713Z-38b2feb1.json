@@ -1,0 +1,36 @@
+{
+  "run_id": "april-published-tables-20261119T031713Z-38b2feb1",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://arxiv.org/html/2610.06412v1",
+      "started_utc": "2026-11-19T03:17:13.561818+00:00",
+      "ended_utc": "2026-11-19T03:17:14.439561+00:00",
+      "http_status": "200",
+      "final_url": "https://arxiv.org/html/2610.06412v1",
+      "content_type": [
+        "text/html; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 615492,
+      "sha256": "3ba97fa1ab3ac883845be43a42b1f28e216e21ea66a859138f9c0766c1c07e2f",
+      "path": "data/raw/april-published-tables-20261119T031713Z-38b2feb1/paper.body"
+    },
+    {
+      "url": "https://zenodo.org/api/records/23164515",
+      "started_utc": "2026-11-19T03:17:14.439950+00:00",
+      "ended_utc": "2026-11-19T03:17:14.999595+00:00",
+      "http_status": "200",
+      "final_url": "https://zenodo.org/api/records/23164515",
+      "content_type": [
+        "application/json"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 10627,
+      "sha256": "48da09cfe4435e8993667d9ecb293c5841ffeea21f6f28e35b13a8d2c14acd39",
+      "path": "data/raw/april-published-tables-20261119T031713Z-38b2feb1/release.body"
+    }
+  ]
+}

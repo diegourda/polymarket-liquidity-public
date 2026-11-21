@@ -1,0 +1,68 @@
+{
+  "run_id": "payout-source-discovery-20261119T013442Z-f19c1984",
+  "created_at_utc": "2026-11-19T01:34:43.800311+00:00",
+  "scope": "Public original publisher report, methodology, schema documentation, terms and public repository revision metadata for source discovery. No live account endpoint, market, order or chain request. Local documentary review only.",
+  "cap_bytes": 650000,
+  "requests": [
+    {
+      "url": "https://clydescan.com/blog/how-much-can-you-earn-polymarket-liquidity-rewards",
+      "started_utc": "2026-11-19T01:34:42.539673+00:00",
+      "path": "data/raw/payout-source-discovery-20261119T013442Z-f19c1984/report.body",
+      "http_status": 200,
+      "bytes": 28172,
+      "complete": true,
+      "sha256": "a84d6e0cf54469f4709093757e422b6765f9d7d0aab8f7f29667251f3f4f6e6e",
+      "final_url": "https://clydescan.com/blog/how-much-can-you-earn-polymarket-liquidity-rewards",
+      "content_type": "text/html",
+      "ended_utc": "2026-11-19T01:34:42.750121+00:00"
+    },
+    {
+      "url": "https://clydescan.com/methodology",
+      "started_utc": "2026-11-19T01:34:42.750154+00:00",
+      "path": "data/raw/payout-source-discovery-20261119T013442Z-f19c1984/methods.body",
+      "http_status": 200,
+      "bytes": 18725,
+      "complete": true,
+      "sha256": "12182a7aa15fbae635f3b519b512c20b4f4072c22f281e247f37022190e869d1",
+      "final_url": "https://clydescan.com/methodology",
+      "content_type": "text/html",
+      "ended_utc": "2026-11-19T01:34:42.922411+00:00"
+    },
+    {
+      "url": "https://clydescan.com/terms",
+      "started_utc": "2026-11-19T01:34:42.922435+00:00",
+      "path": "data/raw/payout-source-discovery-20261119T013442Z-f19c1984/terms.body",
+      "http_status": 200,
+      "bytes": 9091,
+      "complete": true,
+      "sha256": "5030eb7b4f57e638bee551d7a6ca93adaf29fc9cc7775070cc04eaf00c5ae774",
+      "final_url": "https://clydescan.com/terms",
+      "content_type": "text/html",
+      "ended_utc": "2026-11-19T01:34:43.173095+00:00"
+    },
+    {
+      "url": "https://clydescan.com/openapi.json",
+      "started_utc": "2026-11-19T01:34:43.173127+00:00",
+      "path": "data/raw/payout-source-discovery-20261119T013442Z-f19c1984/schema.body",
+      "http_status": 200,
+      "bytes": 15736,
+      "complete": true,
+      "sha256": "77cc7626edfc66e557964c6ac701601ca06dc3be345791a4fc644f78cd42d24e",
+      "final_url": "https://clydescan.com/openapi.json",
+      "content_type": "application/openapi+json",
+      "ended_utc": "2026-11-19T01:34:43.321112+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/joinQuantish/docs/commits?sha=main&until=2026-11-19T01:00:00Z&per_page=1",
+      "started_utc": "2026-11-19T01:34:43.321134+00:00",
+      "path": "data/raw/payout-source-discovery-20261119T013442Z-f19c1984/quantish-revision.body",
+      "http_status": 200,
+      "bytes": 3252,
+      "complete": true,
+      "sha256": "5568b61a663afb92914aa50f932275fd828df76a685acafde3999bfc0a1b04ac",
+      "final_url": "https://api.github.com/repos/joinQuantish/docs/commits?sha=main&until=2026-11-19T01:00:00Z&per_page=1",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:34:43.799920+00:00"
+    }
+  ]
+}

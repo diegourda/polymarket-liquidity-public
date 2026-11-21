@@ -1,0 +1,60 @@
+in the first market classifies 0.80 as having a fill. The remaining 0.70 can be classified as having no fill only with coverage of the entire second market interval. If we saw only the 1.50 transfer and two trades, we would not know the amount attributable to either condition. This example illustrates how the measure is constructed.
+
+If a proxy address receives funds and another address signs orders, we need a documented link valid during the period. The proposed unit is the traceable economic address. Grouping addresses by similar behavior would introduce identities we cannot audit.
+
+## What the first Polygon receipts can show
+*Technical annex | Pilot pending approval*
+
+The proposed scope uses the first active interval of up to 15 minutes for a previously selected market on April 27 and 29, excluding migration day. The aim is to check two generations of the exchange. Dates guide the search. The emitting address, deployed code, and applicable interface determine the version. The pilot would select up to two complete receipts per version in block and transaction order. Selecting only trades with positive fees would rule out checking zero fees.
+
+### From event record to market
+
+In V1, OrderFilled contains the order hash, maker, taker, IDs for the assets offered and received, amounts, and fee. V2 includes side and tokenId in a different interface. The market name and condition ID require a reviewed external mapping to outcome tokens. The block header gives the on-chain settlement time. The exact time of the off-chain match requires another source. I would retain the block number and hash, transaction, log index, emitter, integer amounts, asset, and decimal precision.
+
+On the matchOrders path, each passive leg has an OrderFilled event. The contract emits another OrderFilled event for the aggressive order and an OrdersMatched event with that hash. In the aggregate record, the maker field can contain the aggressor and the taker field the exchange itself. Treating every maker field as a liquidity provider would create a false passive fill and double-count volume. I would reconcile the legs by order, route, and transaction. Transactions that group matches or take other routes can require a different interpretation. I would also avoid counting YES and NO as independent liquidity when they represent the same economic match.
+
+### What the fee field means
+
+One V1 path executes on the exchange and then refunds an overcharge. When applicable, FeeRefunded links the refund, asset, account holder, and fee ultimately charged on the order. I would retain the gross fee, immediate refund, and net amount with their units. The program's daily rebate settles separately. In a published V1 test, a buy of 100 YES at 0.40 against two passive sells from the same address produces two legs and one liquidity provider. The buyer's net fee is in YES and the sell fees are in collateral. The V2 test shows charges in collateral. These figures come from code tests.
+
+### What Diego would receive
+
+The later handoff would include original responses with SHA-256 hashes, a cleaned table linked to each log, a reproducible script, and a report on duplicates, coverage, and fields that could not be determined. The proposed limits for fill records are 12 attempts and 4 MiB including retries, at zero cost. If the window is cut short, it is recorded as incomplete. The authenticated example and contract code show candidate fields. Reviewed market IDs, rights for the data route, and approval to run the final scope are still pending.
+
+## How to interpret a match or a missing match
+*Research design annex | Criteria for continuing*
+
+For each paid unit, a qualifying fill must belong to the same economic address, condition, and active portion of the earning day. One match makes the indicator positive. A one-contract fill and a hundred large fills count the same for that indicator. I would also report passive volume and the share of the market's passive volume traded by recipients. I would present results weighted by payout amount and by number of recipient units. Temporarily removing the largest address shows whether the overall measure depends on it.
+
+### How to handle zeros
+
+With full market coverage, I would distinguish among three cases. The rewarded address filled, only other makers filled, or nobody traded during the period. Only the second shows demand met by other addresses. Even there, the recipient may have quoted on the other side of the book or at another price. For five-minute contracts, the earning day includes only the tradable portion of those five minutes. Shifting the day within the same condition for a placebo test would generate automatic zeros. I would compare simultaneous conditions in the same series with comparable past activity and use shifted days only in markets still open.
+
+### Uncertainty from unclassified payments
+
+For an asset and sample with a known total payout T > 0, let C be the amount with a confirmed fill and U the amount with an unresolved match. The share consistent with the records ranges from C/T to (C + U)/T. If 38 of 100 paid units have a confirmed fill, 42 have no fill under full coverage, and 20 are unresolved, the range is 38% to 58%. This is an illustrative calculation. The width, U/T, shows exactly how much uncertainty better links would remove. If T is unknown, a percentage calculated from accessible rows describes those rows alone. If T is zero, the percentage is undefined.
+
+Volunteer accounts can validate the accounting method. Addresses that agree to participate may be the largest or most active. Report their coverage and weight alongside any result. If many markets and days become available later, I would examine uncertainty by market or event and by shared time periods. Report that sampling uncertainty separately from the range due to unclassified data.
+
+### The decision still open
+
+Phase 1 remains open. The project has a documentary review from another AI instance, with corrections for the coauthors to resolve. Before accessing data, document the permission applicable to the team, provider, and intended use, including replication. The Phase 2 plan was approved as a proposal. Its scope could confirm a positive match and allow manual fee checks. Measuring executable costs for a fixed size also requires valid historical depth. An archive's stated order-book coverage is a lead that still needs checking for the specific markets.
+
+## Evidence provenance and open questions
+*Source note*
+
+The review covers Polymarket's international order book and rules published through November 18, 2026. Announcement dates are retained even if the pages were edited later. A capture before and after a revision can bound when the text changed. Dating first production use requires an eligible market and a compatible technical record. The numbers in this report are calculations based on published rules or illustrative cases. The review used no new trade sample.
+
+### Archived captures that change the interpretation
+
+The January 6 and January 22, 2026 manuals allow a comparison of the published rule before and after the allocation change. The February capture that distinguishes five- and fifteen-minute markets, NCAAB, and Serie A bounds coverage by product. The content of these Internet Archive versions was checked. Their SHA-256 hashes are in the project audit. The July sports fee entry already appears in an August 10 capture of the URL to which the changelog redirected. Citing the current page alone can make a rule appear to date from the wrong time.
+
+### Questions that change the answer
+
+If there is no traceable historical configuration for a contract, its treatment date is unknown. If receipts identify only an aggregate address or the refund asset is unidentified, the economic role or net fee remains unknown. If payouts lack a condition and no earnings breakdown is available, we still cannot measure who got paid in that market. Report missing amounts alongside reconciled amounts.
+
+The literature was checked against original work on Polymarket fees, address-level reward allocation, and the measurement of execution costs. The November 17 note is treated as the authors' research using a convenience sample. The underlying observations in those studies were not replicated. The official exchange implementations and tests were read at specific repository revisions. An emitter running different code would require a new interpretation.
+
+### Scope of the two phases
+
+The project plan assigns Phase 1 to documenting the rules, checking the literature, and resolving discrepancies about the rules. Phase 2 asks whether data on both sides of the April change can be verified and whether a payout can be linked to a passive fill. The 2022 history is included to identify when the activity being rewarded changed. The plan sets no 2022 study period. Any decision to expand the pilot depends on the fields we can reconstruct and whether the coauthors have a documented route to access them.

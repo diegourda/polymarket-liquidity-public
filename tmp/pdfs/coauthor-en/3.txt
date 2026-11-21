@@ -1,0 +1,53 @@
+Polymarket's submission to UMA, March 16, 2023
+Polymarket order-book rules in March 2023
+Polymarket's move to automatic weekly payouts
+Polymarket changelog
+Maker rebate program, February 2026 archive
+Trading fees, February 20 archive
+Help Center, June 10 archive
+World Cup rewards, June 13 archive
+Polymarket order scoring and TWAP campaign
+Polymarket maker share and allocation rule
+Help Center, 20% sports rebate share
+Polymarket sports fee schedules and October promotion
+Polymarket fee schedules and units
+Polymarket's announced November changes
+Polymarket's planned Protocol V2 schedule
+Polymarket market and timing fields
+Polymarket earnings by user and date
+Polymarket daily quote-reward threshold
+Polymarket wallet activity and payment types
+Polymarket market sponsorship
+Wang, Economics Letters (2026), p. 4
+Qin and Yang, Polymarket-v1 dataset, section 5
+Singh, TUM thesis, section 4.3.2
+Malinova and Park, Toronto Stock Exchange study
+Dubach, measurement of fills and order books
+OrcaLayer wallet classification criteria
+Polymarket V1 order matching
+Polymarket V2 order matching
+Polymarket V1 module refunding an overcharge
+Polymarket contracts and assets
+Polymarket terms of use, August 11
+PMData, stated historical coverage
+Polymarket changelog archived in August
+Polymarket pool program in February 2022
+Polymarket changelog archived in February
+Polymarket changelog archived in May
+Polymarket July 14 fee guide
+V1 OrderFilled event interface
+V2 OrderFilled event interface
+CLOB manual archived January 3, 2023
+Allocation documented January 6, 2026
+Schedule captured January 22
+Weighting and cohorts in the February 20 capture
+Polytrading November 17 note
+Polymarket aggregate account earnings
+V1 fee module test example
+V2 exchange test example
+Polymarket announcement of the April 28 reopening
+Published interface of a rewards distributor
+Prakash, BTC contracts and reward settings, section 8.2
+Manual with weekly payouts, July 23, 2024
+Manual with daily payouts, August 4, 2024
+Methodology archived in June 2025

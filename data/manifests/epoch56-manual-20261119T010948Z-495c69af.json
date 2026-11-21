@@ -1,0 +1,32 @@
+{
+  "run_id": "epoch56-manual-20261119T010948Z-495c69af",
+  "created_at_utc": "2026-11-19T01:09:49.078084+00:00",
+  "scope": "Locate the official historical manual revision by inspecting repository metadata and its commit history around the epoch 56 snapshot. No user data or claim files.",
+  "cap_bytes": 524288,
+  "requests": [
+    {
+      "url": "https://api.github.com/repos/Polymarket/slate-docs",
+      "started_utc": "2026-11-19T01:09:48.362751+00:00",
+      "path": "data/raw/epoch56-manual-20261119T010948Z-495c69af/repo.body",
+      "http_status": 404,
+      "bytes": 118,
+      "complete": true,
+      "sha256": "4f50e254a719a6b1b06b529bdaa08980e4acf0878aad0090cba7771f6ebdf0b9",
+      "final_url": "https://api.github.com/repos/Polymarket/slate-docs",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:09:48.731500+00:00"
+    },
+    {
+      "url": "https://api.github.com/repos/Polymarket/slate-docs/commits?since=2023-03-01T00:00:00Z&until=2023-05-01T00:00:00Z&per_page=100",
+      "started_utc": "2026-11-19T01:09:48.731529+00:00",
+      "path": "data/raw/epoch56-manual-20261119T010948Z-495c69af/changes.body",
+      "http_status": 404,
+      "bytes": 118,
+      "complete": true,
+      "sha256": "60e109409399f69781ddd25f5a6aca961ec3d28a6ec90693d197f0686aaf6a6b",
+      "final_url": "https://api.github.com/repos/Polymarket/slate-docs/commits?since=2023-03-01T00:00:00Z&until=2023-05-01T00:00:00Z&per_page=100",
+      "content_type": "application/json; charset=utf-8",
+      "ended_utc": "2026-11-19T01:09:49.077797+00:00"
+    }
+  ]
+}

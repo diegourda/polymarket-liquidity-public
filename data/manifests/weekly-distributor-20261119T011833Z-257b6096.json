@@ -1,0 +1,44 @@
+{
+  "run_id": "weekly-distributor-20261119T011833Z-257b6096",
+  "created_at_utc": "2026-11-19T01:18:37.099951+00:00",
+  "scope": "Historical official announcement and two original study PDFs only. Public reading for internal source verification. No account or market records requested. No redistribution licence inferred.",
+  "cap_bytes": 12000000,
+  "requests": [
+    {
+      "url": "https://paragraph.com/@polymarket/11-27-12-1-product-update",
+      "started_utc": "2026-11-19T01:18:33.757628+00:00",
+      "path": "data/raw/weekly-distributor-20261119T011833Z-257b6096/venue.body",
+      "http_status": 200,
+      "bytes": 175191,
+      "complete": true,
+      "sha256": "aa164fce48f420509e524efb09218901a54bb903ac548bdbd34e5d98d1813365",
+      "final_url": "https://paragraph.com/@polymarket/11-27-12-1-product-update",
+      "content_type": "text/html; charset=utf-8",
+      "ended_utc": "2026-11-19T01:18:33.975071+00:00"
+    },
+    {
+      "url": "https://gamblingharm.org/wp-content/uploads/2025/11/Polymarket-Wash-Trading-Study.pdf",
+      "started_utc": "2026-11-19T01:18:33.975097+00:00",
+      "path": "data/raw/weekly-distributor-20261119T011833Z-257b6096/table11.body",
+      "http_status": 200,
+      "bytes": 3486529,
+      "complete": true,
+      "sha256": "91d99b1b1588d9adc6fc2af3e187a94e20ca203c8e97429bd3f4a1cc95a0a5ca",
+      "final_url": "https://gamblingharm.org/wp-content/uploads/2025/11/Polymarket-Wash-Trading-Study.pdf",
+      "content_type": "application/pdf",
+      "ended_utc": "2026-11-19T01:18:36.213582+00:00"
+    },
+    {
+      "url": "https://www.cs.cit.tum.de/fileadmin/w00cfj/sebis/_my_direct_uploads/20250903_Parshant_MA_Thesis.pdf",
+      "started_utc": "2026-11-19T01:18:36.213605+00:00",
+      "path": "data/raw/weekly-distributor-20261119T011833Z-257b6096/singh.body",
+      "http_status": 200,
+      "bytes": 1505353,
+      "complete": true,
+      "sha256": "7bcefc434d917f8a4fe60390a8c62e5af7d08c783fd0125e5e6f260e408b85f9",
+      "final_url": "https://www.cs.cit.tum.de/fileadmin/w00cfj/sebis/_my_direct_uploads/20250903_Parshant_MA_Thesis.pdf",
+      "content_type": "application/pdf",
+      "ended_utc": "2026-11-19T01:18:37.099644+00:00"
+    }
+  ]
+}

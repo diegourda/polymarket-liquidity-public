@@ -1,0 +1,31 @@
+{
+  "run_id": "contract-docs-20261119T010410Z-cd6b9c29",
+  "created_at_utc": "2026-11-19T01:04:10.604988+00:00",
+  "purpose": "Verified source for existing Polygon receipt. Retry with supported Sourcify field selector following HTTP 400. Documentation only; no RPC or account API.",
+  "prior_manifest": "documentary-20261119T010347Z-494698ee",
+  "cap_bytes": 1048576,
+  "requests": [
+    {
+      "source": "ctf",
+      "url": "https://sourcify.dev/server/v2/contract/137/0x4d97dcd97ec945f40cf65f87097ace5ea0476045?fields=compilation,sources",
+      "started_utc": "2026-11-19T01:04:10.173178+00:00",
+      "status": 200,
+      "complete": true,
+      "bytes": 66495,
+      "sha256": "01dfb825d18decfad167b030b54a820727f451a1acda14753b7d612d6139fb40",
+      "path": "data/raw/contract-docs-20261119T010410Z-cd6b9c29/ctf.body",
+      "ended_utc": "2026-11-19T01:04:10.387021+00:00"
+    },
+    {
+      "source": "adapter",
+      "url": "https://sourcify.dev/server/v2/contract/137/0xd91e80cf2e7be2e162c6513ced06f1dd0da35296?fields=compilation,sources",
+      "started_utc": "2026-11-19T01:04:10.387035+00:00",
+      "status": 200,
+      "complete": true,
+      "bytes": 88475,
+      "sha256": "36092be763cbcfaa25142dbc63dae9f9c40a0d36a26eec00e53606d123dc5be5",
+      "path": "data/raw/contract-docs-20261119T010410Z-cd6b9c29/adapter.body",
+      "ended_utc": "2026-11-19T01:04:10.604708+00:00"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "run_id": "prelaunch-weekly-score-20261119T040723475018Z",
+  "created_at_utc": "2026-11-19T04:07:23.475018+00:00",
+  "git_commit": "766857cb19f709aed17264790236669b5a0f5521",
+  "mode": "exploratory",
+  "question": "Can a published pre-launch BTC week establish score support, concurrent taker credits or a time-matched book comparison?",
+  "research_plan_version": "Documentary feasibility addendum to frozen November v1; November outcomes unobserved, historical reports already visible.",
+  "estimand": "Bounds on wallets reaching 200000 from just the included BTC fills under stated accounting and rounding assumptions; separate July capped book opportunities.",
+  "sample": "November 1–7 BTC 5- and 15-minute studies and 51 selected all-market makers; separate July 194-window BTC book check.",
+  "treatment_definition": "Announced rules only. No assigned tier.",
+  "outcomes": [
+    "conditional threshold counts",
+    "program payment totals in selected accounts",
+    "upper limits for capped 100-share buys"
+  ],
+  "input_manifests": {
+    "data/manifests/november-prelaunch-studies-20261119T040556Z-2f0dad46.json": "b763b7df21544e1e078e3a3712b5568e7a3b099826b36e1fb4d8af22a7fe1a90",
+    "data/manifests/prelaunch-payment-publications-20261119T040629Z-1f74de65.json": "0a12121113da3c9ed95f0fcaaab22d4895b161f9c96468870bbe2b1232dd338f"
+  },
+  "config_hash": "362b94b76d832e5e96ab402c840336c50308fe92ba2752f79463efee5bda7339",
+  "environment_lock_hash": null,
+  "environment": "Python standard library 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "random_seed": null,
+  "estimator": "Exact rational arithmetic and discrete bounds on rounded publication aggregates.",
+  "inference": "No statistical confidence interval or estimate of treatment effects.",
+  "outputs": [
+    "research/identification_cards/2026-11-19-maker-score-from-aggregates.md",
+    "research/audits/2026-11-19-fixed-share-opportunities.md"
+  ],
+  "known_limitations": [
+    "Weekly pool-to-weight equality assumed per market, like-for-like fill accounting, no unresolved duplication. Public schema and reports do not verify actual tiers, deployment or payouts to those Bitcoin markets.",
+    "Seven named accounts selected on performance. 34 windows unlisted or unresolved. No completeness claim for the archive. Rounding assumes nearest displayed dollar unit.",
+    "July book offsets are not simultaneous, favourite can change and authors corrected use of the future winner. No historical unit records inspected."
+  ],
+  "replay_python_from_repo_root": "from pathlib import Path\nfrom html.parser import HTMLParser\nfrom fractions import Fraction as Q\nimport hashlib,json,re\nclass Tables(HTMLParser):\n    def __init__(self):\n        super().__init__(); self.row=None; self.cell=None; self.rows=[]; self.words=[]; self.hidden=False\n    def handle_starttag(self,t,attrs):\n        if t in ('script','style'): self.hidden=True\n        if t=='tr': self.row=[]\n        if t in ('th','td'): self.cell=[]\n    def handle_endtag(self,t):\n        if t in ('script','style'): self.hidden=False\n        if t in ('th','td') and self.cell is not None and self.row is not None:\n            self.row.append(' '.join(''.join(self.cell).split())); self.cell=None\n        if t=='tr' and self.row is not None: self.rows.append(self.row); self.row=None\n    def handle_data(self,d):\n        if self.cell is not None: self.cell.append(d)\n        if not self.hidden: self.words.extend(d.split())\ndocs={}\nfor f,h in manifest['input_manifests'].items():\n    data=Path(f).read_bytes(); assert hashlib.sha256(data).hexdigest()==h\n    for rec in json.loads(data)['requests']:\n        b=Path(rec['path']).read_bytes(); assert len(b)==rec['bytes'] and hashlib.sha256(b).hexdigest()==rec['sha256'] and str(rec['http_status'])=='200'\n        docs[Path(rec['path']).stem]=b.decode()\ndef tables(k):\n    p=Tables();p.feed(docs[k]);return p.rows,' '.join(p.words)\nweek,body=tables('btc-week'); makers,_=tables('active-makers')\ndef find(rows,first):\n    rr=[r for r in rows if r and r[0]==first]; assert len(rr)==1,(first,len(rr)); return rr[0]\ndef dollars(s): return Q(s.strip('$K'))*1000\nassert '200,000' in docs['launch'] and 'shares × price × (1 − price)' in docs['launch']\nassert 'rate 0.07' in body and 'split by each maker' in body and 'fee-weighted filled size' in body\nassert find(week,'Windows')[1:]==['1,991','663','2,654'] and '2,688' in body\nassert 'November 8, 00:00 UTC' in body and 'Maker rebates are our estimate' in body\ncut=200000; rate=Q(7,100); share=Q(1,5); boundary=cut*rate*share\nassert boundary==2800\nnames=['mo-money','almach','bosona','0x18c1…2183','CrouchPredictions','1000monkeys','ply-pm0']\nrecords=[find(week,x) for x in names]; rebates=[dollars(r[2]) for r in records]\nassert all(int(r[3][:-1])>=70 for r in records) and rebates==[2400,2300,2600,9500,6600,5100,4700]\nknown=sum(rv-50>=boundary for rv in rebates)\nassert known==4 and all(rv+50<boundary or rv-50>=boundary for rv in rebates)\nroles=['Rest 70% or more of their fills','Do both','Take 70% or more of their fills']\ngroups=[dollars(find(week,r)[-1]) for r in roles]; assert groups==[218000,16000,3000]\n# Round each group up by half its displayed unit and each displayed wallet down.\nremaining=[groups[0]+500-sum(rv-50 for rv in rebates),groups[1]+500,groups[2]+500]\nceilings=[int(r//boundary) for r in remaining]; assert ceilings==[66,5,1]\nupper=known+sum(ceilings); assert upper==76\nassert find(makers,'Maker rebates')[1]=='$1.26M' and find(makers,'Liquidity rewards')[1]=='$0.63M' and find(makers,'Taker-fee rebates')[1]=='$1.66M'\nft=[dollars(find(week,r)[3]) for r in ('PolymTradeBot','GoodFallen')]\nassert 'uninformedfloww' in body and '$15.1K in fees' in body and ft==[29400,14200] and min(ft+[15100])-50>rate*cut\njournal=docs['offset-results']; collector=docs['offset-collector']; favourite=docs['offset-favourite']\nassert '172/192' in journal and '0/194' in journal and 'look-ahead' in journal and '**favourite**' in journal\nassert 'round(cost / shares, 5)' in collector and '\"up\": side_snapshot(up_id), \"down\": side_snapshot(down_id)' in collector\nassert 'return \"DOWN\", None' in favourite and 'return \"UP\", None' in favourite\nassert Q(98,100)+Q(1,200000)<Q(99,100)\nprint(json.dumps(dict(weekly_conditional_maker_range=[known,upper],named_taker_examples_above_threshold=3,threshold_modeled_maker_dollars=int(boundary),threshold_modeled_taker_dollars=int(rate*cut),max_extra_by_group=ceilings,reported_payment_totals_millions=['1.26','0.63','1.66'],btc_100_under_98c_upper_counts=[172+194-192,0],btc_july_windows=194),sort_keys=True))",
+  "results": {
+    "btc_100_under_98c_upper_counts": [
+      174,
+      0
+    ],
+    "btc_july_windows": 194,
+    "max_extra_by_group": [
+      66,
+      5,
+      1
+    ],
+    "named_taker_examples_above_threshold": 3,
+    "reported_payment_totals_millions": [
+      "1.26",
+      "0.63",
+      "1.66"
+    ],
+    "threshold_modeled_maker_dollars": 2800,
+    "threshold_modeled_taker_dollars": 14000,
+    "weekly_conditional_maker_range": [
+      4,
+      76
+    ]
+  }
+}

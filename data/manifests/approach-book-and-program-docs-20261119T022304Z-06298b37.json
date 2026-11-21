@@ -1,0 +1,44 @@
+{
+  "run_id": "approach-book-and-program-docs-20261119T022304Z-06298b37",
+  "created_at_utc": "2026-11-19T02:23:09.235809+00:00",
+  "scope": "Public historical venue manual and pinned collector documentation only. No market, wallet, receipt or book data.",
+  "cap_bytes": 2500000,
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/outcometick/polymarket-tick-data-samples/7aee54b132af55c249077bd8628fb666fc55e3f2/DATA_GUIDE.md",
+      "started_utc": "2026-11-19T02:23:04.104020+00:00",
+      "path": "data/raw/approach-book-and-program-docs-20261119T022304Z-06298b37/book-guide.body",
+      "http_status": 200,
+      "bytes": 9056,
+      "complete": true,
+      "sha256": "da5ad8e60ffce2a953f61c1b5cb2cc5c0039af6ba4ecc44d6f99e056298df6b3",
+      "final_url": "https://raw.githubusercontent.com/outcometick/polymarket-tick-data-samples/7aee54b132af55c249077bd8628fb666fc55e3f2/DATA_GUIDE.md",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T02:23:04.510641+00:00"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/outcometick/polymarket-tick-data-samples/7aee54b132af55c249077bd8628fb666fc55e3f2/README.md",
+      "started_utc": "2026-11-19T02:23:04.510674+00:00",
+      "path": "data/raw/approach-book-and-program-docs-20261119T022304Z-06298b37/book-readme.body",
+      "http_status": 200,
+      "bytes": 20354,
+      "complete": true,
+      "sha256": "97ac340d51b526cc1feccd71fb494e920a06be3b9f2ce2f869548609c7ba0729",
+      "final_url": "https://raw.githubusercontent.com/outcometick/polymarket-tick-data-samples/7aee54b132af55c249077bd8628fb666fc55e3f2/README.md",
+      "content_type": "text/plain; charset=utf-8",
+      "ended_utc": "2026-11-19T02:23:04.849992+00:00"
+    },
+    {
+      "url": "https://web.archive.org/web/20260807183139id_/https://docs.polymarket.com/market-makers/liquidity-rewards",
+      "started_utc": "2026-11-19T02:23:04.850016+00:00",
+      "path": "data/raw/approach-book-and-program-docs-20261119T022304Z-06298b37/august-manual.body",
+      "http_status": 200,
+      "bytes": 889539,
+      "complete": true,
+      "sha256": "3579db9897475c99c14411533c1ddf0b4cdf90d9b946feeeefb1f3a1c5d07b6d",
+      "final_url": "https://web.archive.org/web/20260721044121id_/https://docs.polymarket.com/market-makers/liquidity-rewards",
+      "content_type": "text/html; charset=utf-8",
+      "ended_utc": "2026-11-19T02:23:09.235455+00:00"
+    }
+  ]
+}

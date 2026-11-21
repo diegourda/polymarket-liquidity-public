@@ -1,0 +1,66 @@
+{
+  "run_id": "april-published-tables-20261119T031751Z-71119da9",
+  "scope": "Published paper, release metadata or published aggregate result only. No unit records.",
+  "requests": [
+    {
+      "url": "https://raw.githubusercontent.com/philippdubach/polymarket-trade-direction-replication/ef57c7b758aa191c21e2a2e417cb039519495a96/analysis/b1_cutover.json",
+      "started_utc": "2026-11-19T03:17:51.099943+00:00",
+      "ended_utc": "2026-11-19T03:17:51.779944+00:00",
+      "http_status": "200",
+      "final_url": "https://raw.githubusercontent.com/philippdubach/polymarket-trade-direction-replication/ef57c7b758aa191c21e2a2e417cb039519495a96/analysis/b1_cutover.json",
+      "content_type": [
+        "text/plain; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 61742,
+      "sha256": "2f27fa43c2ebd950b66ac51bc7bd15e13a1edb4a64a1f498eb1ef5e00bce11e3",
+      "path": "data/raw/april-published-tables-20261119T031751Z-71119da9/cohort.body"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/philippdubach/polymarket-trade-direction-replication/ef57c7b758aa191c21e2a2e417cb039519495a96/analysis/b3_mechanisms.json",
+      "started_utc": "2026-11-19T03:17:51.780032+00:00",
+      "ended_utc": "2026-11-19T03:17:52.150266+00:00",
+      "http_status": "200",
+      "final_url": "https://raw.githubusercontent.com/philippdubach/polymarket-trade-direction-replication/ef57c7b758aa191c21e2a2e417cb039519495a96/analysis/b3_mechanisms.json",
+      "content_type": [
+        "text/plain; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 34638,
+      "sha256": "ddfd52b1f09d6cb6f5c4b1675455957fade96f9d10553d11e1ec237ce2118e1e",
+      "path": "data/raw/april-published-tables-20261119T031751Z-71119da9/hourly.body"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/philippdubach/polymarket-trade-direction-replication/ef57c7b758aa191c21e2a2e417cb039519495a96/analysis/b3_mechanisms.py",
+      "started_utc": "2026-11-19T03:17:52.150339+00:00",
+      "ended_utc": "2026-11-19T03:17:52.510457+00:00",
+      "http_status": "200",
+      "final_url": "https://raw.githubusercontent.com/philippdubach/polymarket-trade-direction-replication/ef57c7b758aa191c21e2a2e417cb039519495a96/analysis/b3_mechanisms.py",
+      "content_type": [
+        "text/plain; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 9981,
+      "sha256": "9031aacdc49a93b51259f50fc393c51d763c3a0413a85d6e1db117de3994868c",
+      "path": "data/raw/april-published-tables-20261119T031751Z-71119da9/method.body"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/philippdubach/polymarket-trade-direction-replication/ef57c7b758aa191c21e2a2e417cb039519495a96/analysis/b1_cutover.py",
+      "started_utc": "2026-11-19T03:17:52.510503+00:00",
+      "ended_utc": "2026-11-19T03:17:52.887015+00:00",
+      "http_status": "200",
+      "final_url": "https://raw.githubusercontent.com/philippdubach/polymarket-trade-direction-replication/ef57c7b758aa191c21e2a2e417cb039519495a96/analysis/b1_cutover.py",
+      "content_type": [
+        "text/plain; charset=utf-8"
+      ],
+      "transport": "",
+      "complete": true,
+      "bytes": 8352,
+      "sha256": "a2ba78b0867335112b38dd01e1896f03b0c82eb67b777e79eb43fa55129f6b9b",
+      "path": "data/raw/april-published-tables-20261119T031751Z-71119da9/paired.body"
+    }
+  ]
+}
