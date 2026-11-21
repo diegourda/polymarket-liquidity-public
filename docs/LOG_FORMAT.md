@@ -233,6 +233,9 @@ clears the fallback flag; connected status alone does not restore 60-second poll
 Live WS processing uses bounded batches; shutdown and reconnect stop the old
 socket and drain all remaining batches before discarding its queue. Queue-overflow
 losses are still recorded with a count in ws_message_drop gap reasons.
+`quotes.book_locked` is a boolean: both sides exist and best_bid == best_ask.
+Locked books retain their observed zero spread and midpoint but are explicitly
+distinguished from normal positive-spread, crossed, empty and one-sided books.
 
 ### Runs and immutable JSON manifests
 

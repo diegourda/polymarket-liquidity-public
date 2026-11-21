@@ -627,3 +627,13 @@ def test_ws_final_drain_exceeds_batch_on_shutdown_and_reconnect(tmp_path, reconn
     assert counts["raw_ws"] == 1205
     assert len(sockets) == (2 if reconnect else 1)
     assert all(not socket.events for socket in sockets)
+
+
+def test_locked_book_flag():
+    book = dict(bids=[dict(price=".5", size="1")], asks=[dict(price=".5", size="2")])
+    assert top_book(book)["book_locked"] is True
+    assert top_book(book)["spread"] == 0
+    assert top_book(book)["book_crossed"] is False
+    book["asks"][0]["price"] = ".6"
+    assert top_book(book)["book_locked"] is False
+    assert top_book({})["book_locked"] is False

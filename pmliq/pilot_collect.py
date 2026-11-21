@@ -98,6 +98,7 @@ def top_book(book, limit=20):
         book_incomplete=not valid,
         levels_unknown=result["bids"] is None or result["asks"] is None,
         book_crossed=bid is not None and ask is not None and bid > ask,
+        book_locked=bid is not None and ask is not None and bid == ask,
         book_timestamp=book.get("timestamp"),
         book_hash=book.get("hash"),
     )
