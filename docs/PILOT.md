@@ -161,20 +161,56 @@ Small control logs are still written after the cap to preserve the stop reason.
 
 Before collection, readable GitHub Actions billing endpoints are used with
 GITHUB_TOKEN; otherwise run-log reservations count **35 minutes per started job**
-(deduplicating started/final records), including crashed jobs. This is stricter
-than completed-duration-only estimation. A job stops when used + 35 > 1,800.
-Fallback cannot observe unrelated workflows or unlogged crashes; its source
-label explicitly records that limitation. No billing mutation or paid resources.
+(deduplicating started/final records), including crashed jobs. The pre-setup gate
+also reads this workflow's current-month Actions job history, including all
+rerun attempts: each job's actual start/end interval is rounded up to minutes,
+and each run costs at least one minute, including no-op/canceled ticks. Queuing
+time is not billed as execution. Unfinished jobs and unobservable earlier
+attempts of the current run reserve 35 minutes. The collector
+uses the greater of billing/run-log usage and gate history, then additionally
+reserves one minute per remaining 15-minute tick through the window end. It stops
+if that total plus the next 35-minute job exceeds 1,800. Gate history has a
+matching check. Unknown/malformed API history fails closed without setup or
+collection, with the reason logged. Billing-unreadable fallback cannot observe
+other workflows/repositories; its source explicitly records UNKNOWN. No billing
+mutation or paid resources.
 
-The four rotated hourly crons are enabled in the workflow:
-`0 0-23/4 * * *`, `15 1-23/4 * * *`, `30 2-23/4 * * *`,
-`45 3-23/4 * * *` (UTC). They take effect from the default branch after merge;
-actual starts can be delayed and are logged, never inferred from cron.
-Workflow timeout is 35 minutes,
-with a config window gate before setup. Run records have actual start/end UTC,
+The workflow now uses `*/15 * * * *` (UTC), replacing the four hourly rotations.
+After a shallow code-only checkout, `python pmliq/pilot_gate.py` runs using only
+the runner's standard library, before Python setup, dependency install, data
+restore or acquisition. It checks the approved window, then uses GITHUB_TOKEN
+(actions:read) to page this workflow's Actions runs and job steps. Four bounded
+workers fetch job histories; HTTP requests have three-second timeouts and the
+gate's API work has a 40-second deadline. Incomplete/repeating pages fail closed. It
+excludes its own run and permits capture only when no other run is in progress
+and no **actual collection** started in the preceding 70 minutes. Skipped gate
+ticks do not reset that clock: the gate checks whether the capture step ran,
+including the old unnamed pilot step. The existing liquidity-data concurrency
+group and cancel-in-progress=false remain. Manual starts obey the same gate.
+Expected cadence is one approximately 30-minute capture per 75 minutes, with
+start minutes rotating by +15 each hour. A dropped tick leaves another scheduled
+opportunity 15 minutes later; GitHub's best-effort scheduling cannot guarantee
+that opportunity fires or starts on time. Actual starts are logged, not inferred.
+
+At 2026-11-21 13:33 UTC, a conservative projection to 23 November 12:00 UTC is
+186 remaining ticks: up to 38 jobs x 35 minutes + 148 no-op ticks x 1 minute =
+1,478 minutes. Adding 70 minutes reserved for the two known pilot jobs gives
+1,548, below the 1,800 guard and 2,000 allowance. This is a pilot projection,
+not measured account billing: account-wide usage already incurred must be at
+most 522 minutes for 1,478 additional minutes to fit 2,000. Unrelated usage and
+no-op steps exceeding one minute reduce headroom; history is rechecked each tick.
+Disable/remove the schedule at the pilot end: window gating prevents collection
+but an enabled 15-minute cron still bills no-op runners after the window.
+
+Workflow timeout remains 35 minutes. Run records have actual start/end UTC,
 row counts, covered/uncovered tokens, errors, config/lock/code/roster hashes and
 an immutable JSON manifest under data/run_manifests. An always-run persistence
 step commits only data to the data branch, including STOP/logs after a failure.
+Run rows and immutable manifests also record Actions event, run ID, attempt,
+matched schedule and manual status with individual unknown flags. Outside Actions
+all are null/unknown; legacy rows must not be classified from their timing.
+The additive trigger-attestation command in LOG_FORMAT.md backfills only the two
+owner-confirmed manual runs, without modifying manifests or job-1 annotations.
 
 Repair size planning (21 November): all 182,547 previously committed files total
 117,250,693 apparent / 769,347,584 conservatively allocated bytes. Job 1 remains

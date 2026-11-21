@@ -301,6 +301,21 @@ totals and scope string; immutable_manifest_modified boolean false. Historical
 status is unknown because job 1 did not log it; the later reproduced 400 is
 reported separately. Annotations consume cap space like all other committed files.
 
+Trigger backfills use separate immutable `<run_id>.trigger.json` files, leaving
+the original quality annotation unchanged. Fields: `annotation_version` integer
+1; `annotation_type` string `trigger_provenance`; `run_id`, `actions_run_id`
+strings; `source` string `owner_attestation`; `annotated_at_utc` UTC timestamp;
+`immutable_manifest_modified` boolean false; plus all ten trigger fields defined
+below. The attestation establishes workflow_dispatch/manual=true for Actions
+runs 44902364977 and 44908766904 only; it does not establish their run attempts.
+Attempts and matched cron stay null with unknown=true, never guessed as 1 or
+inferred from timestamps. Run from the code checkout after job 2 is committed:
+`python -m pmliq.annotate_triggers --data-dir /path/to/data-checkout/data`.
+Exactly two pilot manifests must be present for automatic job-2 selection;
+otherwise pass its internal UUID via `--job2-run-id`. The script validates both
+manifests before writing, creates files exclusively, is idempotent for identical
+attestations, and refuses conflicts. It never commits or pushes.
+
 ### Runs and immutable JSON manifests
 
 `runs` carries common columns plus the manifest fields below. A started row
@@ -311,10 +326,25 @@ the canonical structured representation**. Started rows lack final-only columns.
 
 `data/run_manifests/<run_id>.json` is immutable and contains:
 
+Trigger fields below are observed only when GITHUB_ACTIONS=true; outside Actions,
+all five values are null and all five unknown flags are true. Missing trigger
+columns in legacy records also mean unknown, not manual=false or schedule=true.
+The same trigger values are included in both started and final runs rows.
+budget_used_minutes is guard-charged usage, not a billing invoice: when the
+Actions gate is present it includes the greater of past usage estimates plus a
+one-minute reservation for each remaining cron tick; budget_source records this
+as +gate_history_and_future_ticks. The next job's 35-minute reservation is
+checked separately. Gate stdout retains the observed/future components.
+
 | Fields | Types / units / nulls |
 |---|---|
 | run_id, pilot_id, logger_version | strings |
 | created_at_utc, started_at, finished_at | UTC timestamps; finished_at null until final row |
+| trigger_event_name, trigger_event_name_unknown | nullable Actions event-name string, boolean unknown flag; exact GITHUB_EVENT_NAME |
+| trigger_run_id, trigger_run_id_unknown | nullable Actions run-ID string (not the internal run UUID), boolean unknown flag; exact GITHUB_RUN_ID |
+| trigger_run_attempt, trigger_run_attempt_unknown | nullable positive integer attempt, boolean unknown flag; GITHUB_RUN_ATTEMPT; no unit |
+| trigger_schedule, trigger_schedule_unknown | nullable exact matched UTC cron string, boolean unknown flag; github.event.schedule passed as PILOT_TRIGGER_SCHEDULE for schedule events only; null for manual/non-schedule events |
+| trigger_manual, trigger_manual_unknown | nullable boolean (event == workflow_dispatch), boolean unknown flag; false for a known non-manual event, not false for an unknown event |
 | capture_started_at, capture_finished_at | final nullable UTC book-capture interval; null when no socket/capture started; metadata/budget setup is outside this interval |
 | git_commit, git_commit_unknown | nullable git SHA string; explicit boolean |
 | config, config_hash | full effective JSON parameters including citations/requested_minutes; canonical JSON hash |
