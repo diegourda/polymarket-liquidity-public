@@ -2,6 +2,7 @@ import gzip
 import hashlib
 import json
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 import threading
@@ -1047,7 +1048,10 @@ def test_http_error_details_and_no_retry_of_bad_request(tmp_path):
     assert previous_rows(tmp_path, "trade_polls")[0]["possibly_truncated"] == "True"
 
 
-def test_price_change_sampling_and_raw_reference_do_not_force_resync(tmp_path):
+@pytest.mark.parametrize("array_wrapped", [False, True])
+def test_price_change_sampling_and_raw_reference_do_not_force_resync(
+    tmp_path, array_wrapped
+):
     client, config = prepare(tmp_path)
     manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
     clock = Clock()
@@ -1063,6 +1067,8 @@ def test_price_change_sampling_and_raw_reference_do_not_force_resync(tmp_path):
         Socket,
     )
     payload = json.dumps(dict(event_type="price_change", market="c0", price_changes=[]))
+    if array_wrapped:
+        payload = "[" + payload + "]"
     runner.process_events([("ws_connect", {}, "2026-11-21T12:00:04Z")])
     assert not runner.needs_resync
     runner.process_events(
@@ -1181,3 +1187,304 @@ def test_budget_counts_old_and_repaired_logger_versions(monkeypatch):
     )
     assert used == 70
     assert source == "runs_log_reserved_minutes_other_workflows_UNKNOWN"
+
+
+def test_cap_failure_does_not_publish_buffered_references_or_counts(tmp_path):
+    client, config = prepare(tmp_path)
+    config["raw_cap_bytes"] = (
+        sum(
+            max(p.stat().st_size, p.stat().st_blocks * 512)
+            for p in tmp_path.rglob("*")
+            if p.is_file()
+        )
+        + 16384
+    )
+    config_path = tmp_path / "cap-config.json"
+    config_path.write_text(json.dumps(config))
+    clock = Clock()
+
+    class LargeFrame(Socket):
+        def start(self):
+            super().start()
+            self.events.append(
+                (
+                    "frame",
+                    json.dumps(
+                        dict(
+                            event_type="price_change",
+                            market="c0",
+                            extra=hashlib.shake_256(b"raw").hexdigest(30000),
+                        )
+                    ),
+                    "2026-11-21T12:00:05Z",
+                )
+            )
+
+    result = pilot(
+        tmp_path,
+        config_path=config_path,
+        minutes=0.1,
+        client=client,
+        socket_factory=LargeFrame,
+        clock=clock.mono,
+        wall=clock.wall,
+        sleep=clock.sleep,
+    )
+    assert result["status"] == "stopped"
+    assert not previous_rows(tmp_path, "raw_ws")
+    assert not previous_rows(tmp_path, "book_events")
+    assert result["discarded_row_counts"]["raw_ws"] == 1
+    assert result["discarded_row_counts"]["book_events"] == 1
+    assert result["coverage_tokens_with_quotes"] == []
+    for table in set(result["row_counts"]) | set(result["discarded_row_counts"]):
+        persisted = [
+            row
+            for row in previous_rows(tmp_path, table)
+            if row["run_id"] == result["run_id"]
+        ]
+        assert result["row_counts"].get(table, 0) == len(persisted)
+
+    store = Store(tmp_path / "terminal", "p", cap=16384, flush_seconds=120)
+    row = dict(
+        collected_at="2026-11-21T12:00:05Z",
+        payload=hashlib.shake_256(b"raw").hexdigest(30000),
+    )
+    store.write("raw_ws", [row], "r")
+    store.write(
+        "book_events",
+        [dict(collected_at=row["collected_at"], raw_ws_sha256="a" * 64)],
+        "r",
+    )
+    with pytest.raises(StopPilot):
+        store.flush()
+    with pytest.raises(StopPilot):
+        store.write("book_events", [row], "r")
+    store.flush()
+    assert previous_rows(tmp_path / "terminal", "book_events") == []
+    store.write(
+        "gaps",
+        [dict(collected_at=row["collected_at"], reason="cap")],
+        "r",
+        control=True,
+    )
+    assert store.counts == {"gaps": 1}
+
+
+@pytest.mark.parametrize("status", [403, 429])
+def test_global_http_stop_prevents_other_workers_from_fetching_more_pages(
+    tmp_path, monkeypatch, status
+):
+    _, config = prepare(tmp_path, count=2)
+    config["trade_page_size"] = 1
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    transport = PublicClient(
+        100, config["end_utc"], lambda *a: None, clock.mono, clock.wall, clock.sleep
+    )
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        transport,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.last_poll["c1"] = "2026-11-21T11:59:00Z"
+    first_dispatched, stopped = threading.Event(), threading.Event()
+    calls = []
+
+    def request(method, url, **kwargs):
+        params = kwargs["params"]
+        calls.append(dict(params))
+        response = requests.Response()
+        if params["condition"] == "c0":
+            assert first_dispatched.wait(2)
+            response.status_code = status
+            response._content = b"{}"
+        else:
+            first_dispatched.set()
+            assert stopped.wait(2)
+            response.status_code = 200
+            data = (
+                []
+                if params.get("cursor")
+                else [
+                    dict(
+                        condition_id="c1",
+                        token_id="t1",
+                        timestamp=clock.wall() - 1,
+                        side="BUY",
+                        size=1,
+                        price=0.5,
+                    )
+                ]
+            )
+            response._content = json.dumps(
+                dict(
+                    data=data, pagination=dict(has_more=bool(data), next_cursor="next")
+                )
+            ).encode()
+        return response
+
+    monkeypatch.setattr(requests, "Session", lambda: SimpleNamespace(request=request))
+
+    def stopping_poll():
+        try:
+            runner.trades("c0")
+        finally:
+            stopped.set()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        other = pool.submit(runner.trades, "c1")
+        stopper = pool.submit(stopping_poll)
+        with pytest.raises(StopPilot):
+            stopper.result(timeout=3)
+        with pytest.raises(StopPilot):
+            other.result(timeout=3)
+    assert len([c for c in calls if c["condition"] == "c0"]) == (
+        1 if status == 403 else 2
+    )
+    assert len([c for c in calls if c["condition"] == "c1"]) == 1
+    assert len(previous_rows(tmp_path, "fills")) == 1
+    poll = next(
+        p for p in previous_rows(tmp_path, "trade_polls") if p["condition_id"] == "c1"
+    )
+    assert poll["pages_fetched"] == "1"
+    assert poll["possibly_truncated"] == "True"
+    assert poll["failed_page"] == "2"
+    with pytest.raises(StopPilot):
+        transport.get("https://data-api.polymarket.com/v2/trades", condition="c1")
+
+
+def test_global_stop_interrupts_retry_backoff():
+    clock = Clock()
+    transport = PublicClient(
+        100,
+        load_config()["end_utc"],
+        lambda *a: None,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+    )
+    calls = []
+
+    def request(*a, **k):
+        calls.append(k)
+        raise requests.Timeout()
+
+    def pause(seconds):
+        if seconds:
+            transport.stop("other_worker_stopped")
+
+    transport.session.request, transport.sleep = request, pause
+    with pytest.raises(StopPilot, match="other_worker_stopped"):
+        transport.get("https://data-api.polymarket.com/v2/trades", condition="c0")
+    assert len(calls) == 1
+
+
+def test_array_sampling_preserves_raw_mixed_frames_and_original_event_indices(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    change = dict(event_type="price_change", market="c0", price_changes=[])
+    book = dict(event_type="book", asset_id="t0", bids=[], asks=[])
+    trade = dict(event_type="last_trade_price", asset_id="t0", price=".5")
+    first, second = (
+        json.dumps([change, book, change], indent=2),
+        json.dumps([change, trade], indent=2),
+    )
+    runner.process_events(
+        [
+            ("frame", first, "2026-11-21T12:00:05Z"),
+            ("frame", second, "2026-11-21T12:00:06Z"),
+            ("frame", json.dumps([change]), "2026-11-21T12:00:07Z"),
+        ]
+    )
+    runner.sampling_gap()
+    raw = previous_rows(tmp_path, "raw_ws")
+    assert [r["payload"] for r in raw] == [first, second]
+    events = previous_rows(tmp_path, "book_events")
+    assert [(e["event_type"], e["event_index"]) for e in events] == [
+        ("price_change", "0"),
+        ("last_trade_price", "1"),
+    ]
+    by_sha = {r["sha256"]: json.loads(r["payload"]) for r in raw}
+    assert all(
+        by_sha[e["raw_ws_sha256"]][int(e["event_index"])]["event_type"]
+        == e["event_type"]
+        for e in events
+    )
+    assert len(previous_rows(tmp_path, "quotes")) == 1
+    reason = json.loads(previous_rows(tmp_path, "gaps")[0]["reason"])
+    assert reason["frames_not_retained"] == 1
+    assert reason["price_change_events_not_selected"] == 3
+    assert not runner.needs_resync
+    runner.process_events([("frame", json.dumps([change]), "2026-11-21T12:00:15Z")])
+    assert len(previous_rows(tmp_path, "book_events")) == 3
+
+
+@pytest.mark.parametrize("events, malformed", [([], False), ([42], True)])
+def test_array_sampling_preserves_empty_and_malformed_frames(
+    tmp_path, events, malformed
+):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    payload = json.dumps(events)
+    runner.process_events([("frame", payload, "2026-11-21T12:00:05Z")])
+    assert previous_rows(tmp_path, "raw_ws")[0]["payload"] == payload
+    assert runner.needs_resync is malformed
+
+
+@pytest.mark.parametrize("malformed_first", [True, False])
+def test_sampler_reserves_slots_only_after_normalization(tmp_path, malformed_first):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    change = dict(event_type="price_change", market="c0", price_changes=[])
+    events = [42, change] if malformed_first else [change, 42]
+    runner.process_events([("frame", json.dumps(events), "2026-11-21T12:00:05Z")])
+    assert ("c0" in runner.ws_sample_at) is not malformed_first
+    runner.process_events([("frame", json.dumps([change]), "2026-11-21T12:00:06Z")])
+    kept = previous_rows(tmp_path, "book_events")
+    assert len(kept) == 1
+    assert kept[0]["collected_at"] == (
+        "2026-11-21T12:00:06Z" if malformed_first else "2026-11-21T12:00:05Z"
+    )
+    assert runner.needs_resync

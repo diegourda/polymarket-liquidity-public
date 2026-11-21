@@ -92,11 +92,15 @@ capture interval is therefore shorter than the job ceiling. Network failures
 can prevent the final observation, explicitly logged as a gap/deadline.
 
 Public CLOB market WebSocket retained frames are archived exactly and normalized `book`
-events retain the best 10 levels per side. `price_change` frames are retained at
+events retain the best 10 levels per side. `price_change` events are selected at
 most once per market per 10 seconds; skipped counts are logged as planned_ws_sampling,
 not transport loss or a reason to invalidate a book. Book and last_trade_price
-frames are not sampled. `price_change` and `last_trade_price`
-are event logs only: **no delta reconstruction or sequence validity is claimed**.
+frames are not sampled. Selection applies inside event arrays too. Mixed frames are retained whole when
+another event must be kept; skipped price changes can remain incidentally in
+those exact raw bytes, but are omitted from normalized book_events. Original
+array indices are preserved and frame/event skip counts are reported separately.
+`price_change` and `last_trade_price` are event logs only:
+**no delta reconstruction or sequence validity is claimed**.
 REST POST /books checkpoints every 120 seconds; while disconnected, checkpoints
 run every 15 seconds. Reconnects have a 15-second backoff; WS gaps, connects,
 reconnects, dropped/malformed frames, missed polls and endpoint errors are typed.

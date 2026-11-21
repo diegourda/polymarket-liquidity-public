@@ -172,7 +172,7 @@ class Pilot:
         self.client, self.clock, self.wall, self.sleep = client, clock, wall, sleep
         self.markets = {m["condition_id"]: m for m in roster["selected"]}
         self.tokens = outcome_tokens(roster["selected"])
-        self.counts, self.errors = Counter(), 0
+        self.counts, self.errors = store.counts, 0
         self.socket_factory, self.socket = socket_factory, None
         self.seen = {
             r["trade_key"]
@@ -181,20 +181,20 @@ class Pilot:
         }
         self.last_poll = {}
         self.ws_notices = 0
-        self.covered_tokens = set()
+        self.covered_tokens = store.covered_tokens
         self.capture_started_at = None
         self.capture_finished_at = None
         self.needs_resync = False
         self.write_lock = threading.RLock()
         self.seen_http = set()
         self.ws_sample_at, self.ws_sample_skips = {}, Counter()
+        self.ws_sample_frames_skipped = 0
         self.ws_sample_gap_at = self.clock()
         self.initial_disk_bytes = store.state["raw_bytes"]
 
     def write(self, table, rows, control=False):
         with self.write_lock:
             self.store.write(table, rows, self.run_id, control=control)
-            self.counts[table] += len(rows)
 
     def base(self, at=None):
         return dict(
@@ -450,7 +450,6 @@ class Pilot:
                 )
             ],
         )
-        self.covered_tokens.add(token)
         return True
 
     def books(self):
@@ -492,7 +491,18 @@ class Pilot:
         self.needs_resync = not complete or not (self.socket and self.socket.connected)
         self.store.save()
 
+    def stop_acquisition(self, reason):
+        if isinstance(self.client, PublicClient):
+            self.client.stop(reason)
+
     def trades(self, condition):
+        try:
+            return self._trades(condition)
+        except StopPilot as exc:
+            self.stop_acquisition(str(exc))
+            raise
+
+    def _trades(self, condition):
         token = self.markets[condition]["token_id"]
         if condition in self.store.state["excluded"]:
             return
@@ -511,6 +521,8 @@ class Pilot:
         )
         for page in range(page_cap):
             try:
+                if isinstance(self.client, PublicClient):
+                    self.client.check_stop()
                 params = dict(condition=condition, limit=page_size)
                 if cursor is not None:
                     params["cursor"] = cursor
@@ -531,6 +543,8 @@ class Pilot:
                 StopPilot,
                 Deadline,
             ) as exc:
+                if isinstance(exc, StopPilot):
+                    self.stop_acquisition(str(exc))
                 page_error, failed_page = exc, page + 1
                 with self.write_lock:
                     self.errors += 1
@@ -687,12 +701,16 @@ class Pilot:
                 json.dumps(
                     dict(
                         interval_seconds=self.config.get("ws_price_change_seconds", 10),
-                        frames_not_retained=sum(self.ws_sample_skips.values()),
+                        frames_not_retained=self.ws_sample_frames_skipped,
+                        price_change_events_not_selected=sum(
+                            self.ws_sample_skips.values()
+                        ),
                         by_condition=dict(self.ws_sample_skips),
                     )
                 ),
             )
             self.ws_sample_skips.clear()
+            self.ws_sample_frames_skipped = 0
         self.ws_sample_gap_at = self.clock()
 
     def process_events(self, batch):
@@ -718,22 +736,31 @@ class Pilot:
                 decoded = json.loads(payload)
             except ValueError:
                 decoded = None
-            if (
-                isinstance(decoded, dict)
-                and decoded.get("event_type") == "price_change"
-            ):
-                market = decoded.get("market")
-                if market is not None:
+            events = decoded if isinstance(decoded, list) else [decoded]
+            selected = []
+            reserved_at = dict(self.ws_sample_at)
+            for index, event in enumerate(events):
+                if (
+                    isinstance(event, dict)
+                    and event.get("event_type") == "price_change"
+                    and isinstance(event.get("market"), str)
+                ):
+                    market = event["market"]
                     at_seconds = utc_seconds(at)
-                    previous = self.ws_sample_at.get(market)
+                    previous = reserved_at.get(market)
                     if previous is not None and at_seconds - previous < self.config.get(
                         "ws_price_change_seconds", 10
                     ):
                         self.ws_sample_skips[market] += 1
-                        if self.clock() - self.ws_sample_gap_at >= 60:
-                            self.sampling_gap()
                         continue
-                    self.ws_sample_at[market] = at_seconds
+                    reserved_at[market] = at_seconds
+                selected.append((index, event))
+            if events and not selected:
+                self.ws_sample_frames_skipped += 1
+            if self.ws_sample_skips and self.clock() - self.ws_sample_gap_at >= 60:
+                self.sampling_gap()
+            if events and not selected:
+                continue
             raw_sha = hashlib.sha256(payload.encode()).hexdigest()
             self.write(
                 "raw_ws",
@@ -747,10 +774,7 @@ class Pilot:
                 ],
             )
             try:
-                events = decoded if decoded is not None else json.loads(payload)
-                for index, event in enumerate(
-                    events if isinstance(events, list) else [events]
-                ):
+                for index, event in selected:
                     if event.get("event_type") == "book":
                         self.book(event, "ws_book", at)
                     elif event.get("event_type") in (
@@ -769,6 +793,10 @@ class Pilot:
                                 )
                             ],
                         )
+                        if event["event_type"] == "price_change" and isinstance(
+                            event.get("market"), str
+                        ):
+                            self.ws_sample_at[event["market"]] = utc_seconds(at)
             except (ValueError, KeyError, TypeError, AttributeError):
                 self.gap("ws_message_drop", "malformed_event")
                 self.needs_resync = True
@@ -884,6 +912,9 @@ class Pilot:
                                 self.clock() + self.config["trade_seconds"]
                             )
                 self.sleep(max(0, min(0.25, deadline - self.clock())))
+        except StopPilot as exc:
+            self.stop_acquisition(str(exc))
+            raise
         finally:
             try:
                 if pool:
@@ -1006,6 +1037,7 @@ def pilot(
             finished_at=finished,
             errors=runner.errors,
             row_counts=dict(runner.counts),
+            discarded_row_counts=dict(store.discarded_counts),
             excluded_markets=store.state["excluded"],
             raw_bytes=store.state["raw_bytes"],
             actual_duration_seconds=wall() - utc_seconds(started),
