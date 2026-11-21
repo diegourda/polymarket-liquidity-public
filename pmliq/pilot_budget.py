@@ -33,7 +33,7 @@ def budget_usage(runs, now_utc, request=None):
     used = 0
     reservations = {}
     for row in runs:
-        if row.get("logger_version") != "pilot-0.4.0" or not row.get(
+        if not row.get("logger_version", "").startswith("pilot-") or not row.get(
             "started_at", ""
         ).startswith(month):
             continue

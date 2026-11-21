@@ -4,6 +4,8 @@ import json
 from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
+import threading
+import time
 
 import pytest
 import requests
@@ -149,12 +151,12 @@ def test_runner_cadence_provenance_dedup_and_boundaries(tmp_path):
     assert result["actual_duration_seconds"] <= 132
     assert result["started_at"] != result["finished_at"]
     assert result["capture_started_at"] and result["capture_finished_at"]
-    assert len([x for x in client.calls if x[0] == "books"]) == 3
+    assert len([x for x in client.calls if x[0] == "books"]) == 2
     polls = previous_rows(tmp_path, "trade_polls")
-    assert len(polls) == 5
+    assert len(polls) == 3
     assert len(previous_rows(tmp_path, "fills")) == 1
     assert all(p["poll_window_start"] and p["poll_window_end"] for p in polls)
-    assert result["row_counts"]["quotes"] == 6
+    assert result["row_counts"]["quotes"] == 4
     assert (
         result["config_hash"]
         and result["dependency_lock_hash"]
@@ -434,7 +436,7 @@ def test_ws_events_missed_poll_and_endpoint_error(tmp_path):
     assert len(previous_rows(tmp_path, "book_events")) == 2
     assert previous_rows(tmp_path, "quotes")[0]["book_hash"] == "ws"
     runner.books()
-    clock.sleep(100)
+    clock.sleep(config["checkpoint_seconds"] * 2)
     runner.books()
     assert "missed_poll" in {g["gap_type"] for g in previous_rows(tmp_path, "gaps")}
 
@@ -591,8 +593,8 @@ def test_connected_message_drop_uses_fallback_until_full_checkpoint(tmp_path):
         clock.sleep,
         DroppingSocket,
     )
-    runner.capture(100)
-    assert times == [0, 20, 35, 95]
+    runner.capture(160)
+    assert times == [0, 20, 35, 155]
     assert not runner.needs_resync
     quotes = previous_rows(tmp_path, "quotes")
     assert all(
@@ -685,13 +687,15 @@ def test_trade_pagination_to_window_or_cap(tmp_path, hit_cap):
 
     def get(url, **params):
         calls.append(params)
-        page = params["offset"] // 2
+        assert "offset" not in params
+        page = int(params.get("cursor", "0"))
         ages = (
             [page * 2 + 1, page * 2 + 2]
             if hit_cap
             else ([1, 2] if page == 0 else [10, 30])
         )
         return {
+            "pagination": {"has_more": True, "next_cursor": str(page + 1)},
             "data": [
                 dict(
                     condition_id="c0",
@@ -702,12 +706,14 @@ def test_trade_pagination_to_window_or_cap(tmp_path, hit_cap):
                     price=0.5,
                 )
                 for age in ages
-            ]
+            ],
         }
 
     client.get = get
     runner.trades("c0")
-    assert [p["offset"] for p in calls] == ([0, 2, 4] if hit_cap else [0, 2])
+    assert [p.get("cursor") for p in calls] == (
+        [None, "1", "2"] if hit_cap else [None, "1"]
+    )
     poll = previous_rows(tmp_path, "trade_polls")[0]
     assert poll["possibly_truncated"] == str(hit_cap)
     assert poll["window_start_reached"] == str(not hit_cap)
@@ -823,18 +829,21 @@ def test_later_trade_page_failure_preserves_fills_and_poll(tmp_path, error):
     runner.last_poll["c0"] = lower
 
     def get(url, **params):
-        if params["offset"]:
+        if params.get("cursor"):
             raise error("page two failed")
-        return [
-            dict(
-                condition_id="c0",
-                token_id="t0",
-                timestamp=clock.wall() - 1,
-                side="BUY",
-                size=1,
-                price=0.5,
-            )
-        ]
+        return {
+            "pagination": {"has_more": True, "next_cursor": "page2"},
+            "data": [
+                dict(
+                    condition_id="c0",
+                    token_id="t0",
+                    timestamp=clock.wall() - 1,
+                    side="BUY",
+                    size=1,
+                    price=0.5,
+                )
+            ],
+        }
 
     client.get = get
     if error is requests.Timeout:
@@ -974,3 +983,201 @@ def test_triggering_observations_are_persisted_before_global_stop(tmp_path, chan
     assert (tmp_path / "STOP.json").exists()
     assert run(tmp_path, client, clock)["reason"] == "existing_STOP_marker"
     assert len(previous_rows(tmp_path, "fees")) == 3
+
+
+def test_buffered_store_compresses_and_counts_existing_disk_bytes(tmp_path):
+    (tmp_path / "existing-committed-data").write_bytes(b"x" * 32768)
+    store = Store(tmp_path, "p", cap=65536, flush_seconds=120)
+    assert store.state["raw_bytes"] >= 32768
+    rows = [
+        dict(collected_at="2026-11-21T12:00:00Z", payload="same" * 250)
+        for _ in range(1000)
+    ]
+    store.write("raw_ws", rows, "r")
+    assert not list((tmp_path / "raw_ws").rglob("*.gz"))
+    store.flush()
+    assert len(list((tmp_path / "raw_ws").rglob("*.gz"))) == 1
+    assert len(previous_rows(tmp_path, "raw_ws")) == 1000
+    assert 32768 < store.state["raw_bytes"] < 65536
+    store.state["raw_bytes"] = 999999999
+    store.save()
+    restored = Store(tmp_path, "p")
+    assert restored.state["raw_bytes"] == sum(
+        max(p.stat().st_size, p.stat().st_blocks * 512)
+        for p in tmp_path.rglob("*")
+        if p.is_file()
+    )
+
+
+def test_http_error_details_and_no_retry_of_bad_request(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    response = requests.Response()
+    response.status_code = 400
+    response._content = b'{"error":"offset is forbidden; use cursor"}'
+    transport = PublicClient(
+        100, config["end_utc"], lambda *a: None, clock.mono, clock.wall, clock.sleep
+    )
+    calls = []
+
+    def request(*a, **k):
+        calls.append(k)
+        return response
+
+    transport.session.request = request
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        transport,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.trades("c0")
+    assert len(calls) == 1
+    assert "offset" not in calls[0]["params"]
+    gaps = previous_rows(tmp_path, "gaps")
+    assert any(
+        "http_status=400" in g["reason"] and "use cursor" in g["reason"] for g in gaps
+    )
+    assert previous_rows(tmp_path, "trade_polls")[0]["possibly_truncated"] == "True"
+
+
+def test_price_change_sampling_and_raw_reference_do_not_force_resync(tmp_path):
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    payload = json.dumps(dict(event_type="price_change", market="c0", price_changes=[]))
+    runner.process_events([("ws_connect", {}, "2026-11-21T12:00:04Z")])
+    assert not runner.needs_resync
+    runner.process_events(
+        [
+            ("frame", payload, "2026-11-21T12:00:05Z"),
+            ("frame", payload, "2026-11-21T12:00:06Z"),
+            ("frame", " PONG ", "2026-11-21T12:00:07Z"),
+        ]
+    )
+    runner.sampling_gap()
+    raw = previous_rows(tmp_path, "raw_ws")
+    events = previous_rows(tmp_path, "book_events")
+    assert len(raw) == len(events) == 1
+    assert events[0]["raw_ws_sha256"] == raw[0]["sha256"]
+    assert "payload" not in events[0] and events[0]["event_index"] == "0"
+    assert not runner.needs_resync
+    assert any(
+        g["gap_type"] == "planned_ws_sampling" for g in previous_rows(tmp_path, "gaps")
+    )
+    runner.process_events([("ws_message_drop", {"count": 1}, "2026-11-21T12:00:08Z")])
+    assert runner.needs_resync
+    runner.process_events([("ws_connect", {}, "2026-11-21T12:00:09Z")])
+    assert runner.needs_resync
+    runner.raw("https://clob.polymarket.com/books", b"[]")
+    runner.raw("https://clob.polymarket.com/books", b"[]")
+    http = previous_rows(tmp_path, "raw_http")
+    assert http[0]["payload_base64"] and http[1]["payload_base64"] == ""
+    assert http[1]["payload_omitted_duplicate"] == "True"
+
+
+def test_public_trade_pool_is_bounded_and_never_overlaps_a_condition(tmp_path):
+    fixture, config = prepare(tmp_path, count=5)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    start = time.monotonic()
+    clock = Clock()
+    transport = PublicClient(
+        start + 1,
+        config["end_utc"],
+        lambda *a: None,
+        time.monotonic,
+        lambda: clock.epoch + time.monotonic() - start,
+    )
+    active, peak, lock = set(), [0], threading.Lock()
+
+    def get(url, **params):
+        condition = params["condition"]
+        with lock:
+            assert condition not in active
+            active.add(condition)
+            peak[0] = max(peak[0], len(active))
+        time.sleep(0.03)
+        with lock:
+            active.remove(condition)
+        return {"data": [], "pagination": {"has_more": False}}
+
+    transport.get, transport.books = get, fixture.books
+    store = Store(tmp_path, config["pilot_id"], flush_seconds=120)
+    runner = Pilot(
+        store,
+        manifest,
+        config,
+        "r",
+        transport,
+        time.monotonic,
+        lambda: clock.epoch + time.monotonic() - start,
+        lambda n: time.sleep(min(n, 0.005)),
+        Socket,
+    )
+    runner.capture(start + 0.2)
+    store.flush()
+    assert 2 <= peak[0] <= 4
+    assert not active
+    assert len(previous_rows(tmp_path, "trade_polls")) == 5
+
+
+def test_capture_storage_target_ends_early_without_global_stop(tmp_path):
+    client, config = prepare(tmp_path)
+    config["job_capture_storage_bytes"] = 1
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    store = Store(tmp_path, config["pilot_id"], flush_seconds=120)
+    runner = Pilot(
+        store,
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.capture(100)
+    store.flush()
+    assert clock.elapsed < 100
+    assert not (tmp_path / "STOP.json").exists()
+    assert any(
+        g["gap_type"] == "planned_storage_budget"
+        for g in previous_rows(tmp_path, "gaps")
+    )
+
+
+def test_budget_counts_old_and_repaired_logger_versions(monkeypatch):
+    monkeypatch.delenv("GITHUB_REPOSITORY_OWNER", raising=False)
+    rows = [
+        dict(
+            run_id=version,
+            logger_version=version,
+            started_at="2026-11-21T12:00:00+00:00",
+            budget_reserved_minutes="35",
+        )
+        for version in ("pilot-0.4.0", "pilot-0.4.1")
+    ]
+    used, source = budget_usage(
+        rows, "2026-11-21T13:00:00Z", request=lambda *a, **k: None
+    )
+    assert used == 70
+    assert source == "runs_log_reserved_minutes_other_workflows_UNKNOWN"
