@@ -49,6 +49,8 @@ def decode_snapshot(raw):
         raise ValueError("Unknown Gamma snapshot archive format")
     markets, events = [], {}
     for record in archive["responses"]:
+        if record.get("body_valid") is False:
+            raise ValueError("Invalid Gamma response in archive")
         body = base64.b64decode(record["body_base64"], validate=True)
         if hashlib.sha256(body).hexdigest() != record["sha256"]:
             raise ValueError("Gamma response checksum mismatch")
@@ -101,19 +103,38 @@ def _acquire_snapshot(client, limit, records, context):
 
     def fetch(endpoint, **params):
         context.update(endpoint=GAMMA + endpoint, params=params)
-        payload = client.get(GAMMA + endpoint, **params)
+
+        def record(raw):
+            records.append(
+                dict(
+                    endpoint=GAMMA + endpoint,
+                    params=params,
+                    received_at=now(),
+                    sha256=hashlib.sha256(raw).hexdigest(),
+                    body_base64=base64.b64encode(raw).decode(),
+                    body_valid=False,
+                )
+            )
+
+        previous_observer = getattr(client, "response_observer", None)
+
+        def observe(raw):
+            record(raw)
+            if previous_observer is not None:
+                previous_observer(raw)
+
+        count = len(records)
+        client.response_observer = observe
+        try:
+            payload = client.get(GAMMA + endpoint, **params)
+        finally:
+            client.response_observer = previous_observer
         raw = client.last_response_bytes
+        if len(records) == count:
+            record(raw)
         if not isinstance(payload, list) or json.loads(raw) != payload:
             raise ValueError("Expected matching Gamma list response and raw bytes")
-        records.append(
-            dict(
-                endpoint=GAMMA + endpoint,
-                params=params,
-                received_at=now(),
-                sha256=hashlib.sha256(raw).hexdigest(),
-                body_base64=base64.b64encode(raw).decode(),
-            )
-        )
+        records[-1]["body_valid"] = True
         return payload
 
     offset, exhausted = 0, False

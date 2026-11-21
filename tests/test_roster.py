@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import requests
 
-from pmliq.collect import market_category
+from pmliq.collect import Client, market_category
 from pmliq.roster import (
     acquire_snapshot,
     decode_snapshot,
@@ -231,3 +231,43 @@ def test_event_failure_archives_received_pages_before_reraising(tmp_path, market
     assert manifest["response_count"] == 1
     assert manifest["request_that_failed"]["endpoint"].endswith("/events")
     assert base64.b64decode(archive["responses"][0]["body_base64"]) == body
+
+
+@pytest.mark.parametrize(
+    "body,mismatch,attempts",
+    [
+        (b'{"error":"invalid"}', False, 1),
+        (b"{invalid-json", False, 3),
+        (b"[]", True, 1),
+    ],
+)
+def test_invalid_http_200_body_is_archived_before_rejection(
+    tmp_path, monkeypatch, body, mismatch, attempts
+):
+    class Response:
+        status_code = 200
+        content = body
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return ["mismatch"] if mismatch else json.loads(body)
+
+    client = Client(0)
+    monkeypatch.setattr(client.session, "get", lambda *args, **kwargs: Response())
+    monkeypatch.setattr("pmliq.collect.time.sleep", lambda seconds: None)
+    with pytest.raises(ValueError):
+        roster(tmp_path, "invalid", client=client)
+    folder = tmp_path / "roster/failures"
+    manifest = json.loads(next(folder.glob("*.json")).read_text())
+    raw = gzip.decompress((folder / manifest["archive"]).read_bytes())
+    responses = json.loads(raw)["responses"]
+    assert len(responses) == attempts
+    assert all(r["body_valid"] is False for r in responses)
+    assert all(base64.b64decode(r["body_base64"]) == body for r in responses)
+    assert all(r["sha256"] == hashlib.sha256(body).hexdigest() for r in responses)
+    assert not (tmp_path / "roster/invalid.json").exists()
+    assert client.response_observer is None
+    with pytest.raises(ValueError, match="Invalid Gamma response"):
+        decode_snapshot(raw)

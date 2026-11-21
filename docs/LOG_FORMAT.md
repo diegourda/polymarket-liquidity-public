@@ -346,6 +346,11 @@ all successfully received responses before re-raising. Its immutable sibling
 JSON failure manifest has code/config/dependency provenance, status, error_type,
 request_that_failed (endpoint/params), response_count, archive filename, raw and
 gzip SHA-256 and coverage limitation. No active roster is written on failure.
+Response records add `body_valid` boolean (older archives omit it). Raw HTTP 200
+bodies are recorded before JSON parsing, including failed parsing retries; the
+flag becomes true only for matching parsed/raw JSON lists. Invalid bodies retain
+exact bytes and hashes in the failure archive and cannot be decoded as a valid
+snapshot. This flag does not certify row-level or endpoint-filter semantics.
 
 Checkpoint records are `quotes.source=rest_checkpoint/rest_fallback`, not a
 second book table; WS snapshots use ws_book. Join downstream fills to quotes by

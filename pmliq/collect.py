@@ -41,6 +41,7 @@ class Client:
     def __init__(self, interval=0.15):
         self.session = requests.Session()
         self.interval = interval
+        self.response_observer = None
 
     def get(self, url, **params):
         for attempt in range(3):
@@ -52,6 +53,8 @@ class Client:
                     response.raise_for_status()
                 response.raise_for_status()
                 self.last_response_bytes = response.content
+                if self.response_observer is not None:
+                    self.response_observer(response.content)
                 return response.json()
             except (requests.RequestException, ValueError):
                 if attempt == 2 or (
