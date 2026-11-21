@@ -1,5 +1,6 @@
-"""One Gamma snapshot, no fills/books, deterministic frozen pilot selection."""
+"""One paginated Gamma acquisition, no fills/books, frozen pilot selection."""
 
+import base64
 import hashlib
 import gzip
 import json
@@ -9,12 +10,15 @@ from pathlib import Path
 
 from .collect import GAMMA, Client, market_category, now
 
-RULE_VERSION = "gamma-binary-volume-category-rank-v2"
+RULE_VERSION = "gamma-binary-volume-category-rank-v3"
 RULE = (
-    "One Gamma snapshot; active, non-closed binary YES/NO markets; volume24hr >= 5000; "
+    "One bounded paginated Gamma snapshot with event-tag enrichment; "
+    "active, non-closed binary YES/NO markets; volume24hr >= 5000; "
     "Gamma feesEnabled boolean; zero-fee: top 30 by volume; fee-enabled: sort by "
     "within-category descending-volume rank then category then condition_id, take 30; "
-    "ties in volume resolved by condition_id. No fills, books, spreads or fee outcomes."
+    "ties in volume resolved by condition_id. Category: explicit market category, "
+    "else sorted unique Gamma event-tag labels joined with semicolon; unknown stays null. "
+    "No fills, books, spreads or fee outcomes."
 )
 
 
@@ -22,6 +26,98 @@ def digest(value):
     return hashlib.sha256(
         json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
+
+
+def enrich_categories(markets, events):
+    enriched = []
+    for market in markets:
+        summaries = []
+        for event in market.get("events") or []:
+            full = events.get(str(event.get("id")), {})
+            tags = event.get("tags") or full.get("tags")
+            summaries.append(dict(event, tags=tags) if tags is not None else event)
+        enriched.append(dict(market, events=summaries))
+    return enriched
+
+
+def decode_snapshot(raw):
+    archive = json.loads(raw)
+    if isinstance(archive, list):
+        return archive
+    if archive.get("format") != "pmliq-gamma-snapshot-v2":
+        raise ValueError("Unknown Gamma snapshot archive format")
+    markets, events = [], {}
+    for record in archive["responses"]:
+        body = base64.b64decode(record["body_base64"], validate=True)
+        if hashlib.sha256(body).hexdigest() != record["sha256"]:
+            raise ValueError("Gamma response checksum mismatch")
+        payload = json.loads(body)
+        if record["endpoint"] == GAMMA + "/markets":
+            markets.extend(payload)
+        elif record["endpoint"] == GAMMA + "/events":
+            events.update((str(event["id"]), event) for event in payload)
+        else:
+            raise ValueError("Unexpected snapshot endpoint")
+    return enrich_categories(markets, events)
+
+
+def acquire_snapshot(client, limit):
+    records, markets, events, seen = [], [], {}, set()
+
+    def fetch(endpoint, **params):
+        payload = client.get(GAMMA + endpoint, **params)
+        raw = client.last_response_bytes
+        if not isinstance(payload, list) or json.loads(raw) != payload:
+            raise ValueError("Expected matching Gamma list response and raw bytes")
+        records.append(
+            dict(
+                endpoint=GAMMA + endpoint,
+                params=params,
+                received_at=now(),
+                sha256=hashlib.sha256(raw).hexdigest(),
+                body_base64=base64.b64encode(raw).decode(),
+            )
+        )
+        return payload
+
+    offset, exhausted = 0, False
+    while len(markets) < limit:
+        page_limit = min(100, limit - len(markets))
+        page = fetch(
+            "/markets",
+            active="true",
+            closed="false",
+            order="volume24hr",
+            ascending="false",
+            limit=page_limit,
+            offset=offset,
+        )
+        if len(page) > page_limit:
+            raise ValueError("Gamma exceeded requested page size")
+        identities = {m.get("conditionId") or m.get("id") for m in page}
+        if page and not identities - seen:
+            raise ValueError("Gamma pagination did not advance")
+        seen.update(identities)
+        markets.extend(page)
+        offset += len(page)
+        if len(page) < page_limit:
+            exhausted = True
+            break
+    for market in markets:
+        if market_category(market) is not None:
+            continue
+        for event in market.get("events") or []:
+            event_id = event.get("id")
+            if event_id is None or str(event_id) in events or event.get("tags"):
+                continue
+            payload = fetch("/events", id=str(event_id), limit=1)
+            if any(str(item.get("id")) != str(event_id) for item in payload):
+                raise ValueError("Gamma events endpoint ignored ID filter")
+            events[str(event_id)] = payload[0] if payload else {}
+    raw = json.dumps(
+        dict(format="pmliq-gamma-snapshot-v2", responses=records), sort_keys=True
+    ).encode()
+    return enrich_categories(markets, events), raw, exhausted, records
 
 
 def select_roster(markets):
@@ -57,6 +153,7 @@ def select_roster(markets):
                     condition_id=condition,
                     token_id=str(tokens[[x.lower() for x in outcomes].index("yes")]),
                     category=market_category(market),
+                    category_unknown=market_category(market) is None,
                     volume24hr=volume,
                     stratum="fee" if market["feesEnabled"] else "no-fee",
                     gamma=market,
@@ -89,7 +186,13 @@ def select_roster(markets):
     return selected, excluded
 
 
-def roster(root="data", pilot_id="public-20261121", snapshot_limit=500, client=None):
+def roster(
+    root="data",
+    pilot_id="public-20261121",
+    snapshot_limit=500,
+    client=None,
+    supersedes=None,
+):
     from .provenance import provenance
 
     if not re.fullmatch(r"[A-Za-z0-9_-]+", pilot_id) or not 1 <= snapshot_limit <= 500:
@@ -99,17 +202,35 @@ def roster(root="data", pilot_id="public-20261121", snapshot_limit=500, client=N
         raise RuntimeError("STOP marker exists; roster acquisition prohibited")
     if path.exists():
         raise FileExistsError("Roster already frozen; never rebuild this pilot")
+    previous = None
+    if supersedes is not None:
+        previous_path = Path(root) / supersedes
+        prior = json.loads(previous_path.read_text())
+        if (
+            previous_path.resolve().parent
+            != (Path(root) / "roster/superseded").resolve()
+        ):
+            raise ValueError("Prior freeze must be preserved under roster/superseded")
+        preserved_raw = previous_path.with_suffix(".gamma.json.gz").read_bytes()
+        if (
+            hashlib.sha256(preserved_raw).hexdigest()
+            != prior["raw_snapshot_gzip_sha256"]
+            or hashlib.sha256(gzip.decompress(preserved_raw)).hexdigest()
+            != prior["raw_snapshot_sha256"]
+        ):
+            raise ValueError("Preserved prior snapshot checksum mismatch")
+        previous = dict(
+            manifest_path=str(previous_path.relative_to(Path(root))),
+            manifest_sha256=hashlib.sha256(previous_path.read_bytes()).hexdigest(),
+            roster_sha256=prior["sha256"],
+            raw_snapshot_path=str(
+                previous_path.with_suffix(".gamma.json.gz").relative_to(Path(root))
+            ),
+            reason="User-authorized pre-collection correction: paginate capped market responses and enrich missing categories from Gamma event tags.",
+        )
     built_at = now()
     client = client or Client(0.5)
-    markets = client.get(
-        GAMMA + "/markets",
-        active="true",
-        closed="false",
-        order="volume24hr",
-        ascending="false",
-        limit=snapshot_limit,
-    )
-    raw = client.last_response_bytes
+    markets, raw, exhausted, records = acquire_snapshot(client, snapshot_limit)
     snapshot_path = path.with_name(f"{pilot_id}.gamma.json.gz")
     path.parent.mkdir(parents=True, exist_ok=True)
     with snapshot_path.open("xb") as f:
@@ -124,6 +245,8 @@ def roster(root="data", pilot_id="public-20261121", snapshot_limit=500, client=N
                 volume_floor=5000,
                 max_per_stratum=30,
                 token="YES",
+                page_limit=100,
+                category_source="Gamma market category or event tags; /events?id= fallback",
             )
         ),
         pilot_id=pilot_id,
@@ -136,7 +259,14 @@ def roster(root="data", pilot_id="public-20261121", snapshot_limit=500, client=N
         raw_snapshot_gzip_sha256=hashlib.sha256(snapshot_path.read_bytes()).hexdigest(),
         snapshot_limit=snapshot_limit,
         snapshot_count=len(markets),
-        coverage="Single API response only; universe completeness UNKNOWN; no pagination.",
+        coverage="Bounded paginated acquisition, not an atomic exchange snapshot; universe completeness UNKNOWN.",
+        snapshot_exhausted=exhausted,
+        snapshot_format="pmliq-gamma-snapshot-v2",
+        snapshot_requests=[
+            {k: v for k, v in record.items() if k != "body_base64"}
+            for record in records
+        ],
+        supersedes=previous,
         selected=selected,
         sha256=digest(selected),
         excluded=excluded,

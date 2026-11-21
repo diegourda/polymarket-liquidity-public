@@ -13,9 +13,12 @@ python3 -m venv .venv
 .venv/bin/python -m pmliq roster --pilot-id public-20261121
 ```
 
-The roster command makes exactly one Gamma `/markets` request: active=true,
-closed=false, descending volume24hr, limit=500 (configurable 1..500). This is a
-single response frame, not a complete census; universe completeness is UNKNOWN.
+The roster command makes one bounded paginated Gamma acquisition: active=true,
+closed=false, descending volume24hr, up to snapshot-limit=500 markets (configurable
+1..500). Each `/markets` page requests at most 100 with an advancing offset,
+until the limit is reached or a short/empty page exhausts results. This is not
+an atomic exchange snapshot; volume ordering can change between requests and
+universe completeness remains UNKNOWN. Repeated non-advancing pages fail closed.
 It does not call books, fees, trades or inspect fills/spreads. Active non-closed
 binary Yes/No markets with Gamma feesEnabled boolean and volume24hr ≥ 5,000
 qualify. No-fee: highest-volume 30. Fee: rank descending volume within each
@@ -24,22 +27,44 @@ each category's first candidate precedes second-ranked candidates; deterministic
 ties use condition ID. This makes the otherwise underspecified across-category
 allocation explicit. Missing categories remain UNKNOWN, not invented labels.
 The tag-derived category mix is recorded; fee/category confounding is not solved.
+The saved original `/markets` response had event summaries **without tags**.
+An authorized read of `/events?id=770450&limit=1` verified that full event objects
+contain `tags: [{id,label,slug,...}]`. Missing event tags are fetched once per
+unique event ID, only for markets without a category/tag label, and attached
+before applying the existing sorted-label category fallback. No inference from
+titles, ticker, category keywords, fees, books or fills is used. Tag combinations
+are not asserted to be an official single-category taxonomy. Still-unavailable
+categories stay null with category_unknown=true.
 
 `data/roster/<pilot-id>.json` is immutable, opened exclusively: rerunning the same
 pilot ID fails instead of silently rebuilding. It stores built_at UTC, rule and
 version, snapshot hash/count/limit, selected list and its canonical JSON SHA-256,
 stratum/category counts, YES token ID, volume, Gamma metadata, and exclusions.
 The collector reads this file and verifies its hashes; it never discovers
-or replace the roster. Data belongs on the separate data branch, never main.
+or replaces the roster. Data belongs on the separate data branch, never main.
 
-The exact Gamma response bytes are retained alongside it as
-`<pilot-id>.gamma.json.gz`, with raw and compressed SHA-256 checksums. The manifest
+All exact Gamma page/event response bytes are retained alongside it as
+`<pilot-id>.gamma.json.gz`, a gzip JSON archive with format
+`pmliq-gamma-snapshot-v2`. Each response records endpoint, request params, received_at,
+SHA-256 and a base64 body (the exact source bytes). The uncompressed archive and
+compressed archive have separate checksums; snapshot_sha256 hashes the concatenated,
+event-enriched market list actually used by selection. The manifest
 also records git_commit, created_at_utc, config_hash, and dependency_lock_hash
 (SHA-256 of requirements.txt, pinned direct dependencies, not a transitive lock).
 Unknown provenance is null plus an explicit unknown flag. An interrupted roster
 write leaves the raw snapshot intact and refuses to replace it. Existing older
 manifests without the raw snapshot cannot be used by the new collector; do not
 silently retrofit or reacquire them without approval.
+
+For the explicitly authorized pre-collection correction, the first freeze's
+manifest and raw archive are moved byte-for-byte to `data/roster/superseded/`.
+`--supersedes roster/superseded/<pilot-id>.json` records that manifest's file/list
+hashes, preserved archive path and correction reason in the new manifest. It
+validates the preserved archive before making requests. The command still refuses
+an existing active manifest. The workflow reads only the exact active
+`data/roster/<pilot-id>.json` from config, never scans superseded manifests. The
+old manifest's original raw_snapshot_path is unchanged; the new supersedes link
+records the relocated raw archive for audit.
 
 ## Bounded collection (only after separate acquisition authorization)
 

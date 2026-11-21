@@ -23,6 +23,10 @@ def main():
     p.add_argument("--data-dir", default="data")
     p.add_argument("--pilot-id", default="public-20261121")
     p.add_argument("--snapshot-limit", type=int, default=500)
+    p.add_argument(
+        "--supersedes",
+        help="Preserved prior manifest under roster/superseded, relative to data-dir",
+    )
     pilot_parser = sub.add_parser("pilot")
     pilot_parser.add_argument("--data-dir", default="data")
     pilot_parser.add_argument("--minutes", type=float, default=30)
@@ -52,7 +56,12 @@ def main():
     elif args.command == "roster":
         from .roster import roster
 
-        roster(args.data_dir, args.pilot_id, args.snapshot_limit)
+        roster(
+            args.data_dir,
+            args.pilot_id,
+            args.snapshot_limit,
+            supersedes=args.supersedes,
+        )
     else:
         from .analyze import analyze
 

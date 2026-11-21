@@ -1,10 +1,19 @@
 import json
 import gzip
 import hashlib
+import base64
+from pathlib import Path
 
 import pytest
 
-from pmliq.roster import digest, roster, select_roster
+from pmliq.collect import market_category
+from pmliq.roster import (
+    acquire_snapshot,
+    decode_snapshot,
+    digest,
+    roster,
+    select_roster,
+)
 
 
 @pytest.fixture
@@ -54,7 +63,11 @@ def test_one_snapshot_frozen(tmp_path, markets):
 
         def get(self, url, **params):
             self.calls += 1
-            assert url.endswith("/markets") and "offset" not in params
+            assert (
+                url.endswith("/markets")
+                and params["offset"] == 0
+                and params["limit"] == 100
+            )
             self.last_response_bytes = json.dumps(markets, indent=2).encode()
             return markets
 
@@ -66,13 +79,130 @@ def test_one_snapshot_frozen(tmp_path, markets):
     assert manifest["config_hash"] == digest(manifest["config"])
     assert len(manifest["dependency_lock_hash"]) == 64
     snapshot_path = tmp_path / manifest["raw_snapshot_path"]
-    assert gzip.decompress(snapshot_path.read_bytes()) == client.last_response_bytes
+    raw = gzip.decompress(snapshot_path.read_bytes())
+    archive = json.loads(raw)
     assert (
-        hashlib.sha256(client.last_response_bytes).hexdigest()
-        == manifest["raw_snapshot_sha256"]
+        base64.b64decode(archive["responses"][0]["body_base64"])
+        == client.last_response_bytes
     )
-    assert json.loads(gzip.decompress(snapshot_path.read_bytes())) == markets
+    assert hashlib.sha256(raw).hexdigest() == manifest["raw_snapshot_sha256"]
+    assert decode_snapshot(raw) == [dict(m, events=[]) for m in markets]
     assert client.calls == 1
     with pytest.raises(FileExistsError):
         roster(tmp_path, "fixture", client=client)
     assert client.calls == 1
+
+
+def test_pagination_exact_limit_and_raw_pages(markets):
+    pages = [
+        markets + [dict(markets[0], conditionId=f"extra-{i}") for i in range(25)],
+        [dict(m, conditionId=f"next-{i}") for i, m in enumerate(markets[:50])],
+    ]
+
+    class Fixture:
+        calls = []
+
+        def get(self, url, **params):
+            self.calls.append(params)
+            payload = pages[len(self.calls) - 1]
+            self.last_response_bytes = json.dumps(payload, indent=2).encode()
+            return payload
+
+    client = Fixture()
+    result, raw, exhausted, records = acquire_snapshot(client, 150)
+    assert len(result) == 150 and not exhausted
+    assert [(p["offset"], p["limit"]) for p in client.calls] == [(0, 100), (100, 50)]
+    assert len(records) == 2
+    assert decode_snapshot(raw) == result
+    for record, page in zip(records, pages):
+        body = base64.b64decode(record["body_base64"])
+        assert body == json.dumps(page, indent=2).encode()
+        assert record["sha256"] == hashlib.sha256(body).hexdigest()
+    archive = json.loads(raw)
+    archive["responses"][0]["sha256"] = "bad"
+    with pytest.raises(ValueError, match="checksum"):
+        decode_snapshot(json.dumps(archive).encode())
+
+
+def test_category_enrichment_real_response_shape(markets):
+    fixture = json.loads(
+        (Path(__file__).parent / "fixtures/gamma_event_tags.json").read_text()
+    )
+    market = dict(markets[0], category=None, events=fixture["market"]["events"])
+
+    class Fixture:
+        calls = []
+
+        def get(self, url, **params):
+            self.calls.append((url, params))
+            payload = (
+                [market, dict(market, conditionId="second")]
+                if url.endswith("/markets")
+                else [fixture["event"]]
+            )
+            self.last_response_bytes = json.dumps(payload).encode()
+            return payload
+
+    client = Fixture()
+    assert market_category(market) is None
+    enriched, raw, exhausted, records = acquire_snapshot(client, 500)
+    assert exhausted and len(records) == 2
+    assert client.calls[1][1] == dict(id="770450", limit=1)
+    expected = "Economic Policy; Economy; Fed; Fed Rates; Global Rates; Kevin Warsh; Macro Indicators; Recurring; Trump; fomc"
+    assert all(market_category(m) == expected for m in enriched)
+    assert decode_snapshot(raw) == enriched
+    selected, _ = select_roster(enriched)
+    assert all(
+        m["category"] == expected and m["category_unknown"] is False for m in selected
+    )
+    assert market_category({"events": [{"id": "unknown"}]}) is None
+
+
+def test_empty_pagination_and_nonadvancing_error(markets):
+    class Empty:
+        last_response_bytes = b"[]"
+
+        def get(self, *args, **kwargs):
+            return []
+
+    selected, raw, exhausted, records = acquire_snapshot(Empty(), 500)
+    assert selected == [] and exhausted and len(records) == 1
+
+    class Repeated:
+        def get(self, *args, **kwargs):
+            payload = [dict(markets[0], conditionId=str(i)) for i in range(100)]
+            self.last_response_bytes = json.dumps(payload).encode()
+            return payload
+
+    with pytest.raises(ValueError, match="did not advance"):
+        acquire_snapshot(Repeated(), 500)
+
+
+def test_superseded_freeze_is_preserved(tmp_path, markets):
+    class Fixture:
+        def get(self, url, **params):
+            self.last_response_bytes = json.dumps(markets).encode()
+            return markets
+
+    first = roster(tmp_path, "fixture", client=Fixture())
+    folder = tmp_path / "roster"
+    manifest_bytes = (folder / "fixture.json").read_bytes()
+    snapshot_bytes = (folder / "fixture.gamma.json.gz").read_bytes()
+    preserved = folder / "superseded"
+    preserved.mkdir()
+    (folder / "fixture.json").rename(preserved / "fixture.json")
+    (folder / "fixture.gamma.json.gz").rename(preserved / "fixture.gamma.json.gz")
+    second = roster(
+        tmp_path,
+        "fixture",
+        client=Fixture(),
+        supersedes="roster/superseded/fixture.json",
+    )
+    assert second["supersedes"]["roster_sha256"] == first["sha256"]
+    assert (
+        second["supersedes"]["manifest_sha256"]
+        == hashlib.sha256(manifest_bytes).hexdigest()
+    )
+    assert (preserved / "fixture.json").read_bytes() == manifest_bytes
+    assert (preserved / "fixture.gamma.json.gz").read_bytes() == snapshot_bytes
+    assert "pre-collection correction" in second["supersedes"]["reason"]

@@ -266,21 +266,39 @@ slightly exceed the raw cap in order to preserve why collection stopped.
 `data/roster/<pilot_id>.json`: `pilot_id, rule_version, rule` strings;
 `built_at, created_at_utc` UTC; all code/config/dependency provenance fields above;
 `snapshot_limit, snapshot_count` integers; `coverage` completeness-UNKNOWN string;
-`snapshot_sha256` canonical decoded-response hash; `raw_snapshot_path` relative
+`snapshot_sha256` canonical concatenated/event-enriched market-list hash; `raw_snapshot_path` relative
 path; `raw_snapshot_sha256, raw_snapshot_gzip_sha256` exact original/compressed
 byte hashes; `sha256` canonical selected-list hash; `selected` array;
 `excluded` array of `{condition_id: nullable string, reason: string}`;
 `stratum_counts, category_mix` JSON label→integer maps. Each selected record has
 `condition_id, token_id` strings, `category` nullable string, `volume24hr` float
 USDC, `stratum` fee/no-fee, `gamma` raw market object, `category_rank` nullable
-integer (null for no-fee). Unknown volume/fee flag does not qualify and is not
+integer (null for no-fee); `category_unknown` boolean. Unknown volume/fee flag does not qualify and is not
 coerced to zero. Roster rule parameters are included in config/config_hash.
 
-`data/roster/<pilot_id>.gamma.json.gz` holds the **complete exact one-response
-Gamma snapshot**, including unselected candidates. Verify compressed hash before
-decompression, then raw hash and decoded canonical hash. Manifest, raw archive
-and selected list are never replaced. This preserves auditable selection, not
-proof that the single snapshot covered the entire universe.
+`data/roster/<pilot_id>.gamma.json.gz` now holds a gzip JSON archive of the
+**exact responses of every market page and category-enrichment event request**,
+including unselected candidates. Top-level `format` is pmliq-gamma-snapshot-v2;
+`responses` is an ordered array. Response fields: `endpoint` string, `params`
+request-parameter JSON object (limit/offset integers, filter/id strings),
+`received_at` UTC, `sha256` original-body hash, `body_base64` exact bytes encoded
+as base64. Missing fields are not synthesized in the raw bodies. Verify compressed
+hash, decompressed archive hash, every response hash, then decoded/enriched market
+list hash. The reader also accepts legacy single-response gzip JSON arrays.
+Market pages request at most 100 until snapshot_limit or a short/empty page;
+event summaries missing tags are enriched from `/events?id=` details before
+selection. This bounded acquisition is non-atomic and not a complete census.
+
+Additional roster manifest fields: `snapshot_format` string archive version;
+`snapshot_exhausted` boolean (observed short/empty page, not proof of census);
+`snapshot_requests` response metadata array with endpoint/params/received_at/sha256
+(body is in archive); `supersedes` nullable object (null = first freeze, not unknown).
+Supersedes fields: `manifest_path, raw_snapshot_path` preserved paths relative to
+data root; `manifest_sha256, roster_sha256` original manifest-file/list hashes;
+`reason` correction string. The active canonical path remains unchanged. First
+freeze artifacts are preserved byte-for-byte under `data/roster/superseded/`;
+the collector never globs that directory. The archived old manifest retains its
+original raw path, while the new supersedes object records its relocated path.
 
 Checkpoint records are `quotes.source=rest_checkpoint/rest_fallback`, not a
 second book table; WS snapshots use ws_book. Join downstream fills to quotes by

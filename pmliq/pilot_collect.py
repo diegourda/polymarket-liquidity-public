@@ -27,7 +27,7 @@ from .pilot_io import (
     utc_seconds,
 )
 from .provenance import provenance
-from .roster import digest
+from .roster import decode_snapshot, digest
 
 VERSION = "pilot-0.4.0"
 
@@ -52,7 +52,7 @@ def frozen_roster(root, pilot_id):
     raw = gzip.decompress(compressed)
     if (
         hashlib.sha256(raw).hexdigest() != roster["raw_snapshot_sha256"]
-        or digest(json.loads(raw)) != roster["snapshot_sha256"]
+        or digest(decode_snapshot(raw)) != roster["snapshot_sha256"]
     ):
         raise ValueError("Roster snapshot checksum mismatch")
     selected = roster["selected"]
