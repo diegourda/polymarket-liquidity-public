@@ -1,0 +1,9 @@
+[
+  {"job": 4, "run_id": "63c91d9e70c94e9caeeded7d8f0d4e0a", "condition_id": "0x2dcbc71a3f8108936e768b503d565fbda7a644b2a0bd9ed45f74982a2bb11fba", "previous_capture_end": "2026-11-21T15:05:28.587153+00:00", "oldest": "2026-11-21T15:06:31+00:00"},
+  {"job": 5, "run_id": "9d239bedf2504612840fbb61b16adfe4", "condition_id": "0x1c4c6a698f0591ddf0c96e1beb56f8c75112ef849331bf3b0388f14830a7421d", "previous_capture_end": "2026-11-21T16:16:41.102270+00:00", "oldest": "2026-11-21T16:27:25+00:00"},
+  {"job": 6, "run_id": "fece9fabdd1c4cc3a26f180213a3b751", "condition_id": "0xc2ea0e9bbe2da497f533cb1fecf389410c2095b1153b602fb81a7662f6ba7830", "previous_capture_end": "2026-11-21T17:27:15.431316+00:00", "oldest": "2026-11-21T17:28:40+00:00"},
+  {"job": 6, "run_id": "fece9fabdd1c4cc3a26f180213a3b751", "condition_id": "0x39037b0f4d68925a61cbc5b720f0825325d03a6d07cce28e12bd63187f1b3539", "previous_capture_end": "2026-11-21T17:27:15.431316+00:00", "oldest": "2026-11-21T17:50:11+00:00"},
+  {"job": 6, "run_id": "fece9fabdd1c4cc3a26f180213a3b751", "condition_id": "0x32018ac6e226dbcf3154e78f6f834e381077a23bb412dc9d28f480613e34b21e", "previous_capture_end": "2026-11-21T17:27:15.431316+00:00", "oldest": "2026-11-21T17:31:34+00:00"},
+  {"job": 7, "run_id": "eee7bc3d239048cfa1ee8a5e2aa55bba", "condition_id": "0x1c4c6a698f0591ddf0c96e1beb56f8c75112ef849331bf3b0388f14830a7421d", "previous_capture_end": "2026-11-21T18:37:54.817355+00:00", "oldest": "2026-11-21T18:48:22+00:00"},
+  {"job": 8, "run_id": "c24b0f4572f74ff1a558e6d52995bf9a", "condition_id": "0x27748e74503ff93d998d1e857980c43eca77c38efd61f642dd43d41a18525250", "previous_capture_end": "2026-11-21T19:48:35.097059+00:00", "oldest": "2026-11-21T20:12:19+00:00"}
+]

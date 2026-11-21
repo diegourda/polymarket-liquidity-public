@@ -129,3 +129,44 @@ are contradicted by the archived evidence; later closure/removal is possible
 but **unverified**, and permanent unbookability is **unknown**. No live call was
 made and no permanent exclusion is inferred. The general per-token resync fix
 retains retries and real gaps while removing the whole-run fallback dependency.
+
+## Deviation amendment — observed roster status and first-poll reachback
+
+Authorized by the owner's roster-status implementation instruction and approved
+scope addition for first-poll backfill/annotations. Effective from the same first
+run manifest whose `started_at` is after merge, with this merged `git_commit`.
+This is acquisition/coverage instrumentation, not a change to the research
+estimand, treatment, frozen roster or identification. Historical artifacts remain
+immutable; no collection/workflow dispatch is authorized by this amendment.
+
+- Add source-scoped absence/reappearance `roster_status` rows after successful
+  requested Gamma/books responses only. Preserve last observed Gamma fields,
+  observation times, raw SHA references, null/unknown indicators and earliest
+  historical absence evidence. Reason enum/basis describes last observed Gamma,
+  never a proven lifecycle transition or cause. Both already-missing markets
+  (Brisbane draw and Beijing 7°C) are seeded from the archived observations.
+- Carry the small operational state in an additional immutable
+  `roster_status_state` row per job, recovering later observations if a checkpoint
+  was not persisted. Do not rewrite previous logs/state checkpoints. Existing
+  gaps, retries, exclusions and global stop rules remain unchanged.
+- First trade polls target each condition's prior capture end, derived from
+  manifests plus actual trade-poll participation. Unknown history is explicitly
+  flagged and retains the previous start-now fallback. Cursor traversal can add
+  requests within the existing budget; cap-before-target remains truncated.
+  No cadence or resource-limit changes: 30-second trades, five configured pages
+  of 20 records, 25 MB capture target, 28 MB job allowance, measured 2 GB global
+  cap. The supported maximum of 500 records/page is not the active page size.
+- Add an offline, idempotent annotation CLI for potentially incomplete historical
+  first polls. The seven condition/jobs are listed in `docs/PILOT.md`; annotations
+  require matching raw `has_more=true` evidence, preserve poll/raw references,
+  and never edit old `possibly_truncated` values or manifests. Writing these
+  annotations to data is a separate authorized operator action after merge.
+  The generalized all-jobs dry run also identifies one matching job-2 case,
+  documented alongside the original seven; it is not silently excluded.
+
+Measured rationale: jobs 3–8 had 343/343 zero-length first-poll windows despite
+approximately 70.7-minute start spacing. Seven first pages ended newer than the
+previous capture end while advertising additional pages. Actual missing trade
+counts are unknown. Two roster markets vanished after their last returned Gamma
+objects were active/open/accepting orders with resolution proposed; omission
+alone does not establish closure. These changes make both limitations explicit.
