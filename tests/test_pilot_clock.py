@@ -1,3 +1,5 @@
+import copy
+import queue
 import struct
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -158,6 +160,65 @@ def test_slow_dns_or_query_is_bounded_and_late_results_do_not_mutate_samples():
     finally:
         release.set()
     assert all(row["offset_seconds"] is None for row in samples)
+
+
+def test_phase_timeout_preserves_sent_query_evidence_and_ignores_late_result(
+    monkeypatch,
+):
+    release, finished, sent = threading.Event(), queue.Queue(), []
+
+    class Socket:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def settimeout(self, value):
+            pass
+
+        def connect(self, target):
+            pass
+
+        def getpeername(self):
+            return ("192.0.2.1", 123)
+
+        def send(self, request):
+            sent.append(bytes(request).hex())
+
+        def recv(self, limit):
+            release.wait()
+            raise TimeoutError("no reply")
+
+    def query(*args, **kwargs):
+        try:
+            return query_ntp(*args, **kwargs)
+        finally:
+            finished.put(True)
+
+    monkeypatch.setattr("pmliq.pilot_clock.socket.socket", lambda *args: Socket())
+    try:
+        samples = sample_clock("end", timeout=0.2, query=query)
+        snapshot = copy.deepcopy(samples)
+        assert len(samples) == len(sent) == 2
+        for row in samples:
+            assert row["server_address"] == ["192.0.2.1", 123]
+            assert not row["server_address_unknown"]
+            assert row["request_hex"] in sent and row["local_send_at"] is not None
+            assert row["local_receive_at"] is row["response_hex"] is None
+            assert row["server_receive_at"] is row["server_transmit_at"] is None
+            assert row["stratum"] is None and row["stratum_unknown"]
+            assert row["offset_seconds"] is None and row["offset_unknown"]
+            assert (
+                row["round_trip_delay_seconds"] is None
+                and row["round_trip_delay_unknown"]
+            )
+            assert "TimeoutError" in row["error"]
+    finally:
+        release.set()
+    for _ in samples:
+        finished.get(timeout=1)
+    assert samples == snapshot
 
 
 def date(value):

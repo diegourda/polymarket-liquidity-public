@@ -50,7 +50,7 @@ def ntp_seconds(raw, reference):
     return value + round((reference - value) / NTP_ERA) * NTP_ERA
 
 
-def query_ntp(server, timeout=2.0, wall=time.time, clock=time.monotonic):
+def query_ntp(server, timeout=2.0, wall=time.time, clock=time.monotonic, progress=None):
     result = unknown_sample(server, wall())
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
@@ -59,6 +59,8 @@ def query_ntp(server, timeout=2.0, wall=time.time, clock=time.monotonic):
             result.update(
                 server_address=list(sock.getpeername()), server_address_unknown=False
             )
+            if progress:
+                progress(dict(result))
             sent = wall()
             mono = clock()
             result["local_send_at"] = utc(sent)
@@ -69,11 +71,15 @@ def query_ntp(server, timeout=2.0, wall=time.time, clock=time.monotonic):
             )
             result["request_hex"] = request.hex()
             sock.send(request)
+            if progress:
+                progress(dict(result))
             response = sock.recv(512)
             received = wall()
             elapsed = clock() - mono
             result["local_receive_at"] = utc(received)
             result["response_hex"] = response.hex()
+            if progress:
+                progress(dict(result))
         if len(response) < 48:
             raise ValueError("short_NTP_response")
         result.update(stratum=response[1], stratum_unknown=False)
@@ -109,14 +115,19 @@ def query_ntp(server, timeout=2.0, wall=time.time, clock=time.monotonic):
 
 def sample_clock(phase, wall=time.time, timeout=2.0, query=query_ntp):
     """Bound DNS as well as UDP waits; late daemon results cannot alter output."""
-    started, results, replies = wall(), {}, queue.Queue()
+    started, results, partial, replies = wall(), {}, {}, queue.Queue()
 
     def worker(index, server):
         try:
-            result = query(server, timeout=timeout, wall=wall)
+            result = query(
+                server,
+                timeout=timeout,
+                wall=wall,
+                progress=lambda sample: replies.put((index, False, sample)),
+            )
         except Exception as exc:
             result = unknown_sample(server, started, f"{type(exc).__name__}: {exc}")
-        replies.put((index, result))
+        replies.put((index, True, result))
 
     deadline = time.monotonic() + timeout
     for index, server in enumerate(NTP_SERVERS):
@@ -128,15 +139,23 @@ def sample_clock(phase, wall=time.time, timeout=2.0, query=query_ntp):
             )
     while len(results) < len(NTP_SERVERS):
         try:
-            index, result = replies.get(timeout=max(0, deadline - time.monotonic()))
+            index, complete, result = replies.get(
+                timeout=max(0, deadline - time.monotonic())
+            )
         except queue.Empty:
             break
-        results[index] = result
+        if complete:
+            results[index] = result
+        else:
+            partial[index] = result
     samples = []
     for index, server in enumerate(NTP_SERVERS):
         result = results.get(index)
         if result is None:
-            result = unknown_sample(server, started, "TimeoutError: bounded NTP query")
+            result = dict(
+                partial.get(index) or unknown_sample(server, started),
+                error="TimeoutError: bounded NTP query",
+            )
         if result["query_finished_at"] is None:
             result["query_finished_at"] = utc(wall())
         samples.append(dict(result, phase=phase))
