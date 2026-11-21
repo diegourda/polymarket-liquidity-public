@@ -211,8 +211,11 @@ Trade polling uses offset pages (config trade_page_size=500, trade_page_cap=5).
 New trade_polls columns: `pages_fetched` integer; `window_start_reached` boolean;
 `endpoint_exhausted` boolean (short/empty page); `oldest_fill_ts` nullable Unix
 seconds float; `oldest_fill_ts_unknown` boolean; `trade_order_unknown` boolean.
-possibly_truncated means neither boundary nor exhaustion established before cap
-or stalled paging. Gap types add trade_page_cap, trade_pagination_stalled,
+`possibly_truncated` is true when polling ends without reaching the time boundary
+or exhausting results: a page cap, a repeated/stalled page, or a page error
+(including request/response errors, a deadline, or a STOP exception during a page
+request). It is not limited to full pages. Deadline/STOP cases write partial
+results and the flagged poll before propagating the exception. Gap types add trade_page_cap, trade_pagination_stalled,
 trade_pagination_incomplete, trade_order_unknown. Time-boundary completion requires
 observed nonincreasing, nonmissing timestamps across pages; this is not proof of
 atomic pagination or completeness. Raw pages are archived through raw_http.
