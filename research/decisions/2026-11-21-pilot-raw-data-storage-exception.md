@@ -6,4 +6,4 @@ Raw responses and frames from the [public read-only collection pilot](2026-11-21
 
 - Raw data stay off `main`.
 - The exception does not extend to any acquisition after the pilot. Further collection needs a storage decision first.
-- It does not settle the Polymarket Terms of Use question (SRC-015), which remains Diego's.
+- The Terms of Use scope (SRC-015) is in the [Gate 0 sign-offs of 21 November](2026-11-21-gate0-owner-signoffs.md). Redistribution of raw data is not cleared.
