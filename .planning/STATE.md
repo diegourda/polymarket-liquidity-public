@@ -1,43 +1,43 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 01
-current_phase_name: Institutional Truth and Literature Review
-status: executing
-stopped_at: "Phase 01 Plan 01-05 user checkpoint: user asks how to close Gate 0; Phase 2 proposal approved only; Phase 1 acceptance pending"
-last_updated: "2026-11-17T11:07:48Z"
-last_activity: 2026-11-17
-last_activity_desc: Phase 01 Plan 01-05 packet prepared; user review pending
-state_head: "10b338521ab6804da0b340c161d224329f33fbad"
+current_phase: 02
+current_phase_name: Data Feasibility
+status: blocked
+stopped_at: Phase 3 context gathered. Plan 02-01 task 3 is still pending final pilot scope and acquisition approval.
+last_updated: "2026-11-19T19:41:33.506Z"
+last_activity: 2026-11-19
+last_activity_desc: Phase 02 scope checked against local evidence
+state_head: 5a874b64105e16fd8f8af4c2b9b17a18566ccf7b
 progress:
   total_phases: 6
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 8
-  completed_plans: 4
-  percent: 50
+  completed_plans: 5
+  percent: 17
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-16)
+See: .planning/PROJECT.md (updated 2026-11-19)
 
 **Core value:** Produce a defensible answer—or an honest no-answer—about whether liquidity incentives improve executable, resilient, economically useful liquidity in Polymarket markets.
-**Current focus:** Phase 01 — Institutional Truth and Literature Review
+**Current focus:** Phase 02 — Complete the exact pilot scope and review acquisition rights
 
 ## Current Position
 
-Phase: 01 (Institutional Truth and Literature Review) — EXECUTING
-Plan: 5 of 5
-Status: Plan 01-05 outputs prepared; Phase 2 proposal approved only; Phase 1 acceptance pending
-Last activity: 2026-11-17 — User asked how to close Gate 0; D13 remains pending
+Phase: 02 (Data Feasibility)
+Plan: 02-01, task 3 of 3
+Status: Blocked pending the exact pilot scope and separate acquisition approval.
+Last activity: 2026-11-19 — Phase 02 scope checked against local evidence
 
-Progress: ▓▓▓▓▓░░░░░ [▓▓▓▓▓░░░░░] 50%
+Progress: 1 of 6 phases complete ([██░░░░░░░░] 17%). 5 of 8 plans complete.
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
+- Total plans completed: 5
 - Average duration: Not available
 - Total execution time: 0 hours
 
@@ -45,7 +45,7 @@ Progress: ▓▓▓▓▓░░░░░ [▓▓▓▓▓░░░░░] 50%
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01 | 5 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: None
@@ -73,6 +73,7 @@ Recent decisions are recorded in PROJECT.md:
 - [Phase 01]: A Phase 1 metadata request requires written rights clarification or permission under current Polymarket Terms and separate explicit user approval after review of the exact scope.
 - [Phase 01]: User approved 01-03 literature review within limits: broad wallet-level S2 overlap is not novel; direct payment-to-fill evidence stays conditional on recipient, market, reward type, and earning period; metadata collection needs separate approval.
 - [Phase 01]: User approved the Plan 01-04 scope proposal only, SHA-256 `203aa60a25e2d77699a704164b594aec2a6fe5d9c9f610c3816ee1c1dd0a6145`; no Gamma request or collection is authorized.
+- [Phase 01]: User accepted the handoff on 2026-11-19. Gate 0 remains open and Phase 2 approval covers the proposal only. See the [handoff decision](../research/decisions/2026-11-19-phase1-handoff.md).
 
 ### Pending Todos
 
@@ -80,11 +81,13 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 1: Gate 0 remains open pending policy conflict resolution or bounds and independent review. Phase 2 feasibility can proceed with user approval while review is pending.
+- Gate 0 remains open. The D13 review concurred with changes. Coauthor disposition of the proposed corrections and resolution or defensible bounds for the policy conflicts remain pending.
 - Phase 1 metadata coverage remains unknown; collection is blocked pending written rights support and separate explicit user approval.
 - Phase 2: Historical order-book availability, data rights, and address-level reward links are unknown.
 - Parallel with Phase 1: The order-book collector decision is time-sensitive because waiting can lose data. Setup and collection require separate approval.
 - Phase 2 acquisition remains held: written rights clarification, real market identifiers and exact block windows, and approval of a final Phase 2 scope hash are missing.
+
+**Plan 02-01 checks on 2026-11-19.** The existing [scope draft](../research/audits/phase2-feasibility-scope.md) contains the synthetic market trace, proposed windows, request limits, and rules for reporting incomplete coverage. `git hash-object` succeeded and the SHA-256 matches the [proposal-only approval](../research/decisions/2026-11-17-phase2-scope-proposal-approval.md). `python -B -m unittest discover -s tests/unit` passed 47 tests. The Phase 1 market crosswalk and approved metadata manifests are absent. The [July V2 example](../research/audits/2026-11-19-matched-principal-and-fill-coverage.md) is outside the April pilot and its original responses were unavailable locally for replay. The [published April totals](../research/audits/2026-11-19-april-spread-coverage.md) contain no individual token identities or order sizes. Gate 0 and Gate 1 remain open. Waves 2 and 3 are waiting on Plan 02-01.
 
 ## Deferred Items
 
@@ -94,6 +97,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-11-17T11:07:48Z
-Stopped at: Phase 01 Plan 01-05 review checkpoint
-Resume file: .planning/phases/01-institutional-truth-and-literature-review/01-05-PLAN.md
+Last session: 2026-11-19T19:41:33.366Z
+Stopped at: Phase 3 context gathered. Plan 02-01 task 3 is still pending final pilot scope and acquisition approval.
+Resume file: .planning/phases/03-identification-and-scope-decision/03-CONTEXT.md

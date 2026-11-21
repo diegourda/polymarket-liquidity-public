@@ -12,7 +12,7 @@ Produce a defensible answer—or an honest no-answer—about whether liquidity i
 
 ### Validated
 
-(None yet — the existing policy and literature work is preliminary and does not establish the paper's empirical conclusions.)
+- Phase 1 delivered the literature matrix and a dated institutional handoff with evidence limits. The user accepted the handoff on 2026-11-19. See the [Phase 1 decision](../research/decisions/2026-11-19-phase1-handoff.md).
 
 ### Active
 
@@ -39,7 +39,7 @@ Produce a defensible answer—or an honest no-answer—about whether liquidity i
 - **Current study order:** S1 examines the fill side using on-chain fills; S2 asks who receives quote-reward payments and whether those addresses also supply fills; S3 is optional and concerns bunching near quote-reward formula limits, which requires suitable order-book data.
 - **Existing work:** `research/` contains the current status, source registry, policy ledger, literature matrix and search log, novelty memo, decision record, and a Gate 0 audit. These are the source of project-specific context and should be updated rather than duplicated without reason.
 - **Evidence state:** The 2026-11-15 Gate 0 audit reports evidence that quote rewards, taker fees, and maker rebates exist, and that maker rebates are funded by taker fees. It also reports unresolved conflicts in eligible markets, rates, dates, payout units, and market-by-day coverage. It recommends that Gate 0 remain unpassed. These findings are preliminary and must be checked against their cited primary sources and independently reviewed.
-- **Gate 0 status:** `research/STATUS.md` records Gate 0 as in progress and open. The independent check and policy conflicts reported in `research/audits/2026-11-15-gate0-findings.md` remain open.
+- **Gate 0 status:** Open. The D13 source review returned **CONCUR WITH CHANGES** with limited independence. Coauthor disposition of the proposed corrections, market-level coverage, and consequential policy conflicts remain open. Phase 2 has proposal-only approval.
 - **Data limits:** Historical order-book availability, data rights, fill-level fee and role fields, and address-level reward links are not yet established. Sparse book samples cannot prove continuous quote survival or arbitrary passive-order fill probability.
 - **Working style:** The user has asked to see the plan before work and to review each step. Keep the existing approval gates and kill criteria. Wait for explicit user approval before the Phase 1 metadata pull and the Phase 2 feasibility test. Assess the collector alongside Phase 1, with separate user approval before setup or collection.
 
@@ -81,4 +81,4 @@ This document evolves at phase transitions and milestone boundaries.
 **After each milestone:** review the full document, the core value, exclusions, open evidence gaps, and the current research state.
 
 ---
-*Last updated: 2026-11-16 after GSD project initialization.*
+*Last updated: 2026-11-19 after Phase 1 handoff acceptance.*

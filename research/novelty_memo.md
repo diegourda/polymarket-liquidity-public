@@ -5,6 +5,17 @@ Paper: Does paying for quotes or paying for fills buy real liquidity in predicti
 Venue: Polymarket International only  
 Status: Draft. Decision D12 keeps this memo as a draft until Gate 0 is complete.
 
+## Phase 3 preparation · 19 November 2026
+
+The two study designs can be reviewed while the pilot is waiting for an approved data route. Use the Phase 2 checks below to decide which question the evidence can answer. No main study has been selected. [Phase 3 roadmap](../.planning/ROADMAP.md#phase-3-identification-and-scope-decision) · [Phase 2 scope](audits/phase2-feasibility-scope.md)
+
+| Study | What would let it move forward | What to do if evidence is limited |
+|---|---|---|
+| **S1 — Trading fees and maker rebates** | Verify which rules and charges applied to the markets under study, then check whether historical books can price a fixed-size order. A separate maker-rebate effect requires variation that can be distinguished from changes in taker costs, plus a credible comparison. | If the two incentives moved together, assess the combined policy where a credible comparison exists. If only book snapshots are usable, report execution opportunities at the recorded times. If only trades are usable, limit the question to what the trade records measure. [S1 design](identification_cards/s1-fees-and-maker-rebates.md) |
+| **S2 — Paid quote rewards and maker fills** | Reconcile one settled quote reward to the receiving wallet, market and earning period, then check for maker fills using trade records that cover that period. A confirmed fill or a confirmed absence would show the check works for that case. A study of the share of money paid to makers who traded would also need a defined population of payments. | When some markets or days can be fully checked, consider a descriptive study for that covered group and report the missing cases. Wallet totals alone repeat existing work. Incomplete trade coverage leaves fill status unknown. If the pilot verifies no direct payment links, stop that version of S2 and assess whether the evidence supports a distinct descriptive question. [S2 design](identification_cards/s2-paid-quote-reward-overlap.md) · [Pilot selection rule](audits/2026-11-19-reward-pilot-selection.md) |
+
+A reply about availability or permissions can help prepare the pilot. Gate 1 needs a recorded feasibility result. Gate 2 needs that evidence and coauthor review to select a main study, record a narrower question, or stop. Defining who was exposed to a policy and who could serve as a comparison still requires a documented Gate 0 pass. [Gate rules](decisions/2026-11-16-research-gate-sequencing.md)
+
 ## Evidence update
 
 **L44–L45.** MarketMeaning already reports a post-sweep refill interval on Polymarket. Coelho already measures side-specific depth during the Brazilian election count. The former leaves the old-price return unverified; the latter supplies a reproducible condition and two-token mapping during the October waiver, with fee status unresolved. The contribution still depends on verifying exposure independently of the observed liquidity. [Post-sweep case](audits/2026-11-19-resilience-review.md) · [Election and fee chronology](audits/2026-11-19-october-fee-holiday.md)

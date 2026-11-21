@@ -6,7 +6,7 @@ The project moves through the existing research gates: establish institutional f
 
 ## Phases
 
-- [ ] **Phase 1: Institutional Truth and Literature Review** - Reconcile the policy record, crosswalk, literature, and Gate 0 review.
+- [x] **Phase 1: Institutional Truth and Literature Review** - Reconcile the policy record, crosswalk, literature, and Gate 0 review. (completed 2026-11-19)
 - [ ] **Phase 2: Data Feasibility** - Test the approved data questions and record the Gate 1 decision.
 - [ ] **Phase 3: Identification and Scope Decision** - Compare S1 and S2, then select one main contribution or record a stop or pivot.
 - [ ] **Phase 4: Measurement and Analysis Plan** - Independently review the design and lock measures and the analysis plan before inspecting confirmatory outcomes.
@@ -29,7 +29,7 @@ The project moves through the existing research gates: establish institutional f
   3. `research/STATUS.md` agrees with the audit. A dated Gate 0 record in `research/decisions/` documents contract taxonomy, data rights, chronology, policy conflicts, and reviewer status. Passing requires the D13 independent review and resolution or defensible bounds for consequential conflicts. If a reviewer is unavailable, record the pending review and open blockers. Phase 1 can finish and the user can approve Phase 2 feasibility while Gate 0 remains open.
   4. The literature matrix covers the required adjacent fields, and the novelty memo states the unresolved proposition and falsification evidence while remaining provisional until Gate 0 is adequately reviewed.
   5. The user reviews these outputs before the data test begins.
-**Plans:** 4/5 plans complete; Plan 01-04 is closed with market-level metadata coverage carried as UNKNOWN. Plan 01-05 is under review, with Gate 0 OPEN.
+**Plans:** 5/5 plans complete. Market-level metadata coverage remains UNKNOWN under Plan 01-04. The user accepted the [Phase 1 handoff](../research/decisions/2026-11-19-phase1-handoff.md). Gate 0 remains OPEN.
 **Wave 1**
 - [x] 01-01-PLAN.md — Decide whether a one-week order-book collector pilot is worth pursuing.
 - [x] 01-02-PLAN.md — Reconcile policy rules, dates, and conflicting sources.
@@ -38,8 +38,8 @@ The project moves through the existing research gates: establish institutional f
 **Wave 2** *(complete with metadata coverage unknown; no data collected)*
 - [x] 01-04-PLAN.md — Propose the bounded metadata pull and record the decision to carry market-level coverage as unknown because of the rights stop.
 
-**Wave 3** *(Gate 0 packet prepared; D13 and user review pending)*
-- [ ] 01-05-PLAN.md — Prepare the independent review, record Gate 0, and review the handoff.
+**Wave 3** *(handoff accepted; D13 corrections pending coauthor disposition)*
+- [x] 01-05-PLAN.md — Prepare the independent review, record Gate 0, and review the handoff.
 
 ### Phase 2: Data Feasibility
 **Goal:** Establish whether the approved data sources can answer the S1 and S2 questions under the approved feasibility scope.
@@ -116,8 +116,8 @@ The project moves through the existing research gates: establish institutional f
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Institutional Truth and Literature Review | 4/5 | User review pending; Gate 0 open | - |
-| 2. Data Feasibility | 0/3 | Planned | - |
+| 1. Institutional Truth and Literature Review | 5/5 | Complete, Gate 0 open | 2026-11-19 |
+| 2. Data Feasibility | 0/3 | Planned, pilot approval pending | - |
 | 3. Identification and Scope Decision | 0/TBD | Not started | - |
 | 4. Measurement and Analysis Plan | 0/TBD | Not started | - |
 | 5. Estimation and Falsification | 0/TBD | Not started | - |

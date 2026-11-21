@@ -8,12 +8,12 @@
 ### Institutional Truth
 
 - [ ] **POL-01**: The policy ledger keeps quote rewards, maker rebates, and taker fees separate and records relevant concurrent changes as possible confounders. These include the April 28, 2026 exchange upgrade, taker rebates launched May 28, 2026, the holding-reward rate change from 4.00% to 3.25% with its effective date unresolved, and sponsored quote rewards. After explicit user approval of its scope, a small, targeted pull of market metadata and fee-schedule fields (`feesEnabled`, rate, exponent, and maker-rebate rate) is used to investigate the February 2026 fee-scope and Sports-rebate conflicts. Current API fields are not treated by themselves as proof of historical settings.
-- [ ] **POL-02**: `research/STATUS.md` is reconciled with the Gate 0 audit. Gate 0 remains open until policy conflicts are resolved or clearly bounded, contract taxonomy, data rights, and event chronology are documented, and a coauthor or separate reviewer independently checks the policy-source conflicts as required by D13. If the reviewer is unavailable, document the pending review and blockers in the dated Gate 0 decision. Phase 1 can finish and the user can approve Phase 2 feasibility while Gate 0 remains open.
+- [x] **POL-02**: `research/STATUS.md` is reconciled with the Gate 0 audit. Gate 0 remains open until policy conflicts are resolved or clearly bounded, contract taxonomy, data rights, and event chronology are documented, and a coauthor or separate reviewer independently checks the policy-source conflicts as required by D13. If the reviewer is unavailable, document the pending review and blockers in the dated Gate 0 decision. Phase 1 can finish and the user can approve Phase 2 feasibility while Gate 0 remains open.
 - [ ] **POL-03**: An audited crosswalk links stable market IDs to dates, contract versions, fee settings, reward allocations, and source records. Its coverage and missing values are reported before any treatment is defined; unknown settings are not treated as zero.
 
 ### Literature and Contribution
 
-- [ ] **LIT-01**: The literature matrix covers maker-taker pricing, liquidity incentives, displayed and executable liquidity, market quality, prediction-market microstructure, fragmentation, and causal evaluations of market-rule changes. For each source, it records data, methods, outcomes, mechanisms, limitations, and overlap with this project.
+- [x] **LIT-01**: The literature matrix covers maker-taker pricing, liquidity incentives, displayed and executable liquidity, market quality, prediction-market microstructure, fragmentation, and causal evaluations of market-rule changes. For each source, it records data, methods, outcomes, mechanisms, limitations, and overlap with this project.
 - [ ] **LIT-02**: The novelty memo states the unresolved proposition, evidence that could falsify it, and the project's potential contribution. It remains provisional until institutional facts and recent Polymarket and DeFi work have been reviewed. Phase 3 updates it against the identification cards and finalizes it after Gate 0 passes and the evidence supports the contribution.
 
 ### Data and Identification
@@ -61,11 +61,11 @@ Phase assignments will be added during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| POL-01 | Phase 1 | Pending |
-| POL-02 | Phase 1 | Pending |
-| POL-03 | Phase 1 | Pending |
-| LIT-01 | Phase 1 | Pending |
-| LIT-02 | Phases 1 and 3 | Pending |
+| POL-01 | Phase 1 | Blocked (metadata pull requires rights and approval) |
+| POL-02 | Phase 1 | Complete |
+| POL-03 | Phase 1 | Blocked (market coverage and crosswalk unknown) |
+| LIT-01 | Phase 1 | Complete |
+| LIT-02 | Phases 1 and 3 | Provisional (Phase 3 review pending) |
 | DATA-01 | Phase 2 | Pending |
 | COLL-01 | Alongside Phase 1 | Complete |
 | ID-01 | Phase 3 | Pending |
@@ -73,9 +73,9 @@ Phase assignments will be added during roadmap creation.
 | MEAS-01 | Phase 4 | Pending |
 | PLAN-01 | Phase 4 | Pending |
 | EST-01 | Phase 5 | Pending |
-| REPRO-01 | First download through Phase 6 | Pending |
+| REPRO-01 | First download through Phase 6 | Open (applies through Phase 6) |
 | PUBL-01 | Phase 6 | Pending |
-| GATE-01 | Phases 1–6 | Pending |
+| GATE-01 | Phases 1–6 | Open (Gate 0 decision recorded) |
 
 **Coverage:**
 - v1 requirements: 15 total
@@ -84,4 +84,4 @@ Phase assignments will be added during roadmap creation.
 
 ---
 *Requirements defined: 2026-11-16*  
-*Last updated: 2026-11-16 after scope review*
+*Last updated: 2026-11-19 after Phase 1 handoff acceptance*
