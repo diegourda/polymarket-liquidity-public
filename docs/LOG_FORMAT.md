@@ -351,6 +351,11 @@ bodies are recorded before JSON parsing, including failed parsing retries; the
 flag becomes true only for matching parsed/raw JSON lists. Invalid bodies retain
 exact bytes and hashes in the failure archive and cannot be decoded as a valid
 snapshot. This flag does not certify row-level or endpoint-filter semantics.
+Completed archives add acquisition_status=complete. If a malformed JSON attempt
+is followed by a successful retry, replay checksum-verifies every attempt but
+uses only body_valid responses. Failure archives remain ineligible for replay
+when they contain invalid bodies; historical archives without these fields
+retain their prior interpretation.
 
 Checkpoint records are `quotes.source=rest_checkpoint/rest_fallback`, not a
 second book table; WS snapshots use ws_book. Join downstream fills to quotes by

@@ -49,11 +49,13 @@ def decode_snapshot(raw):
         raise ValueError("Unknown Gamma snapshot archive format")
     markets, events = [], {}
     for record in archive["responses"]:
-        if record.get("body_valid") is False:
-            raise ValueError("Invalid Gamma response in archive")
         body = base64.b64decode(record["body_base64"], validate=True)
         if hashlib.sha256(body).hexdigest() != record["sha256"]:
             raise ValueError("Gamma response checksum mismatch")
+        if record.get("body_valid") is False:
+            if archive.get("acquisition_status") != "complete":
+                raise ValueError("Invalid Gamma response in archive")
+            continue
         payload = json.loads(body)
         if record["endpoint"] == GAMMA + "/markets":
             markets.extend(payload)
@@ -172,7 +174,12 @@ def _acquire_snapshot(client, limit, records, context):
                 raise ValueError("Gamma events endpoint ignored ID filter")
             events[str(event_id)] = payload[0] if payload else {}
     raw = json.dumps(
-        dict(format="pmliq-gamma-snapshot-v2", responses=records), sort_keys=True
+        dict(
+            format="pmliq-gamma-snapshot-v2",
+            acquisition_status="complete",
+            responses=records,
+        ),
+        sort_keys=True,
     ).encode()
     return enrich_categories(markets, events), raw, exhausted, records
 

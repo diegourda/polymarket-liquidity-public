@@ -271,3 +271,34 @@ def test_invalid_http_200_body_is_archived_before_rejection(
     assert client.response_observer is None
     with pytest.raises(ValueError, match="Invalid Gamma response"):
         decode_snapshot(raw)
+
+
+def test_successful_retry_replays_only_valid_body_but_keeps_raw_attempts(
+    tmp_path, monkeypatch
+):
+    bodies = iter([b"invalid JSON", b"[]"])
+
+    class Response:
+        status_code = 200
+
+        def __init__(self):
+            self.content = next(bodies)
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return json.loads(self.content)
+
+    client = Client(0)
+    monkeypatch.setattr(client.session, "get", lambda *args, **kwargs: Response())
+    monkeypatch.setattr("pmliq.collect.time.sleep", lambda seconds: None)
+    roster(tmp_path, "retry", client=client)
+    raw = gzip.decompress((tmp_path / "roster/retry.gamma.json.gz").read_bytes())
+    archive = json.loads(raw)
+    assert archive["acquisition_status"] == "complete"
+    assert [r["body_valid"] for r in archive["responses"]] == [False, True]
+    assert decode_snapshot(raw) == []
+    archive["responses"][0]["sha256"] = "bad"
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        decode_snapshot(json.dumps(archive))
