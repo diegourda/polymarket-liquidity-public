@@ -310,7 +310,7 @@ def test_market_exclusion_and_contract_stop(tmp_path):
     client.rate = 5
     runner.refresh("end")
     assert runner.active_tokens() == []
-    assert previous_rows(tmp_path, "fee_regimes")[-1]["excluded_from"]
+    assert previous_rows(tmp_path, "pilot_fee_regimes")[-1]["excluded_from"]
     runner.store.state["excluded"] = {}
     client.markets[0]["description"] = "changed rules"
     with pytest.raises(StopPilot, match="over_20_percent"):
@@ -472,3 +472,36 @@ def test_empty_and_wrong_condition_trade_responses(tmp_path):
     with pytest.raises(ValueError, match="condition filter"):
         runner.trades("c0")
     assert previous_rows(tmp_path, "fills") == []
+
+
+def test_pilot_regimes_do_not_contaminate_legacy_history(tmp_path):
+    from pmliq.collect import write_rows
+    from pmliq.history import changes
+
+    legacy = dict(
+        run_id="legacy",
+        collected_at="2026-11-21T11:00:00Z",
+        condition_id="c0",
+        token_id="t0",
+        fees_enabled=False,
+    )
+    write_rows(tmp_path, "fee_regimes", changes([legacy], []), "legacy")
+    client, config = prepare(tmp_path)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.refresh("start")
+    client.rate = 5
+    runner.refresh("end")
+    assert len(previous_rows(tmp_path, "pilot_fee_regimes")) == 2
+    assert changes([legacy], previous_rows(tmp_path, "fee_regimes")) == []

@@ -234,7 +234,7 @@ class Pilot:
         if old and current != old["fees"]:
             self.store.state["excluded"][condition] = stamp(self.wall())
             self.write(
-                "fee_regimes",
+                "pilot_fee_regimes",
                 [
                     dict(
                         **self.base(),
@@ -258,7 +258,7 @@ class Pilot:
                 fees=current, contract=contract
             )
             self.write(
-                "fee_regimes",
+                "pilot_fee_regimes",
                 [
                     dict(
                         **self.base(),
