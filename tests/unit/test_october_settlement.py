@@ -1,6 +1,7 @@
 """Offline rendering of supplied settlement summaries, not a receipt re-audit."""
 
 from copy import deepcopy
+from datetime import datetime, timezone
 from decimal import Decimal
 import hashlib
 import json
@@ -8,9 +9,10 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from render_october_settlement import INPUT, MANIFEST, ROOT, TABLE, candidate_charge, compute_results, load_receipts, render_table
+from render_october_settlement import INPUT, MANIFEST, ROOT, TABLE, candidate_charge, compute_results, load_receipts, preserve_table, record_run, render_table
 
 
 class OctoberSettlementTest(unittest.TestCase):
@@ -58,13 +60,54 @@ class OctoberSettlementTest(unittest.TestCase):
         empty["receipts"] = []
         self.assert_invalid_input(empty)
 
-    def test_manifest_hashes_and_results_match_committed_bytes(self):
+    def test_committed_run_input_output_hashes_and_results_remain_valid(self):
         manifest = json.loads(MANIFEST.read_text())
-        for field in ("input_manifests", "worktree_scripts_sha256", "outputs"):
+        for field in ("input_manifests", "outputs"):
             for path, digest in manifest[field].items():
                 self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest)
         self.assertEqual(manifest["results"], compute_results(self.rows))
         self.assertEqual(manifest["row_count"], len(self.rows))
+
+    def test_reruns_create_unique_records_and_preserve_original(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            original = directory / MANIFEST.name
+            original.write_bytes(MANIFEST.read_bytes())
+            before = original.read_bytes()
+            first = record_run({"results": compute_results(self.rows)}, directory)
+            first_bytes = first.read_bytes()
+            second = record_run({"results": compute_results(self.rows)}, directory)
+            self.assertNotEqual(first, second)
+            self.assertEqual(first.read_bytes(), first_bytes)
+            self.assertEqual(original.read_bytes(), before)
+            for path in (first, second):
+                self.assertEqual(json.loads(path.read_text())["run_id"], path.stem)
+                self.assertEqual(json.loads(path.read_text())["results"], compute_results(self.rows))
+
+    def test_run_id_collision_refuses_to_overwrite(self):
+        stamp = datetime(2026, 11, 21, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as directory, \
+                patch("render_october_settlement.datetime") as clock, \
+                patch("render_october_settlement.uuid4") as uuid:
+            clock.now.return_value = stamp
+            uuid.return_value.hex = "12345678"
+            path = record_run({"results": []}, Path(directory))
+            before = path.read_bytes()
+            with self.assertRaises(FileExistsError):
+                record_run({"results": ["changed"]}, Path(directory))
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_table_changes_require_explicit_provenance_review(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "table.tex"
+            table = render_table(self.rows)
+            preserve_table(path, table)
+            before = path.read_bytes()
+            preserve_table(path, table)
+            self.assertEqual(path.read_bytes(), before)
+            with self.assertRaises(ValueError):
+                preserve_table(path, table + "% changed\n")
+            self.assertEqual(path.read_bytes(), before)
 
     def assert_invalid_input(self, data):
         with tempfile.TemporaryDirectory() as directory:

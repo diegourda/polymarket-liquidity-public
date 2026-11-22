@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "data/manifests/october-settlement-input.json"
@@ -102,14 +103,31 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def preserve_table(path, contents):
+    if path.exists():
+        if path.read_bytes() != contents.encode():
+            raise ValueError("Generated table differs from the committed run; review new output and provenance explicitly")
+        return
+    with path.open("x") as output:
+        output.write(contents)
+
+
+def record_run(manifest, directory):
+    stamp = datetime.now(timezone.utc)
+    run_id = f"october-settlement-{stamp.strftime('%Y%m%dT%H%M%S%fZ')}-{uuid4().hex[:8]}"
+    path = directory / (run_id + ".json")
+    record = {**manifest, "run_id": run_id, "created_at_utc": stamp.isoformat()}
+    with path.open("x") as output:
+        output.write(json.dumps(record, indent=2) + "\n")
+    return path
+
+
 def main():
     data = load_receipts(INPUT)
-    TABLE.write_text(render_table(data["receipts"]))
+    preserve_table(TABLE, render_table(data["receipts"]))
     script = Path(__file__).resolve()
     audit = ROOT / data["source_audit"]
     manifest = {
-        "run_id": "october-settlement-replay",
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "mode": "exploratory",
         "command": "python3 -B scripts/render_october_settlement.py",
         "git_commit": subprocess.check_output(
@@ -122,6 +140,7 @@ def main():
         "sample": "First returned trade per condition in the logger's bounded probe; four post-start one-sided observations",
         "input_manifests": {str(INPUT.relative_to(ROOT)): sha256(INPUT),
                             str(audit.relative_to(ROOT)): sha256(audit)},
+        "committed_reference_run": {str(MANIFEST.relative_to(ROOT)): sha256(MANIFEST)},
         "source_provenance": data["provenance"],
         "schema": {"unique_key": "tx_hash", "sort_order": "supplied audit order",
                    "units": "Decimal strings: shares, probability price, gross fee pUSD; block time UTC",
@@ -146,8 +165,8 @@ def main():
             "git_commit is the base checkout at generation; worktree script and input hashes identify the exact generation bytes",
         ],
     }
-    MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n")
-    print(f"Rendered {len(data['receipts'])} settlement rows; wrote {TABLE.relative_to(ROOT)} and {MANIFEST.relative_to(ROOT)}")
+    run_path = record_run(manifest, MANIFEST.parent)
+    print(f"Rendered {len(data['receipts'])} settlement rows; preserved {TABLE.relative_to(ROOT)} and wrote {run_path.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
