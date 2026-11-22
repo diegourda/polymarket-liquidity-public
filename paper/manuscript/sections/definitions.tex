@@ -95,18 +95,27 @@ how this is handled.
 \paragraph{Clocks.}\label{sec:clock} Three times are recorded: the exchange
 trade time $\tau_i$ (Data API, whole seconds), the book timestamp $t^{\text{bk}}$
 (CLOB, milliseconds) and the local receipt time $t^{\text{rx}}$ (collector
-clock). The offset between the collector clock and the exchange is not measured
-\epi{verified, LOG\_FORMAT.md}, so a tolerance on $\tau-t^{\text{rx}}$ alone
+clock). NTP measures collector offset against time servers, not the exchange;
+a tolerance on $\tau-t^{\text{rx}}$ alone
 cannot rule out that a state matched as prevailing already reflects the trade.
 That error mixes post-trade information into $m^-_i$ and biases $e$ and
 $\lambda(h)$. The prevailing-state rule is therefore made conservative against
 look-ahead: a state is eligible only if $t^{\text{rx}}\le\tau_i$ \emph{and}
 $t^{\text{bk}}<\lfloor\tau_i\rfloor$, requiring local receipt no later than the
 trade timestamp and a book timestamp strictly before the trade's second.
-Direct measurement of the collector's clock offset is planned
-for the logger from job~11 or~12 of the pilot \epi{planned, not yet done}; until
-it lands, the offset is bounded only indirectly, and earlier jobs never have a
-measured offset. Matches that pass under one clock but not the other are
+NTP start/end measurement begins with job~11. Its server-minus-local offsets
+were $-0.12$/$+0.24$~ms for Google (stratum~1) and $-0.12$/$+4.7$~ms for
+the NTP pool \epi{verified, rounded}, in the
+\href{https://github.com/diegourda/polymarket-liquidity/blob/5c8be50f8e1064b5b6a751b04c4ec80f4196c9fd/data/run_manifests/4b43ebb31c5e4e22ba8e7dd0eacf5f71.json}{job~11 clock record}.
+HTTP Date medians were $-0.48$~s for trades and $-0.72$~s for books
+\epi{verified, rounded}; these are coarse, one-second-resolution checks,
+not offset measurements. Truncation alone gives an expected bias of about
+$-0.5$~s under uniform subsecond phase \epi{supported, conditional}.
+Jobs~1--10 have no measured offset. Job~11 onward reports NTP endpoints to
+help bound ambiguity, not replace the primary two-clock rule for any job.
+Only those two points per job are observed; intra-job excursions are not
+ruled out, and unauthenticated NTP and path asymmetry limit the estimates.
+Matches that pass under one clock but not the other are
 counted as \emph{clock-ambiguous} and reported. The distribution of
 $t^{\text{rx}}-t^{\text{bk}}$ per token, which combines latency, clock offset
 and book staleness, is reported before any outcome. Matching on either clock

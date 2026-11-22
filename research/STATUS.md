@@ -1,5 +1,9 @@
 # STATUS
 
+## 22 November 2026 UTC — job 11 clock-offset measurement verified
+
+The [measurement-status update](decisions/2026-11-21-measurement-parameters.md#two-clock-prevailing-state-eligibility) replaces planned NTP measurement with verified start/end samples from job 11's pinned data-branch records. Jobs 1–10 lack measured offsets; HTTP Date remains a coarse one-second check, not the offset measure. Endpoint samples do not establish continuous drift bounds or agreement of exchange clocks. The primary two-clock rule is unchanged for all jobs; no pilot outcome numbers or timestamp corrections are introduced. Gate 0 remains **OPEN** on independent review and final pilot coverage.
+
 ## 21 November 2026 UTC — October policy and settlement appendix
 
 October is retained in the manuscript only as a policy and settlement audit, with no liquidity comparison (including descriptive outcomes) or fill-quality conclusions; PMData remains on hold. The [consolidated audit](audits/2026-11-21-october-fee-flip-verification.md) preserves the supplied public-source and logger checks, including four one-sided post-start receipts and the unsuccessful bounded pregame-isolation follow-up. Same-condition debit switches, exact activation, pregame exposure, interior-price NHL curves and historical quote-term stability remain unverified. Gate 0 remains **OPEN** on independent review and final pilot coverage.
