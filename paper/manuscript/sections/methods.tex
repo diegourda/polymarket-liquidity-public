@@ -185,7 +185,8 @@ fixed in a dated plan before outcomes are inspected is labelled exploratory.
   intra-interval book changes, so fleeting liquidity and quote survival are not
   identified at shorter scales.
   \item \emph{Clock alignment}: trade times have one-second resolution and
-  local clock offset is not measured; the two-clock rule
+  local NTP offset is measured at job endpoints from job~11, but not in
+  jobs~1--10 or continuously; the two-clock rule
   (\S\ref{sec:clock}) guards against look-ahead, clock-ambiguous matches are
   reported, and results are re-estimated with $\pm$1--2~s alignment shifts.
   \item \emph{Selection}: the roster is volume-ranked; fee status is confounded
