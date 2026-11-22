@@ -1,5 +1,9 @@
 # STATUS
 
+## 21 November 2026 UTC — October policy and settlement appendix
+
+October is retained in the manuscript only as a policy and settlement audit, with no liquidity comparison (including descriptive outcomes) or fill-quality conclusions; PMData remains on hold. The [consolidated audit](audits/2026-11-21-october-fee-flip-verification.md) preserves the supplied public-source and logger checks, including four one-sided post-start receipts and the unsuccessful bounded pregame-isolation follow-up. Same-condition debit switches, exact activation, pregame exposure, interior-price NHL curves and historical quote-term stability remain unverified. Gate 0 remains **OPEN** on independent review and final pilot coverage.
+
 ## 21 November 2026 UTC — post-pilot raw-data storage
 
 Poke decided under Diego's delegation that raw post-pilot data stay out of git, including the `data` branch: historical pulls go on the logger's VM and forward-roster shards to this repository's private GitHub release assets, both with SHA-256 manifests; a private Hugging Face dataset is the backup. Nothing is redistributed. No REPRO-01 exception is needed; see the [storage decision](decisions/2026-11-21-post-pilot-raw-data-storage.md). Gate 0 remains **OPEN** on independent review and final pilot coverage.
