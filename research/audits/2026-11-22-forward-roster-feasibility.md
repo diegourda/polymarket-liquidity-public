@@ -1,54 +1,61 @@
-# Forward-roster feasibility: coded Geopolitics clause pass — 22 November 2026
+# Forward-roster feasibility: Geopolitics clause rules — 22 November 2026
 
 ## Finding and scope
 
-**SUPPORTED within the committed execution record:** under the exploratory Geo stratum's v2 clause rules, no fee/zero pair forms among the coded eligible markets in the 626 Geopolitics cohort. This is a metadata feasibility finding for these rules and this census/review date only, not a fee effect, liquidity outcome, or proof that semantic overlap is absent. A positive fee setting is not evidence that a fee was paid. Gate 0 remains **OPEN**; no gate is declared passed.
+**SUPPORTED within the committed aggregate summaries:** Under the unchanged Geopolitics clause rules (the v2 builder), no fee/zero pair forms among the coded markets across all 167 CLOB-positive Geopolitics conditions (8 inside the 626 cohort, 159 outside).
 
-The v1 and non-Geo v3 pair results are **UNKNOWN from the committed record**. We do not extend the Geo clause-pass result to those passes or conclude that public metadata cannot support a category-matched roster. The 159 CLOB-positive Geo conditions outside the cohort are **not yet coded; a predeclared pass with unchanged rules is pending**. This record makes no conclusion about the eventual forward evidence base.
+This is a metadata feasibility finding for these rules and this census/review date only, not a fee effect, liquidity outcome, or general claim about category matching. Only 70 of 347 prior annotations pass the compatibility builder, and 155 of 159 outside-cohort positives remain unresolved, including 130 with insufficient outcome referent. This is a limit of the rules, not proof of no overlap. A positive fee setting is not evidence of a fee paid. Gate 0 remains **OPEN**.
 
-## Provenance and verification boundary
+## Pinned provenance and verification boundary
 
-The sole numerical source is the logger's [committed Geopolitics clause-review decision](https://github.com/diegourda/polymarket-liquidity/blob/2bc2504e2cac0861b64a817cfb500ee21d51ad7e/research/decisions/2026-11-22-geopolitics-clause-review.md), pinned at `2bc2504e2cac0861b64a817cfb500ee21d51ad7e` on `devin/1795304112-widened-matched-roster`, accessed 22 November 2026. It was read with `git show`; `git ls-tree` established that the per-pass reports and manifests are not committed at this pin. No branch merge, raw-data copy, API acquisition, or matching rerun was performed.
+All numerical sources below are committed at `71d39a44f5d5a544e063c3f37ba6c29a709fb138` on the logger's `devin/1795304112-widened-matched-roster` branch, accessed 22 November 2026. The [aggregate-summary index](https://github.com/diegourda/polymarket-liquidity/blob/71d39a44f5d5a544e063c3f37ba6c29a709fb138/research/audits/widened_roster/README.md) links the separate passes. They were read using `git ls-tree` and `git show`, without merging the branch, copying raw data, acquiring metadata, or rerunning matching. These retrospective summaries resolve the earlier missing-summary limitation; they include declaration timestamps and hashes but are not a new empirical run or an independent replay of private freeze files.
 
-**VERIFIED WITHIN RECORD** below means that the number is stated in that committed decision, not that this write-up independently replayed a freeze. The decision points to local `~/widened/roster/frozen_geo_v2/`, whose authoritative freeze is `checked/`, pinned locally by `LATEST.json`. The per-pass reports and manifests (v1, v2 exclusion audit, non-Geo v3, and Geo stratum) remain outside Git and are **pending commit by the logger**. The declaration and source artifacts have not been independently inspected here. Attachment-only numbers are deliberately omitted. The recorded review date does not establish a synchronized census timestamp for every upstream observation.
+**VERIFIED WITHIN SUMMARY** means checked against the pinned summary, not independently reconstructed from row-level data. Local freeze paths identify historical artifacts; this write-up does not claim to have independently inspected them. Same-implementer programmatic blinding is not independent human review. The review date does not establish synchronized timestamps for all observations. No manuscript table is introduced; prose counts map to claim-evidence rows FR-01 through FR-13.
 
-This source-limited write-up was explicitly authorized after the missing-artifact check; claim rows disclose the limitation rather than substituting the decision for a run manifest. Independent replay and independent review remain pending.
+## Pass-by-pass results — separate scopes, not one attrition chain
 
-## Pass-by-pass record
+### Original residual-tag v1 — preserved unchanged
 
-### Original v1 freeze — preserved unchanged
+[V1 summary](https://github.com/diegourda/polymarket-liquidity/blob/71d39a44f5d5a544e063c3f37ba6c29a709fb138/research/audits/widened_roster/v1.md), **VERIFIED WITHIN SUMMARY:** 149,563 census conditions → 631 known/agreed census fees → 468 basic-eligible conditions → 441 passing specific-cell, contract, lifecycle, orders and horizon checks. One candidate edge before calipers becomes zero afterward; pairs after caps and refresh are both zero. After-caliper distance n=0 means undefined statistics, not zero distances. No canary ran. This original intake is not the expanded 167-positive Geo denominator. The original freeze remains unchanged; its summary is retrospective and exploratory.
 
-The committed decision states that v1 is unchanged and that previous annotation lines are carried verbatim. It does not state the original freeze's full attrition or selected-pair result. Those results remain pending committed artifacts; no v1 pair count is asserted here. Within the separate nested denominator of eight positive-setting conditions in the Geo cohort, the v1 qualifier counts below are available. They are not an original-roster attrition chain.
+### Exploratory v2 audit and QR-final restart
 
-### Exploratory v2 exclusion audit
+[V2 summary](https://github.com/diegourda/polymarket-liquidity/blob/71d39a44f5d5a544e063c3f37ba6c29a709fb138/research/audits/widened_roster/v2.md), **VERIFIED WITHIN SUMMARY:** initial v2 has 1784 combined observations → 1760 known/agreed fees → 1509 basic-eligible conditions → 695 unambiguously mapped families → 26 complete qualifiers, with zero complete-key edges before/after calipers and zero pairs.
 
-The source distinguishes the v2 exclusion audit from non-Geo v3 attrition. Its per-pass report and manifest are pending commit; no full v2 audit attrition chain or selected-pair result is asserted. Audit first failures must not be relabelled as non-Geo v3 attrition.
+The separate QR-final restart retains 1784 → 1760 → 1509, then has 765 mapped conditions, 139 adjudicated non-Geo conditions, 135 complete non-Geo qualifiers and four non-Geo mismatches. Its 626 Geo conditions are deferred under the cross-category cap, not counted as qualifier failures. It also has zero complete-key edges and pairs. Both v2 freezes have distance n=0 and undefined extrema/medians. The qualifier-ignoring Technology diagnostic is not eligible matching evidence.
 
-### Exploratory non-Geo v3 freeze
+The **58 unmapped first failures** are from the v2 exclusion audit's **core60 original zero endpoints**, not non-Geo v3 attrition. Its other first failures are zero ambiguous and two without an opposite-fee complete key. These are a separate endpoint denominator, not additions to either attrition chain.
 
-The source does not state this freeze's attrition or pair result. Both remain pending committed artifacts. No empty or near-empty result is inferred from another stratum.
+### Exploratory non-Geopolitics v3 — one historical smoke-test pair
 
-### Exploratory Geo stratum, v2 literal-clause pass
+[Non-Geo v3 summary](https://github.com/diegourda/polymarket-liquidity/blob/71d39a44f5d5a544e063c3f37ba6c29a709fb138/research/audits/widened_roster/nongeo-v3.md), **VERIFIED WITHIN SUMMARY:** 1784 combined observations → 1760 known/agreed fees → 1507 basic eligible → 370 non-Geo/nonregistry → 158 mapped → 151 final qualified/eligible (148 initially qualified; seven final unresolved/mismatched). Six edges before calipers become four afterward; disjoint and freshly verified final pairs are each one. Edge counts are not counts of disjoint pairs.
 
-**VERIFIED WITHIN RECORD:** of 279 requested records, 126 have complete coding and 153 remain unresolved. Separately, the compatibility builder admits only 70 of 347 previously qualified annotation records. This builder applies clause-only keys rather than mixing them with old question-derived keys. The 70-of-347 result is a limit of the rules, not proof that the markets do not overlap.
+The Lutnick–Vance pair is outside Geopolitics, in the Politics/appointments cell. It is retained only as a **finished smoke test**, not recurring collection; the widened config is disabled. Recorded capture is 600.151042 s (approximately 600 s). No run ID is asserted because it is not in the committed summaries. We report no quote/fill outcomes or liquidity comparison from this smoke test.
 
-**VERIFIED WITHIN RECORD, with denominators held fixed:** the 626-record Geo cohort yields 196 complete-clause-key records. All 196 pass fee agreement and basic eligibility. Two fail the contract/lifecycle/order/horizon gate, leaving 194 eligible records: five with positive CLOB fee settings and 189 with zero settings. This combines the completed requested review with the admitted prior annotations; unresolved or compatibility-rejected records do not enter the eligible pool.
+### Exploratory Geopolitics v1
 
-**VERIFIED WITHIN RECORD:** there are zero complete-key edges before calipers, zero after calipers, and no selected cells or pairs. The recorded coarser actor/area/mechanism/family diagnostic also has no edge among these coded eligible records. The age and close-distance distributions each have n=0; their extrema and medians are **undefined, not zero**. No new canary ran. Quote coverage is unqueried/N/A, not a zero coverage rate, and new capture statistics are unmeasured. These statements concern metadata matching, not measured liquidity.
+[Geo v1 summary](https://github.com/diegourda/polymarket-liquidity/blob/71d39a44f5d5a544e063c3f37ba6c29a709fb138/research/audits/widened_roster/geo-v1.md), **VERIFIED WITHIN SUMMARY:** 626 mapped cohort records → 242 initially known qualifiers → 347 final known qualifiers, with 279 unresolved. All 347 pass known/agreed fees, basic eligibility and final eligibility. Edges before/after calipers and pairs are zero; distance n=0 with undefined statistics. No Geo canary ran. This pass is distinct from original residual-tag v1.
+
+### Exploratory Geopolitics v2 clause pass — original cohort
+
+[Geo v2 summary](https://github.com/diegourda/polymarket-liquidity/blob/71d39a44f5d5a544e063c3f37ba6c29a709fb138/research/audits/widened_roster/geo-v2.md), **VERIFIED WITHIN SUMMARY:** of 279 requested reviews, 126 are complete and 153 unresolved. The unresolved reasons are compound predicate 58, insufficient outcome/conditional referent 47, unbound actor/target/threshold 22, missing theater/locality 11, multiple conditional clauses eight, missing actor four, and unnamed country/assignment three.
+
+The 347 prior annotation lines are carried unchanged, but only 70 pass the clause-compatible builder. These are limits of the builder, not proof of no semantic overlap. The full 626 cohort yields 196 clause-compatible records, all passing fee agreement and basic eligibility, then 194 after two lifecycle exclusions: five CLOB-positive and 189 zero. There are zero complete-key edges before/after calipers and zero pairs. Age/close distances have n=0, with undefined extrema and medians, not zero distances. No new canary ran; quote coverage is unqueried/N/A, not a zero rate, and capture statistics are unmeasured.
+
+### Exploratory Geopolitics v2b — unchanged builder applied to outside159
+
+[Geo v2b summary](https://github.com/diegourda/polymarket-liquidity/blob/71d39a44f5d5a544e063c3f37ba6c29a709fb138/research/audits/widened_roster/geo-v2b-outside159.md), **VERIFIED WITHIN SUMMARY:** 159 outside-cohort CLOB-positive conditions → four clause-complete → two known/agreed fees after two Gamma/CLOB disagreements → two basic/lifecycle/order/horizon eligible → zero with an exact mapped family. Both survivors are unmapped under the unchanged scoped family map.
+
+Of these 159, 155 remain unresolved: 130 insufficient outcome referent/conditional clause, 18 unbound actor/target/threshold, four unsupported atomic grammar, and three compound predicate. The 189 frozen zero rows remain unchanged and usable. Edges before/after calipers and pairs are zero; age and close distance n=0 before and after, with undefined extrema and medians. No canary ran.
+
+The summary reports **141 earlier freeze files hash-identical**, the builder unchanged, and **no new metadata, re-verification or rewards requests**. It reports evidence/perturbation checks for all 159 inputs. We verified these preservation/request statements in the committed summary, not by rehashing private freezes or auditing network traffic. Quote coverage is unqueried/N/A and new capture statistics unmeasured. This completed pass replaces the former uncoded status without changing the rules.
 
 ## Nested fee-setting denominators
 
-All counts in this section are **VERIFIED WITHIN RECORD**, not settlement evidence:
+**VERIFIED WITHIN SUMMARIES:** the expanded combined Geo pool has **167 CLOB-positive conditions = eight inside the 626 adjudicated cohort + 159 outside**. The Geo v1 summary records 165 Gamma agreements and two disagreements outside the cohort in that combined pool. The outside159 pass separately rejects two disagreements at its recorded fee-agreement stage; we do not silently treat these as the same verification epoch.
 
-- **Combined verified Geo pool:** 167 CLOB-positive conditions, comprising eight inside the 626-record adjudicated cohort and 159 outside it. Of the 167, 165 agree with Gamma; the two disagreements are outside the cohort. The 159 outside conditions are **not yet coded; a predeclared pass with unchanged rules is pending**.
-- **Eight positive-setting conditions inside the cohort:** the v1 qualifier passes 3/8; Gamma agreement independently passes 8/8; both checks pass 3/8. The Geo v2 literal-clause qualifier passes 5/8, with Gamma agreement for all five. The final eligible cohort has five positive settings as recorded above.
+Within the **eight inside the cohort**, v1 qualifier passes 3/8; Gamma agreement independently passes 8/8; both pass 3/8. Geo v2 clause qualification passes 5/8, with agreement for all five. The final original-cohort eligible pool is five positive-setting and 189 zero-setting records. These are nested denominators, not competing totals; none establishes fee payment or policy rationale.
 
-The eight and 167 are nested cohorts, not competing totals. A positive fee setting neither proves payment nor identifies policy rationale; the source leaves rationale unknown across the combined positive-setting pool.
+## Interpretation and operational status
 
-## Operational limits and next evidence
-
-The source retains Lutnick–Vance only as a finished smoke test, not a recurring-collection roster; its one-shot claim remains consumed and its config disabled. No duration or run identifier is asserted here. V1 stays on record unchanged; the v2 audit, non-Geo v3 and Geo clause stratum are exploratory. No pilot change or new collection is authorized by this write-up.
-
-Poke and Quant Research agreed on 22 November 2026 to stop iterating the matching rules; see the [agreement record](../decisions/2026-11-22-forward-roster-matching-rules.md). This does not cancel the pending predeclared pass over the outside conditions with unchanged rules. A later record must add its results rather than treat uncoded conditions as failures.
-
-The immediate evidence dependency is the logger's committed per-pass reports and immutable manifests. They are needed to reproduce the earlier passes and independently validate the source decision's Geo summary. The present result must not be generalized to all Geo conditions, other categories, other dates, or alternative rule builders. Same-implementer review in the source is not independent human review; this documentary cross-check is not an independent empirical audit.
+Poke and Quant Research's agreement to stop iterating matching rules remains in the [decision record](../decisions/2026-11-22-forward-roster-matching-rules.md). The unchanged-rule outside159 pass is now complete. V1 stays unchanged; the v2 audit, non-Geo v3 and Geo strata remain exploratory. There is no new collection authorization, pilot change, general category-matching failure, or conclusion about the eventual forward evidence base. Neither missing-clause exclusions nor unmapped survivors demonstrate absence of semantic overlap. The Geopolitics result must not be extended to other dates, alternative builders, or the separate non-Geo smoke-test pair. Gate 0 remains **OPEN**.
