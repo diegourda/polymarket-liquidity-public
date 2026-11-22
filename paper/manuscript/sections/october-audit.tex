@@ -42,14 +42,18 @@ returned trade per condition, not selection on its fee. One RPC node was used;
 independent finality was not checked.
 
 \input{tables/october_settlement}
-All four prices are $p=0.999$. For Bulls--Raptors, the candidate charge
-$0.05p(1-p)\times\text{shares}$ predicts 0.000851148~pUSD on 17.04 shares,
-not zero; ordinary raw-unit rounding alone does not explain the zero debit.
-For Celtics--Magic it predicts 0.053946~pUSD on 1,080 shares. Flyers--Sabres
-and Wild--Capitals predict 0.0011613375 and 0.0001488510~pUSD on 23.25 and
-2.98 shares respectively. The positive charges agree within 0.00001~pUSD
-\epi{supported at this price only}; neither the full curve nor its rounding
-rule is identified.
+All four prices are $p=0.999$. The generated candidate column applies
+$0.05p(1-p)\times\text{shares}$ to the supplied quantities using Decimal
+arithmetic. The positive candidate charge for Bulls--Raptors exceeds one
+raw pUSD unit, so ordinary raw-unit rounding alone does not explain its zero
+debit. The three positive charges agree within the declared comparison
+tolerance of 0.00001~pUSD \epi{supported at this price only}; neither the full
+curve nor its rounding rule is identified. The
+\href{https://github.com/diegourda/polymarket-liquidity/blob/main/data/manifests/october-settlement-replay.json}{offline run manifest}
+records the input, script and generated-table hashes and exact calculations;
+\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/claim_evidence.csv}{claims OCT-01--OCT-05}
+map these statements to the supplied receipt evidence. No raw receipt is
+re-decoded by this rendering.
 
 \paragraph{Unresolved exposure and verdict.}
 A zero-to-positive gross debit switch on the same Celtics condition remains
