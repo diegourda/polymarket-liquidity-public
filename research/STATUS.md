@@ -1,5 +1,9 @@
 # STATUS
 
+## 22 November 2026 UTC — scoped Geo forward-roster feasibility record
+
+Under the exploratory Geo stratum's v2 clause rules, no fee/zero pair forms among the coded eligible markets in the 626 Geopolitics cohort, as stated in the pinned execution record; this is not an independently replayed result. Only 70 of 347 previously qualified records pass the new builder, a limit of the rules rather than proof of no overlap. The 159 CLOB-positive Geo conditions outside the cohort are **not yet coded; a predeclared pass with unchanged rules is pending**. V1 remains unchanged; v1/non-Geo v3 pair results and per-pass reports/manifests are pending committed artifacts from the logger. No fee-effect, liquidity-outcome, general category-matching failure, or conclusion about the eventual forward evidence base is asserted. Poke and Quant Research [agreed to stop iterating the rules](decisions/2026-11-22-forward-roster-matching-rules.md); the unchanged-rule pass remains pending. See the [audit](audits/2026-11-22-forward-roster-feasibility.md). Gate 0 remains **OPEN**.
+
 ## 22 November 2026 UTC — job 11 clock-offset measurement verified
 
 The [measurement-status update](decisions/2026-11-21-measurement-parameters.md#two-clock-prevailing-state-eligibility) replaces planned NTP measurement with verified start/end samples from job 11's pinned data-branch records. Jobs 1–10 lack measured offsets; HTTP Date remains a coarse one-second check, not the offset measure. Endpoint samples do not establish continuous drift bounds or agreement of exchange clocks. The primary two-clock rule is unchanged for all jobs; no pilot outcome numbers or timestamp corrections are introduced. Gate 0 remains **OPEN** on independent review and final pilot coverage.
