@@ -1,0 +1,117 @@
+{
+  "run_id": "october-settlement-replay",
+  "created_at_utc": "2026-11-22T00:05:28.626967+00:00",
+  "mode": "exploratory",
+  "command": "python3 -B scripts/render_october_settlement.py",
+  "git_commit": "121a9e4929d3df524590240d94936238c8d00400",
+  "worktree_scripts_sha256": {
+    "scripts/render_october_settlement.py": "b281998a40d71bd5acef8bc33f48ec15916ff84639c2af531f58590871c3f587"
+  },
+  "research_plan_version": "October institutional audit only, 2026-11-21",
+  "question": "How do the four supplied gross fees compare with the candidate 0.05*p*(1-p)*shares charge?",
+  "estimand": "Gross pre-rebate execution fee and absolute difference from the candidate charge, in pUSD per receipt",
+  "treatment_definition": null,
+  "sample": "First returned trade per condition in the logger's bounded probe; four post-start one-sided observations",
+  "input_manifests": {
+    "data/manifests/october-settlement-input.json": "c9e3e6bb134d948cdb05a23ff15b86448da321b9daf2f543cc42799ad3eceb3a",
+    "research/audits/2026-11-21-october-fee-flip-verification.md": "8820ced970362b641631c87108d7594cddb06e2c420750ec65ca08baf2b4759a"
+  },
+  "source_provenance": {
+    "logger_summaries_found_locally": false,
+    "basis": "Decoded summary fields transcribed from the consolidated audit; no raw RPC bytes or new receipt acquisition.",
+    "attachment_sha256": {
+      "89b15f91-f0ab-4de3-a31b-368a287a238e/october_fee_flip_verification.md": "e83b2460a4f55c58da4cb1d9e7a8d4db7fdff6c208116128d97d63f8d60bb76b",
+      "69dc5579-4a3e-4fe5-bce6-f685a564ccaa/verification.md": "e7202bca997a8970c4cab384a1ed3eb270ee1333035ee93aebde9864ea720dac",
+      "84b97587-d137-4bdd-90d3-c1e2aade4c52/verification.md": "431455983f95fb0320b98bf6f8074a47de2857ffb31fac94d003d05fd60bec03"
+    }
+  },
+  "schema": {
+    "unique_key": "tx_hash",
+    "sort_order": "supplied audit order",
+    "units": "Decimal strings: shares, probability price, gross fee pUSD; block time UTC",
+    "null_semantics": "Required decoded summary fields cannot be null"
+  },
+  "row_count": 4,
+  "python": "3.11.18",
+  "dependencies": "Python standard library only",
+  "environment_lock_hash": null,
+  "random_seed": null,
+  "formula_config": {
+    "coefficient": "0.05",
+    "exponent": 1,
+    "comparison_tolerance_pusd": "0.00001",
+    "interpretation": "Candidate audit curve, not a verified production schedule or rounding rule"
+  },
+  "config_hash": "7d99405c287d44380c2f5217991f2817bfec08f213a36cd696095b407d488e4d",
+  "estimator": "Decimal candidate charge and absolute difference; no new receipt decoding",
+  "inference": "No statistical or liquidity inference",
+  "outputs": {
+    "paper/manuscript/tables/october_settlement.tex": "eda1109a3281116fca7a250f98d29cae2b893bd47dad1e60ef39f3479f1213cb"
+  },
+  "results": [
+    {
+      "market": "Bulls--Raptors",
+      "condition": "0xa7b7af4f22cf97db51b80d4692222b26f6d7c60209abcb1c27ced6c87f52038a",
+      "tx_hash": "0xb1f4a9dcbd079c46017036d50e8741f3de112a7a6040a9674426399fa227ad46",
+      "block_time_utc": "2026-10-22T02:37:23Z",
+      "side": "SELL",
+      "outcome": "Raptors",
+      "shares": "17.04",
+      "price": "0.999",
+      "gross_fee_pusd": "0",
+      "candidate_fee_pusd": "0.0008511480",
+      "absolute_difference_pusd": "0.0008511480",
+      "within_comparison_tolerance": false
+    },
+    {
+      "market": "Celtics--Magic",
+      "condition": "0x431da6b0a1c4f856599208732d7323118d7de244b26a360b42c84596653b24a6",
+      "tx_hash": "0x622960202ad83b670b724d1e7625dc0f41003e48f9dd7a2c2387506ae7ec3a7a",
+      "block_time_utc": "2026-11-01T23:18:42Z",
+      "side": "SELL",
+      "outcome": "Celtics",
+      "shares": "1080",
+      "price": "0.999",
+      "gross_fee_pusd": "0.053940",
+      "candidate_fee_pusd": "0.05394600",
+      "absolute_difference_pusd": "0.00000600",
+      "within_comparison_tolerance": true
+    },
+    {
+      "market": "Flyers--Sabres",
+      "condition": "0x8c09841ceb9ee738e80bde8a456e6d97c1fe31dc5b16e4e779b55726ca56c01a",
+      "tx_hash": "0x6d089f3521314dd4cd5c68ecff6828b89d4c0c992c06ebcdb87f00de9e29f3b4",
+      "block_time_utc": "2026-10-22T02:12:42Z",
+      "side": "SELL",
+      "outcome": "Flyers",
+      "shares": "23.25",
+      "price": "0.999",
+      "gross_fee_pusd": "0.001160",
+      "candidate_fee_pusd": "0.0011613375",
+      "absolute_difference_pusd": "0.0000013375",
+      "within_comparison_tolerance": true
+    },
+    {
+      "market": "Wild--Capitals",
+      "condition": "0x4677ae95cebc3b2202e8738771e793a1c87a0ac29677b7334b1fa5b315a5a2fe",
+      "tx_hash": "0xf133f54e9f2efb2bea8c3cb3a7fb64623dda54bcb4cecb83f026d80c3649d5a6",
+      "block_time_utc": "2026-11-01T23:23:25Z",
+      "side": "SELL",
+      "outcome": "Wild",
+      "shares": "2.98",
+      "price": "0.999",
+      "gross_fee_pusd": "0.000140",
+      "candidate_fee_pusd": "0.0001488510",
+      "absolute_difference_pusd": "0.0000088510",
+      "within_comparison_tolerance": true
+    }
+  ],
+  "known_limitations": [
+    "Logger summaries not found locally; input transcribed from the supplied consolidated audit, with attachment hashes",
+    "No independent receipt re-decoding or finality check; original audit used one RPC node",
+    "One-sided, post-start observations; gross fees before later rebates",
+    "No same-condition switch, pregame exposure, quote-term stability or fill-quality conclusion",
+    "All sampled prices are 0.999; agreement within the declared comparison tolerance does not identify interior-price curves or rounding rules",
+    "git_commit is the base checkout at generation; worktree script and input hashes identify the exact generation bytes"
+  ]
+}

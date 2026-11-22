@@ -1,0 +1,82 @@
+\section{October 2026 NBA/NHL fee change: policy and settlement audit}
+\label{app:october-audit}
+
+October is retained only as an institutional audit, not a liquidity comparison,
+even descriptively. We report no spread, depth, volume or trade-count outcomes
+and draw no fill-quality conclusions. PMData remains on hold. The
+\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/audits/2026-11-21-october-fee-flip-verification.md}{consolidated project audit of 21~November~2026}
+preserves the supplied public-source and logger notes, request inventory,
+identifiers and hashes. Their observations are not independently re-collected
+for this appendix; epistemic labels below apply only to the stated evidence.
+
+\paragraph{Published policy and dated configurations.}
+Polymarket announced a waiver on 20~October at 18:28:26~UTC through
+31~October for NBA, politics, economics, weather, finance, culture, mentions
+and tech \epi{verified as announced}. NHL was not named. The issuer specified
+neither an endpoint timezone nor condition-level switch times
+\epi{unknown}. Related project records are ledger OTH-009 and MR-C-SPORTS,
+with source records SRC-006, SRC-008 and SRC-013; the separate NFL/NCAAF
+promotion (TF-NFL-CFB-2026-10) does not assign NHL exposure. Archived guides
+also remove fee-funded maker rebates and taker rebate credit during a holiday
+\epi{verified as published}. Thus even stable quote rewards would not make
+the holiday a change to one fill-based incentive alone.
+
+The exact Bulls--Raptors condition's 16~October 04:47:25~UTC archive shows
+\texttt{sports\_fees\_v3}, coefficient 0.05, exponent 1 and maker pool share
+0.15. Celtics--Magic on 31~October 17:18:17~UTC shows
+\texttt{zero\_fees}, coefficient and rebate share zero despite
+\texttt{feesEnabled=true}. Wild--Capitals on 1~November 19:47:36~UTC shows
+the positive sports schedule \epi{verified as captured}. These are
+configuration observations, not verified debit switches. There is no dated
+two-sided charge record for Flyers--Sabres. NHL exclusion from the
+announcement does not prove unchanged NHL charges.
+
+\paragraph{Bounded settlement evidence.}
+The logger decoded one Polygon receipt per condition and checked aggregate
+taker roles, block times and pUSD cash transfers, using six-decimal units.
+Table~\ref{tab:october-settlement} reports gross execution fees before later
+rebates \epi{verified in the supplied receipt audit}. Each is a single,
+one-sided SELL observation after the scheduled game start, not pregame
+exposure or a same-condition before/after comparison. Selection was the first
+returned trade per condition, not selection on its fee. One RPC node was used;
+independent finality was not checked.
+
+\input{tables/october_settlement}
+All four prices are $p=0.999$. The generated candidate column applies
+$0.05p(1-p)\times\text{shares}$ to the supplied quantities using Decimal
+arithmetic. The positive candidate charge for Bulls--Raptors exceeds one
+raw pUSD unit, so ordinary raw-unit rounding alone does not explain its zero
+debit. The three positive charges agree within the declared comparison
+tolerance of 0.00001~pUSD \epi{supported at this price only}; neither the full
+curve nor its rounding rule is identified. The
+\href{https://github.com/diegourda/polymarket-liquidity/blob/main/data/manifests/october-settlement-replay.json}{offline run manifest}
+records the input, script and generated-table hashes and exact calculations;
+reruns retain that committed record and write separate manifests.
+\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/claim_evidence.csv}{Claims OCT-01--OCT-05}
+map these statements to the supplied receipt evidence. No raw receipt is
+re-decoded by this rendering.
+
+\paragraph{Unresolved exposure and verdict.}
+A zero-to-positive gross debit switch on the same Celtics condition remains
+\epi{unknown}; a zero configuration followed by one positive charge is not
+both sides of settlement. The pre-waiver Bulls charge, exact activation times,
+both-outcome coverage, pregame exposure and NHL curves at interior prices
+(including Wild--Capitals) are also \epi{unknown}. The bounded pregame
+follow-up checked the pinned official V2 interface: \texttt{tokenId} is not
+indexed in either \texttt{OrderFilled} or \texttt{OrdersMatched}
+\epi{verified as documented}. A token-topic query therefore cannot isolate
+these conditions. No cheap alternative was established; an exchange-wide
+scan would breach the no-broad-crawl constraint, so no pregame log or receipt
+search followed.
+
+Native and sponsored quote-term stability remains \epi{unknown}. Rewards
+endpoints describe present/future terms, not historical settings; empty
+responses on resolved conditions do not prove absent historical rewards.
+Isolated size/spread thresholds do not establish budgets, eligibility or
+sponsor stability. October therefore does not qualify as a single-policy
+event for liquidity analysis on current evidence. Reconsideration would need
+dated same-condition configurations and gross charges on both sides,
+bounded switch intervals, targeted pregame evidence, interior-price NHL
+checks, complete historical quote terms and lifecycle records, and a design
+separating the bundled incentives. These are evidence requirements, not
+authorization to collect books or make fill-quality claims.

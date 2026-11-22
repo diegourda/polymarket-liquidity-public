@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "source_audit": "research/audits/2026-11-21-october-fee-flip-verification.md",
+  "provenance": {
+    "logger_summaries_found_locally": false,
+    "basis": "Decoded summary fields transcribed from the consolidated audit; no raw RPC bytes or new receipt acquisition.",
+    "attachment_sha256": {
+      "89b15f91-f0ab-4de3-a31b-368a287a238e/october_fee_flip_verification.md": "e83b2460a4f55c58da4cb1d9e7a8d4db7fdff6c208116128d97d63f8d60bb76b",
+      "69dc5579-4a3e-4fe5-bce6-f685a564ccaa/verification.md": "e7202bca997a8970c4cab384a1ed3eb270ee1333035ee93aebde9864ea720dac",
+      "84b97587-d137-4bdd-90d3-c1e2aade4c52/verification.md": "431455983f95fb0320b98bf6f8074a47de2857ffb31fac94d003d05fd60bec03"
+    }
+  },
+  "receipts": [
+    {
+      "market": "Bulls--Raptors",
+      "condition": "0xa7b7af4f22cf97db51b80d4692222b26f6d7c60209abcb1c27ced6c87f52038a",
+      "tx_hash": "0xb1f4a9dcbd079c46017036d50e8741f3de112a7a6040a9674426399fa227ad46",
+      "block_time_utc": "2026-10-22T02:37:23Z",
+      "side": "SELL",
+      "outcome": "Raptors",
+      "shares": "17.04",
+      "price": "0.999",
+      "gross_fee_pusd": "0"
+    },
+    {
+      "market": "Celtics--Magic",
+      "condition": "0x431da6b0a1c4f856599208732d7323118d7de244b26a360b42c84596653b24a6",
+      "tx_hash": "0x622960202ad83b670b724d1e7625dc0f41003e48f9dd7a2c2387506ae7ec3a7a",
+      "block_time_utc": "2026-11-01T23:18:42Z",
+      "side": "SELL",
+      "outcome": "Celtics",
+      "shares": "1080",
+      "price": "0.999",
+      "gross_fee_pusd": "0.053940"
+    },
+    {
+      "market": "Flyers--Sabres",
+      "condition": "0x8c09841ceb9ee738e80bde8a456e6d97c1fe31dc5b16e4e779b55726ca56c01a",
+      "tx_hash": "0x6d089f3521314dd4cd5c68ecff6828b89d4c0c992c06ebcdb87f00de9e29f3b4",
+      "block_time_utc": "2026-10-22T02:12:42Z",
+      "side": "SELL",
+      "outcome": "Flyers",
+      "shares": "23.25",
+      "price": "0.999",
+      "gross_fee_pusd": "0.001160"
+    },
+    {
+      "market": "Wild--Capitals",
+      "condition": "0x4677ae95cebc3b2202e8738771e793a1c87a0ac29677b7334b1fa5b315a5a2fe",
+      "tx_hash": "0xf133f54e9f2efb2bea8c3cb3a7fb64623dda54bcb4cecb83f026d80c3649d5a6",
+      "block_time_utc": "2026-11-01T23:23:25Z",
+      "side": "SELL",
+      "outcome": "Wild",
+      "shares": "2.98",
+      "price": "0.999",
+      "gross_fee_pusd": "0.000140"
+    }
+  ]
+}
