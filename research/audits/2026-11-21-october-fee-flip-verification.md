@@ -32,6 +32,8 @@ October does **not** qualify as a single-policy event for liquidity analysis on 
 
 ## Public-source verification note (supplied, 21 November)
 
+The manuscript settlement table is generated offline by `scripts/render_october_settlement.py` from `data/manifests/october-settlement-input.json`. The derived input contains decoded summary fields only, transcribed from this audit: the logger's `receipt-summary.json` and `results.json` were not found locally. Attachment SHA-256s above supply provenance; raw RPC bytes and private inventories are not copied. `data/manifests/october-settlement-replay.json` records input, audit, script and table hashes, the generation base commit and limitations. Claim-evidence entries OCT-01 through OCT-04 map the observed fee rows. This rendering does not independently verify the underlying receipts.
+
 # October fee waiver: public-source verification and logger handoff
 
 21 November 2026 UTC · Polymarket International · Gate 0 remains open.
