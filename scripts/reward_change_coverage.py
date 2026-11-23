@@ -32,6 +32,7 @@ REMOVED = (
     "0x7a274e1d3469bdda5db81edd9c5cfc22a8cdfc771ff7a01b91ec88287be31da4",
     "0xbf4501d2e52133b5d8328033ecea297ff81b08d7811e9da65e7fe4550315943c",
 )
+RAISE = "0x32018ac6e226dbcf3154e78f6f834e381077a23bb412dc9d28f480613e34b21e"
 START, SWITCH, END = (
     datetime.fromisoformat(f"2026-11-23T{t}+00:00")
     for t in ("12:54:01", "13:23:55", "13:30:00")
@@ -312,6 +313,7 @@ def assess(rows, roster, origins, groups):
     gaps = recorded_gaps(
         rows["gaps"], {t: c for c, ts in tokens.items() for t in ts}, roster
     )
+    gaps = [g for g in gaps if g[3] is None or g[3] in groups]
     capture = []
     for run, (a, b) in sorted(spans.items(), key=lambda item: item[1][0]):
         lo, hi = max(a, START), min(b, END)
@@ -344,31 +346,34 @@ def assess(rows, roster, origins, groups):
         scoped = [g for g in gaps if not g[3] or g[3] == cid]
 
         counts = partial(market_rows, by_condition[cid], scoped, tokens[cid], cid)
-        # Candidate reporting uses each immutable cut clock; only identical grids collapse.
-        clocks = [origins[cid]] if cid in origins else list(origins.values())
+        clocks = (
+            [origins[cid]]
+            if cid in origins
+            else [t for origin_cid, t in origins.items() if origin_cid != RAISE]
+        )
         bins = {}
         for label, interval in {
             "primary": lambda t: (t, END),
             "first_hour": lambda t: (t, t + timedelta(hours=1)),
             "second_short_bin": lambda t: (t + timedelta(hours=1), END),
         }.items():
-            grids = []
-            windows = []
+            by_clock = {}
             for t in clocks:
                 a, b = interval(t)
-                grid = scheduled(a, b)
-                if grid not in grids:
-                    grids.append(grid)
-                    windows.append((a, b))
-            if len(grids) != 1:
-                raise ValueError(
-                    "Registered clocks unexpectedly yield different slot denominators"
-                )
-            a, b = windows[0]
-            measured = counts(a, b, grids[0])
-            bins[label] = measured | thresholds(measured)
-            if b <= START:
-                bins[label]["post_count_gates"] = "unavailable_no_capture"
+                measured = counts(a, b, scheduled(a, b))
+                assessment = measured | thresholds(measured)
+                if b <= START:
+                    assessment["post_count_gates"] = "unavailable_no_book_capture"
+                by_clock[time_text(t)] = assessment
+            head = next(iter(by_clock.values()))
+            bins[label] = (
+                head
+                if all(v == head for v in by_clock.values())
+                else {
+                    "post_count_gates": "see_event_clocks",
+                    "by_event_clock": by_clock,
+                }
+            )
         version_bins = {}
         for version, a, b in (
             ("pilot-0.4.2", START, SWITCH),
@@ -385,8 +390,12 @@ def assess(rows, roster, origins, groups):
                 "condition_id": cid,
                 "pool": pool,
                 "fee_stratum": roster[cid]["stratum"],
+                "registered_change": (
+                    ("raise" if cid == RAISE else "cut") if cid in origins else None
+                ),
                 "event_time_utc": time_text(origins.get(cid)),
                 "bins": bins,
+                "observed_window": counts(START, END, scheduled(slot(START), END)),
                 "by_logger_version": version_bins,
                 "manifest_capture_seconds": sum(c["seconds"] for c in capture),
                 "primary_gap_ids": [
@@ -476,6 +485,7 @@ def main():
                 "Version splits are diagnostics; a clock slot spanning the switch can appear in both segment denominators.",
                 "Capture spans reflect completed run metadata (first to last capture), not continuous per-market presence.",
                 "Fill events count only rows received in the first-read capture window; late arrivals are not evaluated.",
+                "The event-time bins include catch-up fills where the exchange time is in-bin; those rows do not restore earlier capture. Observed-window counts restrict both clocks to the reported capture window.",
                 "A within-window fill-count pass is not fill-horizon eligibility; baseline, matched-clock and horizon support, interior attrition and treatment/comparison eligibility were not evaluated under open Gate 0.",
                 "Gap rows can indicate overlapping incidents or have unknown bounds; their counts are not durations.",
             ],
