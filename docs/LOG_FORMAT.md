@@ -1,5 +1,212 @@
 # Research log contract (v1)
 
+## Opt-in continuous logical runs
+
+`python -m pmliq pilot --continuous` keeps one HTTP transport, one state owner,
+and (unless recovery or token membership requires replacement) one WS connection.
+Without this flag the one-shot code path is unchanged. This mode does not start
+collection automatically, extend the approved window,
+or change any data-table fields, endpoints, sampling intervals or stop thresholds.
+
+The first run performs the existing cold-start admission/settings pass and
+opening `planned_job_boundary` observation. While acquisition continues, a
+single settings worker fetches an END pass for the incumbent and then a START
+pass for its successor. The collector replays each recorded result through the
+existing settings logic: observations for excluded markets are retained, and
+the market-change threshold is checked after the complete observable pass (or
+before propagating a settings deadline). Settings/lifecycle rows belong to their
+respective logical run; HTTP/raw transport evidence belongs to its receipt run.
+Lifecycle initial/change tracking is per logical run. Fill `trade_key` dedupe,
+WS sampling and incident state persist across healthy boundaries.
+
+The initial lead is `max(60 seconds, 3 * cold-start pass duration + 30 seconds)`;
+thereafter it is `max(60 seconds, last measured pair + max(30 seconds, half that pair))`. If the lead is
+longer than the requested span, preparation starts immediately. B is sampled
+on the collector after applying the successor START pass, once incumbent trade
+polls have completed. New trade submissions briefly wait for those polls;
+WS/book acquisition continues. At B, old capture end equals new capture start;
+new polls use B as `previous_capture_end` at healthy handoffs. `--minutes` is a
+per-logical-run capture target, not a session duration. A missed target keeps
+acquisition admitted until B for up to five additional minutes, never beyond
+the 30-minute capture ceiling, approved `end_utc`, storage caps or STOP. The
+manifest records actual span overrun seconds/reason. If the grace limit is
+exhausted, normalized capture pauses while the pending settings pass completes;
+the hard cutoff is installed when capture starts and enforced by receipt time,
+including worker writes while the collector is delayed. The deadline is derived
+from the capture-start UTC/monotonic pair (bounded by approved end), not the later
+collector wakeup time. Pre-cutoff queued receipts remain eligible; receipts at
+the cutoff or later do not. Observed processing/end samples are recorded separately
+when a scheduled cutoff is used, without rewriting original receipt timestamps;
+no new book/trade polls are scheduled. Raw WS/HTTP and transport evidence continue
+to be archived under the incumbent until B, subject to the same caps. The next
+run resumes admission with explicit `planned_job_boundary` gap bounds, resync
+required, and trade backfill from the incumbent's actual capture end. On rotation,
+markets actually polled by the incumbent retain the earlier of that bound and
+restored destination history. Markets without an incumbent poll (including
+markets excluded throughout capture) keep restored destination history or the
+existing explicitly unknown bound; roster membership alone is not coverage. Late
+normalized receipts inside the gap remain excluded/countable even after B;
+unadmitted fills do not poison the in-process dedupe set. This fallback does not
+end the session merely because a logical target was missed. Approved-window
+expiry, STOP, caps and existing errors still end the session. At 80% of the
+configured capture-byte target, preparation starts early;
+queued/pending size estimates request off-path compressed flushes at that watermark.
+Further flushes require at least 5% of the target in new queued/pending evidence,
+avoiding repeated tiny parts while preparation runs. Admission uses persisted
+allocated bytes, never the uncompressed estimates. Byte pressure can promote a
+terminal END wait to a successor START while approved time remains;
+reaching that target without a ready boundary ends storage-limited. Per-run total
+caps (including the existing 64 KiB control reserve), the global cap and window
+remain authoritative.
+
+Captured rows route by original monotonic receipt where available, otherwise
+receipt UTC, otherwise their existing processing UTC (receipt remains explicitly
+unknown). Equality at B belongs to the successor. A poll is not split or assigned
+an invented receipt. In-flight books may straddle B; each response retains its
+own timing. Retirement waits for those pre-boundary workers and drains queued WS
+events before sealing the old run. A late old receipt after sealing is an error,
+not permission to rewrite its immutable manifest. Every part retains its own
+logical `run_id`. There is no planned outage row between healthy logical runs.
+If exclusions change the subscription set, existing WS incident/reconnect/gap
+records describe a real close/reopen and required resynchronization instead.
+
+Files, flushes and immutable manifests use one background writer. The ordinary
+evidence queue is bounded to 8 MiB; state saves coalesce to the latest snapshot.
+Control rows retain their existing cap exemption. Writer failures propagate to
+the collector; optional evidence cannot suppress mandatory STOP persistence.
+Run counters, token coverage, discarded rows and allocated-part cap accounting
+are separate per logical run. Manifests themselves are charged to global storage
+during the session; prior raw parts/manifests are never changed.
+
+Only immutable JSON manifests gain these fields (not columns in `runs`):
+
+| Field | Meaning |
+|---|---|
+| continuous_session_id | UUID shared by the process's logical runs. |
+| previous_run_id | Predecessor UUID, null for the cold start (`boundary_mode` disambiguates no predecessor). |
+| boundary_mode | `cold_start` or `continuous`; not a claim of sequence completeness. |
+| capture_duration_seconds | Monotonic admitted capture span, using the scheduled cutoff when applicable; null if capture never began. |
+| capture_started_mono_ns, capture_finished_mono_ns | Local monotonic capture bounds; identical across a healthy handoff. A scheduled finish is identified by capture_finished_basis below, rather than misrepresented as a measured wakeup sample. Null if capture never began. |
+| capture_finished_basis, capture_end_observed_at, capture_end_observed_mono_ns | Present when finish uses a scheduled hard admission cutoff: basis `scheduled_admission_deadline`, with separate observed UTC/monotonic processing samples. This includes delayed grace handling or shutdown after an earlier approved-end cutoff; it does not claim capture remained admitted until processing resumed. Otherwise finish bounds are the original boundary samples. |
+| capture_monotonic_unknown, capture_clock_id | Group unknown flag for the capture bounds and their process clock domain. |
+| post_capture_rows_not_emitted | Per-run counts of quotes/book_events/fills/trade_polls received after its admission cutoff and not admitted to normalized capture, including a grace-exhaustion pause. Raw WS/HTTP and transport/incident evidence remain preserved; healthy handoffs exclude no admitted rows. |
+| capture_span_overrun_seconds, capture_span_overrun_reason | On captured runs: positive seconds beyond the requested logical target and `boundary_preparation_not_ready`, or zero/null. Grace is at most five minutes and cannot extend capture beyond the 30-minute ceiling or approved window. |
+| boundary_gap_before_seconds, boundary_gap_after_seconds, boundary_gap_reason | Present on a resumed successor/incumbent after grace exhaustion: measured admission gap and `boundary_preparation_exceeded_grace`. Reason alone can accompany an open gap if the session terminates before resume. The bounds are also recorded as planned boundary gaps; the raw connection may still have been receiving. |
+| boundary_pair_duration_seconds | Measured END/START preparation duration when completed. |
+| clock_diagnostics_scope | `continuous_session_cold_start_and_cumulative_http`: cold-start NTP reused, HTTP summary cumulative through retirement; final process run also retains end NTP. No interpolated clock measurements. |
+| exit_at_boundary | Present/true when the control-file request ends the session. |
+| rotated_from, rotated_to | Present on the successor/incumbent of an executed directory handoff; other side's absolute data_dir, pilot_id and run_id. |
+| settings_evidence_data_dir | On a prepared rotation successor (including a stopped one), the source directory containing its pre-B START HTTP/raw evidence. Settings rows themselves belong to the successor. No raw parts are copied or rewritten. |
+
+### Legacy manifest audit
+
+The writer finalizes counts and coverage after draining buffered parts, before
+writing either the final `runs` row or immutable JSON. There are no published
+placeholder values. `row_counts` counts persisted rows for that `run_id`,
+including its final `runs` row, not the session total. Coverage is the set of
+tokens with persisted quotes attributed to that run's capture span; the without
+set is the frozen token universe minus that set (including excluded tokens, as
+in legacy). Discarded counts are per run, not per session. `raw_bytes` retains
+legacy's **directory-cumulative allocated-byte counter**, not a per-run size or
+session sum. It is sampled after buffered evidence is flushed, before the final
+`runs` row and this manifest; unlike legacy, a terminal closing gap may already
+be included. Manifest allocation is charged afterward to that directory's cap.
+This timing difference is conservative and explicit, not a claim of exact final
+on-disk directory size. Per-run cap usage is separate from `raw_bytes`.
+
+All other legacy keys were audited against `pilot()`:
+
+- `run_id`, `pilot_id`, roster/snapshot hashes, subscribed counts, logger version,
+  coverage caveat, config/hash, dependency lock fields and trigger provenance
+  retain their meanings. Requested minutes are included in config/hash.
+- `created_at_utc` and `git_commit`/unknown are process provenance reused for
+  logical runs, refreshed off-path when preparing a new directory. No Git call
+  occurs at B; they are not claimed as new per-boundary measurements.
+- `started_at` is logical preparation start, `finished_at` logical retirement;
+  `actual_duration_seconds` is their elapsed UTC difference, including settings
+  and finalization scheduling, not process lifetime or capture duration.
+  Capture bounds describe admitted capture, rather than separate sockets;
+  healthy bounds are contiguous and grace-exhaustion bounds carry an explicit gap.
+- `errors`, exclusions and status/reason/error type are run-specific snapshots;
+  an exclusion list, like legacy, is cumulative pilot state as of retirement,
+  not merely the changes first observed within that run.
+- Budget reservation is unchanged per logical admission. Used/source are the
+  cold-start usage plus session reservations, not fresh billing measurements at
+  each boundary. Rotation conservatively takes the maximum of that reservation
+  estimate and destination cold-start usage before reserving the successor.
+- `clock_diagnostics` retains uncorrected observations; its session-cumulative
+  HTTP/cold-start NTP scope differs from one-shot endpoint sampling as described
+  by `clock_diagnostics_scope`. Final shutdown also samples end NTP.
+
+The legacy key set is retained in normal completed manifests; continuous-only
+keys are additive and excluded from the `runs` table's columns. Optional stop,
+error and budget keys remain conditional just as they are in legacy.
+
+### In-process directory rotation
+
+Write `<current data-dir>/ROTATE_TO.json` as
+`{"data_dir": "/absolute/new/data", "config": "/absolute/new/config.json"}`.
+Relative paths resolve against the current data directory. The directory must
+already contain its valid frozen roster/snapshot. Write the request atomically
+and leave it unchanged until consumed. Preparation reads it after END, before
+fetching START. A request appearing during a provisional old-directory START
+fetch triggers destination preparation before B. When the ordered market IDs
+and token-to-condition mapping match, the already-fetched public START pass is
+replayed against fresh destination state, rather than repeating identical
+requests. Otherwise a fresh destination START is fetched and the unused pass
+remains raw-only. `rotation_reprepare` records this decision path. The bounded
+overrun/gap policy above applies if preparation is late; the approved window is
+never extended. `EXIT_AT_BOUNDARY` present then takes precedence.
+The validated effective config must match exactly except for a different
+`pilot_id`; paths must be disjoint, and a destination STOP marker refuses entry.
+No date or planned split time is hardcoded or treated as a policy fact.
+
+Config/roster validation, scanning, state/history restoration and provenance
+run on the settings worker while the incumbent captures. A fresh Store loads
+only destination persistent state, with its own scan/cap/accounting. START
+replays on the collector against that fresh runner: a new directory establishes
+its baseline from START, whereas existing destination baselines/exclusions keep
+the cold-start stop semantics. A destination settings stop writes STOP there,
+not in the incumbent directory; no acquisition is admitted there.
+
+At healthy B, acquisition transfers to that prepared context without replacing
+the HTTP transport/throttle or WS evidence session/connection. In-flight polls
+and the current book batch finish before application; scheduling resumes at B.
+WS acquisition continues while they finish. Receipt routing carries original
+pilot/run IDs to the correct store. Session fill dedupe is retained in addition
+to restored destination keys. Fresh persistent baselines, exclusions, fee and
+roster histories are not copied from the incumbent.
+
+Both manifests record the other side; a zero-length `data_dir_rotation` control
+row in `gaps` has `invalidates_sources=[]` (it is not an outage). If admission
+paused during grace exhaustion, separate planned boundary rows and manifest
+gap fields record that real gap; the rotation row does not claim it was gap-free. The request is
+consumed. Invalid requests are consumed with `rotation_refused`, also with no
+source invalidation, and normal old-directory boundaries continue. A changed
+active token set still invokes the documented real reconnect/gap fallback.
+Post-B acquisition never charges or saves incumbent state: only queued pre-B
+evidence, its final state/checkpoint and immutable manifest drain there. That
+writer then closes off-path; after retirement the old directory is untouched.
+The successor's cap and persistent state are independent.
+
+Provenance and billing/history queries are performed at cold start only; each
+successor reserves the unchanged configured Actions allowance against that
+initial usage plus this session's reservations. This does not observe new,
+unrelated Actions usage during the session. No Git, history rescan, billing or
+NTP request runs on the boundary acquisition path. END/START requests share the
+same existing 0.2-second per-host throttle with books/trades; contention can still
+cause honestly reported scheduler overruns. Diagnostics do not correct clocks.
+
+`<data-dir>/EXIT_AT_BOUNDARY` requests exit at the next completed preparation.
+The incumbent ends normally. The already-prepared successor has settings and a
+manifest but null capture bounds, `status=completed`, and `exit_at_boundary=true`;
+it was not admitted to acquisition. The closing planned boundary row records
+`exit_at_boundary; control_file_consumed`; the file is removed after persistence.
+No STOP marker is created for this request. A boundary settings stop instead
+ends the incumbent normally and records the successor as stopped with null
+capture bounds and the existing STOP reason/marker. Process termination retains
+the closing boundary observation; transport shutdown notices remain evidence.
+
 ## Forward-only post-pilot evidence (`pilot-0.5.0`)
 
 Applies only to new runs. No prior parts, state observations, or immutable run
@@ -643,6 +850,17 @@ subsequent collection until an explicit operator decision. Control logs can
 slightly exceed the raw cap in order to preserve why collection stopped.
 
 ### Frozen roster manifest and raw snapshot
+
+Continuous `--minutes` limits each logical capture, not the entire session;
+`end_utc` bounds the session. Terminal END preparation uses the earlier of
+that approved end and the logical span deadline. START results are provisional
+until replay, WS draining and the deadline fence succeed. Their bounded staged
+rows/state are committed only on admission (or a mandatory START stop).
+Shutdown never replays an unadmitted START into a zero-capture deadline run;
+an unused fetch remains raw evidence in the incumbent directory. An unexecuted
+rotation leaves `ROTATE_TO.json` pending; an executed handoff consumes it.
+Fresh-directory trade polls retain that directory's restored capture bounds,
+including unknown bounds, rather than pretending it collected through B.
 
 `data/roster/<pilot_id>.json`: `pilot_id, rule_version, rule` strings;
 `built_at, created_at_utc` UTC; all code/config/dependency provenance fields above;

@@ -31,6 +31,7 @@ def main():
     pilot_parser.add_argument("--data-dir", default="data")
     pilot_parser.add_argument("--minutes", type=float, default=30)
     pilot_parser.add_argument("--config", default=str(DEFAULT_CONFIG))
+    pilot_parser.add_argument("--continuous", action="store_true")
     args = parser.parse_args()
     if args.command == "collect":
         if (
@@ -50,7 +51,10 @@ def main():
             args.expected_seconds,
         )
     elif args.command == "pilot":
-        from .pilot_collect import pilot
+        if args.continuous:
+            from .pilot_continuous import continuous as pilot
+        else:
+            from .pilot_collect import pilot
 
         print(json.dumps(pilot(args.data_dir, args.config, args.minutes)))
     elif args.command == "roster":
