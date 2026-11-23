@@ -739,7 +739,7 @@ class Pilot:
                             clear=True,
                         )
                         self.ws_resync_tokens.discard(token)
-                    else:
+                    elif not stable:
                         self.ws_resync_tokens.add(token)
         self.store.save()
 

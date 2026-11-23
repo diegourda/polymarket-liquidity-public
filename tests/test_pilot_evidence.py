@@ -257,6 +257,39 @@ def test_delayed_loss_dedup_and_token_recovery(runner):
     } == {"t0", "n0"}
 
 
+@pytest.mark.parametrize("invalid", ["missing", "crossed"])
+def test_invalid_checkpoint_does_not_invent_ws_loss(runner, invalid):
+    assert not runner.ws_resync_tokens
+    original = runner.client.books
+
+    def books(tokens):
+        result = original(tokens)
+        for book in result:
+            if invalid == "missing":
+                book.pop("asks")
+            else:
+                book["bids"] = [{"price": "0.9", "size": "1"}]
+                book["asks"] = [{"price": "0.1", "size": "1"}]
+        return result
+
+    runner.client.books = books
+    runner.books()
+    assert not runner.needs_resync
+    assert not runner.evidence.ids()
+    assert not records(runner, "ws_token_recovery")
+    assert {r["source"] for r in records(runner, "quotes")} == {"rest_checkpoint"}
+    runner.process_events(
+        [
+            (
+                "frame",
+                json.dumps(dict(event_type="book", asset_id="t0", bids=[], asks=[])),
+                "2026-11-21T12:00:01Z",
+            )
+        ]
+    )
+    assert records(runner, "quotes")[-1]["ws_resync_required"] == "False"
+
+
 @pytest.mark.parametrize(
     "failure", ["empty", "disconnect", "new_loss", "bad", "missing", "crossed"]
 )
