@@ -1058,7 +1058,17 @@ class Pilot:
                             self.gap(
                                 kind,
                                 json.dumps(payload),
-                                evidence=self.ws_notice_context(meta),
+                                evidence=self.ws_notice_context(
+                                    meta,
+                                    incident_ids=sorted(
+                                        set(self.evidence.ids())
+                                        | {
+                                            prepared_incidents[meta["event_id"]][
+                                                "incident_id"
+                                            ]
+                                        }
+                                    ),
+                                ),
                             )
                 self._process_events(
                     batch,
@@ -1074,11 +1084,13 @@ class Pilot:
     def terminal_ws_notice(kind, payload):
         return kind == "ws_error" and payload.get("status") in (401, 403, 429, 451)
 
-    def ws_notice_context(self, meta):
+    def ws_notice_context(self, meta, incident_ids=None):
         return dict(
             self.evidence.context(meta),
             event_id=meta["event_id"],
-            incident_ids=json.dumps(self.evidence.ids()),
+            incident_ids=json.dumps(
+                self.evidence.ids() if incident_ids is None else incident_ids
+            ),
             callback_received_at=meta.get("received_at"),
             callback_received_at_unknown=meta.get("received_at") is None,
             callback_received_mono_ns=meta.get("received_mono_ns"),
@@ -1107,6 +1119,7 @@ class Pilot:
                     if prepared is None:
                         self.evidence.incident(kind, meta)
                     else:
+                        self.evidence.activate_incident(prepared, meta)
                         self.evidence.write("ws_incident_events", **prepared)
                 linked = self.ws_notice_context(meta)
                 close = {

@@ -176,6 +176,27 @@ def test_terminal_gap_and_event_share_prepared_incident(runner, already_open):
     assert incidents[0]["state"] == ("updated" if already_open else "opened")
 
 
+def test_terminal_incident_does_not_link_earlier_connection_attempt(runner):
+    attempt = dict(
+        receipt(lambda: 1, lambda: 7), ws_connection_id=runner.evidence.connection_id
+    )
+    failure = dict(
+        receipt(lambda: 2, lambda: 8), ws_connection_id=runner.evidence.connection_id
+    )
+    with pytest.raises(StopPilot, match="websocket_requires_auth_or_forbidden"):
+        runner.process_events(
+            [
+                ("ws_attempt", {}, attempt["received_at"], attempt),
+                ("ws_error", {"status": 403}, failure["received_at"], failure),
+            ]
+        )
+    events = records(runner, "ws_events")
+    assert json.loads(events[0]["incident_ids"]) == []
+    assert len(json.loads(events[1]["incident_ids"])) == 1
+    gap = next(r for r in records(runner, "gaps") if r["gap_type"] == "ws_error")
+    assert gap["incident_ids"] == events[1]["incident_ids"]
+
+
 def test_ws_stop_flushes_buffered_quotes_before_terminal_frames(runner):
     runner.store.flush_seconds = 120
     runner.book(dict(asset_id="t0", bids=[], asks=[]), "rest_checkpoint")
@@ -251,8 +272,11 @@ def test_terminal_notice_gap_survives_shutdown_flush_cap_failure(runner):
     assert json.loads(gaps[0]["reason"]) == {"status": 403}
     assert gaps[0]["callback_received_at"] == meta["received_at"]
     assert gaps[0]["callback_received_mono_ns"] == "7"
-    assert json.loads(gaps[0]["incident_ids"]) == runner.evidence.ids()
-    assert len(runner.evidence.ids()) == 1
+    assert json.loads(gaps[0]["incident_ids"]) == list(
+        runner.evidence.reserved_incidents.values()
+    )
+    assert not runner.evidence.ids()
+    assert len(runner.evidence.reserved_incidents) == 1
     assert json.loads((runner.store.root / "STOP.json").read_text())["reason"] == reason
 
 

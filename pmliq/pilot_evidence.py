@@ -37,6 +37,7 @@ class Evidence:
         self.scope = []
         self.scopes = {}
         self.incidents = {}
+        self.reserved_incidents = {}
         self.lifecycle = {}
         self.lock = threading.RLock()
 
@@ -68,6 +69,7 @@ class Evidence:
     def incident(self, kind, meta, tokens=None):
         with self.lock:
             row = self.prepare_incident(kind, meta, tokens)
+            self.activate_incident(row, meta)
             self.write("ws_incident_events", **row)
             return row["incident_id"]
 
@@ -85,25 +87,10 @@ class Evidence:
                 None,
             )
             if incident is None:
-                incident = uid()
-                self.incidents[incident] = dict(
-                    connection=connection, pending=scope, observed=set()
-                )
-                state = "opened"
+                state = "updated" if connection in self.reserved_incidents else "opened"
+                incident = self.reserved_incidents.setdefault(connection, uid())
             else:
-                self.incidents[incident]["pending"].update(scope)
                 state = "updated"
-            current = self.incidents[incident]
-            boundary = meta.get(
-                "last_loss_received_mono_ns", meta.get("received_mono_ns")
-            )
-            previous = current.get("loss_received_mono_ns")
-            if boundary is not None and (previous is None or boundary > previous):
-                current["loss_received_mono_ns"] = boundary
-                current["loss_clock_id"] = meta.get("clock_id", CLOCK_ID)
-                current["observed"] = {
-                    key for key in current["observed"] if key[1] != "ws_frame_observed"
-                }
             onset = meta.get("loss_onset_at")
             return dict(
                 incident_id=incident,
@@ -121,6 +108,26 @@ class Evidence:
                 onset_basis=meta.get("onset_basis", "unknown_remote_onset"),
                 **self.context(meta),
             )
+
+    def activate_incident(self, row, meta):
+        with self.lock:
+            incident = row["incident_id"]
+            connection = row["origin_connection_id"]
+            current = self.incidents.setdefault(
+                incident, dict(connection=connection, pending=set(), observed=set())
+            )
+            current["pending"].update(json.loads(row["affected_token_ids"]))
+            self.reserved_incidents.pop(connection, None)
+            boundary = meta.get(
+                "last_loss_received_mono_ns", meta.get("received_mono_ns")
+            )
+            previous = current.get("loss_received_mono_ns")
+            if boundary is not None and (previous is None or boundary > previous):
+                current["loss_received_mono_ns"] = boundary
+                current["loss_clock_id"] = meta.get("clock_id", CLOCK_ID)
+                current["observed"] = {
+                    key for key in current["observed"] if key[1] != "ws_frame_observed"
+                }
 
     def recovery(self, token, kind, meta, request_id=None, sha=None, clear=False):
         with self.lock:
