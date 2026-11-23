@@ -479,6 +479,7 @@ class Session:
         self.stop_runner = None
         self.closing_stores = []
         self.created_stores = []
+        self.staged_start = None
 
     def new_run(self, previous, context=None, run_id=None):
         config = context["config"] if context else self.config
@@ -703,13 +704,27 @@ class Session:
                 used, source = context["budget"]
                 self.used = max(self.used, used)
                 self.budget_source = "rotation_max_session_reserved_and_" + source
-            try:
-                self.admit(self.preparing, context)
-            except StopPilot:
-                self.boundary_stop, self.stop_runner = True, context["runner"]
-                self.applied_future = self.pass_future
-                raise
+            self.contexts[self.preparing["run_id"]] = context
+            self.runner.destinations[self.preparing["run_id"]] = context["store"]
+            self.runner.receipt_owners[self.preparing["run_id"]] = context["runner"]
         return self.prepared_start
+
+    def cancel_start(self):
+        if self.staged_start is not None:
+            context, presence = self.staged_start
+            context["store"].end_stage(False)
+            context["runner"].roster_status.__dict__.update(presence)
+            self.staged_start = None
+
+    def commit_start(self):
+        context, _ = self.staged_start
+        self.admit(self.preparing, context)
+        context["store"].end_stage(True)
+        self.staged_start = None
+
+    def check_boundary_deadline(self):
+        if self.clock() >= min(self.window, self.current["_capture_mono"] + self.span):
+            raise Deadline
 
     def apply_pass(self):
         context, recording = (
@@ -719,6 +734,15 @@ class Session:
         )
         target = context["runner"]
         manifest = self.current if self.phase == "end" else self.preparing
+        if self.phase == "start":
+            self.check_boundary_deadline()
+            presence = {
+                key: copy.deepcopy(value)
+                for key, value in target.roster_status.__dict__.items()
+                if key not in ("emit", "tokens", "root")
+            }
+            context["store"].begin_stage()
+            self.staged_start = context, presence
         with target.applying(recording, manifest["run_id"]):
             try:
                 if context is not self.active_context:
@@ -729,6 +753,8 @@ class Session:
                     lambda: target.refresh(self.phase), "metadata_" + self.phase
                 )
             except StopPilot:
+                if self.staged_start is not None:
+                    self.commit_start()
                 self.boundary_stop, self.stop_runner = True, target
                 raise
             finally:
@@ -813,11 +839,13 @@ class Session:
             self.pass_future = self.settings_pool.submit(self.prepare_start)
             return
         self.runner.events(full=True)
+        self.check_boundary_deadline()
         self.last_pair_duration = self.clock() - self.pair_started
         with self.runner.write_lock:
             boundary_wall, boundary_ns, mono = self.wall(), self.mono_ns(), self.clock()
             boundary = stamp(boundary_wall)
             self.exit_requested = (self.root / "EXIT_AT_BOUNDARY").exists()
+            self.commit_start()
             if not self.exit_requested:
                 self.runner.boundaries.append(
                     (boundary_ns, boundary_wall, self.preparing["run_id"])
@@ -1080,6 +1108,7 @@ class Session:
         return self.current
 
     def shutdown(self):
+        self.cancel_start()
         boundary, mono = stamp(self.wall()), self.clock()
         if not self.current.get("capture_finished_at"):
             self.end_capture(self.current, boundary, mono)
@@ -1097,6 +1126,7 @@ class Session:
             and self.pass_future is not self.applied_future
             and not self.pass_future.cancelled()
             and self.store.error is None
+            and self.phase == "end"
         ):
             try:
                 self.apply_pass()
@@ -1177,7 +1207,7 @@ class Session:
         )
         for manifest, _ in self.retiring:
             self.seal(manifest)
-        if self.preparing is not None:
+        if self.preparing is not None and self.preparing["budget_reserved_minutes"]:
             if self.preparing["status"] == "started":
                 self.preparing["status"] = self.current["status"]
             self.seal(self.preparing)

@@ -214,6 +214,41 @@ def test_short_approved_window_still_observes_terminal_end_settings(tmp_path):
     assert len(manifests(tmp_path)) == 1
 
 
+@pytest.mark.parametrize("crossing", ["fetch", "replay", "drain"])
+def test_deadline_never_admits_or_consumes_prepared_rotation(
+    tmp_path, monkeypatch, crossing
+):
+    old_root, new_root, _, _, clock, client, _ = rotation_fixture(tmp_path)
+    if crossing == "fetch":
+        client.delay = 180
+    elif crossing == "replay":
+        original = ContinuousPilot.refresh
+
+        def refresh(runner, phase):
+            result = original(runner, phase)
+            if runner.store.disk.pilot_id == "rotation-successor":
+                clock.elapsed = 121
+            return result
+
+        monkeypatch.setattr(ContinuousPilot, "refresh", refresh)
+    else:
+        original = ContinuousPilot.events
+
+        def events(runner, full=False):
+            result = original(runner, full)
+            if full and client.gamma_calls >= 3:
+                clock.elapsed = 121
+            return result
+
+        monkeypatch.setattr(ContinuousPilot, "events", events)
+    result = collect(old_root, clock, client)
+    assert result["status"] == "deadline"
+    assert len(manifests(old_root)) == 1 and manifests(new_root) == []
+    assert previous_rows(new_root, "runs") == []
+    assert previous_rows(new_root, "fees") == []
+    assert (old_root / "ROTATE_TO.json").exists()
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,

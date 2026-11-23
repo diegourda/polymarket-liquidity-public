@@ -125,6 +125,7 @@ class ContinuousStore:
         self.rejected = defaultdict(Counter)
         self.close_lock = threading.Lock()
         self.closed = False
+        self.local = threading.local()
         self.thread = threading.Thread(target=self._work, daemon=True)
         self.thread.start()
 
@@ -210,6 +211,14 @@ class ContinuousStore:
     def write(self, table, rows, run_id, control=False):
         if not rows:
             return
+        if getattr(self.local, "stage", None) is not None:
+            stage = self.local.stage
+            size = sum(len(str(row)) for row in rows)
+            if stage["bytes"] + size > self.queue_limit:
+                raise JobStorageLimit("continuous_staged_settings_limit")
+            stage["bytes"] += size
+            stage["rows"].append((table, copy.deepcopy(rows), run_id, control))
+            return
         with self.lock:
             if run_id in self.closed_runs:
                 raise RuntimeError("receipt arrived after its immutable run manifest")
@@ -234,6 +243,8 @@ class ContinuousStore:
                 raise
 
     def save(self):
+        if getattr(self.local, "stage", None) is not None:
+            return
         snapshot = copy.deepcopy(
             {k: v for k, v in self.state.items() if k != "raw_bytes"}
         )
@@ -254,6 +265,27 @@ class ContinuousStore:
                 self.disk.run_bytes[run_id] += self.disk.state["raw_bytes"] - before
 
         self.submit(persist)
+
+    def begin_stage(self):
+        self.local.stage = dict(rows=[], bytes=0, state=copy.deepcopy(self.state))
+
+    def end_stage(self, commit):
+        stage, self.local.stage = self.local.stage, None
+        if commit:
+            for args in stage["rows"]:
+                self.write(*args)
+            self.save()
+        else:
+            for key, value in stage["state"].items():
+                if key == "raw_bytes":
+                    continue
+                if isinstance(value, dict) and isinstance(self.state.get(key), dict):
+                    self.state[key].clear()
+                    self.state[key].update(value)
+                elif isinstance(value, list) and isinstance(self.state.get(key), list):
+                    self.state[key][:] = value
+                else:
+                    self.state[key] = value
 
     def stop(self, reason):
         self.submit(lambda: self.disk.stop(reason))

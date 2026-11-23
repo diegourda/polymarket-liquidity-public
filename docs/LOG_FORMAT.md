@@ -815,6 +815,17 @@ slightly exceed the raw cap in order to preserve why collection stopped.
 
 ### Frozen roster manifest and raw snapshot
 
+Continuous `--minutes` limits each logical capture, not the entire session;
+`end_utc` bounds the session. Terminal END preparation uses the earlier of
+that approved end and the logical span deadline. START results are provisional
+until replay, WS draining and the deadline fence succeed. Their bounded staged
+rows/state are committed only on admission (or a mandatory START stop).
+Shutdown never replays an unadmitted START into a zero-capture deadline run;
+an unused fetch remains raw evidence in the incumbent directory. An unexecuted
+rotation leaves `ROTATE_TO.json` pending; an executed handoff consumes it.
+Fresh-directory trade polls retain that directory's restored capture bounds,
+including unknown bounds, rather than pretending it collected through B.
+
 `data/roster/<pilot_id>.json`: `pilot_id, rule_version, rule` strings;
 `built_at, created_at_utc` UTC; all code/config/dependency provenance fields above;
 `snapshot_limit, snapshot_count` integers; `coverage` completeness-UNKNOWN string;
