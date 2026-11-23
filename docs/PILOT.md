@@ -1,5 +1,11 @@
 # Bounded public pilot (implementation, not acquisition authorization)
 
+Gamma refresh keeps the exact single `limit=100` request for the 60-market
+pilot (no request, config, schedule or storage change). Larger rosters paginate
+`/markets` with `offset` through the first short page, deduplicating conditions.
+Only a complete successful sweep updates presence/settings; a failed or stalled
+page leaves presence unknown, not absent. Existing deadlines/retries still apply.
+
 ## Post-merge roster-status and backfill deviation
 
 The first job after this amendment merges adds immutable `roster_status`

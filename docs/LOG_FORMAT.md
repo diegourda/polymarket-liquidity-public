@@ -70,6 +70,13 @@ Gamma observations cover only requested frozen conditions; books observations
 cover only tokens in the successful batch. Existing gaps/retries/exclusions and
 stop rules are unchanged.
 
+For rosters above 100 conditions, Gamma refresh buffers offset pages until a
+short page completes the sweep; page failures/stalls emit no absence transitions
+or metadata-missing gaps. Returned conditions retain their page's observation
+time/SHA; omissions use the final successful page, bounding sweep completion,
+not a simultaneous snapshot. Recovery never treats a partial page as a complete
+roster. The 60-market pilot's single request and HTTP parameters are unchanged.
+
 `roster_status_state` is an append-only operational checkpoint, one row per job
 when storage permits: common fields plus `state` (versioned JSON containing the
 small per-market/source state and covered run IDs). It is not analytical input.

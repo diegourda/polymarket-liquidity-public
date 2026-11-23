@@ -17,6 +17,58 @@ def observation(at, sha=None):
     return dict(at=f"2026-11-21T12:{at}+00:00", sha=sha)
 
 
+def test_large_raw_only_pages_preserve_last_gamma_before_absence(tmp_path):
+    store = Store(tmp_path, PILOT)
+    run = "a" * 32
+    tokens = {f"t{i}": {"condition_id": f"c{i}"} for i in range(101)}
+    shas = {}
+    for at, indices in [("00:00", range(100)), ("00:01", range(100, 101))]:
+        body = json.dumps(
+            [
+                dict(
+                    conditionId=f"c{i}",
+                    active=True,
+                    closed=False,
+                    umaResolutionStatus="proposed",
+                    acceptingOrders=True,
+                )
+                for i in indices
+            ]
+        ).encode()
+        sha = hashlib.sha256(body).hexdigest()
+        shas[at] = sha
+        store.write(
+            "raw_http",
+            [
+                dict(
+                    run_id=run,
+                    pilot_id=PILOT,
+                    collected_at=observation(at)["at"],
+                    source=GAMMA,
+                    sha256=sha,
+                    payload_base64=base64.b64encode(body).decode(),
+                )
+            ],
+            run,
+        )
+    assert previous_rows(tmp_path, "markets") == []
+    assert previous_rows(tmp_path, "roster_status_state") == []
+    emitted = []
+    status = RosterStatus(tmp_path, PILOT, tokens, emitted.append)
+    status.load()
+    assert emitted == []
+    for condition, at in [("c0", "00:00"), ("c100", "00:01")]:
+        status.gamma(condition, None, observation("01:00", "absent"))
+        row = emitted[-1]
+        assert json.loads(row["last_gamma_fields"])["active"] is True
+        assert json.loads(row["last_gamma_fields"])["acceptingOrders"] is True
+        assert row["last_gamma_observed_at"] == observation(at)["at"]
+        assert row["last_gamma_raw_sha256"] == shas[at]
+        assert row["first_unobserved_at"] == observation("01:00")["at"]
+        assert row["reason"] == "resolution_proposed"
+    assert status.markets["c99"]["gamma"] == {}
+
+
 def test_seed_earliest_successful_observations_and_carry_state(tmp_path):
     store = Store(tmp_path, PILOT)
     old = "a" * 32

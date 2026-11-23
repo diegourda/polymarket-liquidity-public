@@ -285,6 +285,155 @@ def test_roster_status_absence_only_after_success(tmp_path):
     assert row["reason"] == "unknown"
 
 
+def refresh_runner(root, count):
+    client = Client(count)
+    config = load_config(Path(__file__).parents[1] / "configs/pilot/public.json")
+    selected = [
+        dict(condition_id=m["conditionId"], token_id=f"t{i}", gamma=m)
+        for i, m in enumerate(client.markets)
+    ]
+    clock = Clock()
+    runner = Pilot(
+        Store(root, config["pilot_id"]),
+        {"selected": selected},
+        config,
+        "refresh",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    return runner, client, clock
+
+
+def legacy_refresh(runner, phase):
+    ids = list(runner.markets)
+    source = "https://gamma-api.polymarket.com/markets"
+    previous = runner.raw_observations.get(source)
+    snapshot = runner.client.get(source, condition_ids=ids, limit=100)
+    gamma_by_id = {m["conditionId"]: m for m in snapshot}
+    observation = runner.observation(source, previous)
+    runner.roster_status.load()
+    for condition in ids:
+        runner.roster_status.gamma(condition, gamma_by_id.get(condition), observation)
+    for condition, market in runner.markets.items():
+        if condition in runner.store.state["excluded"]:
+            continue
+        gamma = gamma_by_id.get(condition)
+        if gamma is None:
+            runner.gap("metadata_missing", condition)
+            continue
+        runner.safe(
+            lambda: runner.market_settings(market, gamma, phase), "market_settings"
+        )
+
+
+def test_pilot_config_refresh_requests_match_before_pagination(tmp_path):
+    before, old_client, _ = refresh_runner(tmp_path / "before", 60)
+    after, new_client, _ = refresh_runner(tmp_path / "after", 60)
+    for phase in ("start", "end"):
+        legacy_refresh(before, phase)
+        after.refresh(phase)
+    assert new_client.calls == old_client.calls
+    assert len(new_client.calls) == 2 * (1 + 60 * 3)
+    gamma_calls = [c for c in new_client.calls if "gamma-api" in c[0]]
+    assert (
+        gamma_calls
+        == [
+            (
+                "https://gamma-api.polymarket.com/markets",
+                {"condition_ids": [f"c{i}" for i in range(60)], "limit": 100},
+            )
+        ]
+        * 2
+    )
+
+
+@pytest.mark.parametrize("mode", ["complete", "empty", "failed", "stalled"])
+def test_large_refresh_is_atomic_and_deduplicated(tmp_path, mode):
+    runner, client, clock = refresh_runner(tmp_path, 121)
+    source = "https://gamma-api.polymarket.com/markets"
+    original = client.get
+    offsets = []
+    page_shas = {}
+
+    def get(url, **params):
+        if url != source:
+            return original(url, **params)
+        offset = params.get("offset", 0)
+        offsets.append(offset)
+        if offset and mode == "failed":
+            raise requests.HTTPError("second page failed")
+        if mode == "empty":
+            page = []
+        elif offset == 0 or mode == "stalled":
+            page = client.markets[:100]
+        else:
+            page = [client.markets[99], *client.markets[100:120]]
+        clock.sleep(1)
+        body = json.dumps(page).encode()
+        runner.raw(url, body)
+        page_shas[offset] = hashlib.sha256(body).hexdigest()
+        return page
+
+    client.get = get
+    assert runner.safe(lambda: runner.refresh("start"), "metadata_start") is None
+    rows = previous_rows(tmp_path, "roster_status")
+    gaps = previous_rows(tmp_path, "gaps")
+    if mode in ("failed", "stalled"):
+        assert rows == []
+        assert not any(g["gap_type"] == "metadata_missing" for g in gaps)
+        assert all(
+            s["last_gamma_observed_at"] is None
+            for s in runner.roster_status.markets.values()
+        )
+        assert len(previous_rows(tmp_path, "markets")) == 0
+    elif mode == "empty":
+        assert len(rows) == 121
+        assert all(r["transition"] == "absence" for r in rows)
+        assert offsets == [0]
+    else:
+        assert offsets == [0, 100]
+        assert [r["condition_id"] for r in rows] == ["c120"]
+        assert rows[0]["raw_sha256"] == page_shas[100]
+        assert len(previous_rows(tmp_path, "markets")) == 240
+        state = runner.roster_status.markets
+        assert state["c0"]["last_gamma_raw_sha256"] == page_shas[0]
+        assert state["c119"]["last_gamma_raw_sha256"] == page_shas[100]
+    recovered, _, _ = refresh_runner(tmp_path, 121)
+    recovered.roster_status.load()
+    if mode == "complete":
+        assert (
+            recovered.roster_status.markets["c0"]["last_gamma_raw_sha256"]
+            == page_shas[0]
+        )
+        assert (
+            recovered.roster_status.markets["c119"]["last_gamma_raw_sha256"]
+            == page_shas[100]
+        )
+        assert recovered.roster_status.markets["c0"]["gamma"]["present"] is True
+    elif mode in ("failed", "stalled"):
+        assert all(not s["gamma"] for s in recovered.roster_status.markets.values())
+
+
+def test_large_refresh_requires_terminal_empty_page_for_exact_multiple(tmp_path):
+    runner, client, _ = refresh_runner(tmp_path, 200)
+    offsets = []
+
+    def get(url, **params):
+        offset = params.get("offset", 0)
+        offsets.append(offset)
+        return client.markets[offset : offset + 100]
+
+    client.get = get
+    runner.market_settings = lambda *args: None
+    runner.refresh("start")
+    assert offsets == [0, 100, 200]
+    assert previous_rows(tmp_path, "roster_status") == []
+    assert all(s["gamma"]["present"] for s in runner.roster_status.markets.values())
+
+
 @pytest.mark.parametrize("hit_cap", [False, True])
 def test_first_poll_reaches_previous_capture_or_flags_cap(tmp_path, hit_cap):
     from pmliq.pilot_collect import stamp
