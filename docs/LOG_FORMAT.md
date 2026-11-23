@@ -31,6 +31,12 @@ acquisition admitted until B for up to five additional minutes, never beyond
 the 30-minute capture ceiling, approved `end_utc`, storage caps or STOP. The
 manifest records actual span overrun seconds/reason. If the grace limit is
 exhausted, normalized capture pauses while the pending settings pass completes;
+the hard cutoff is installed when capture starts and enforced by receipt time,
+including worker writes while the collector is delayed. The deadline is derived
+from the capture-start UTC/monotonic pair (bounded by approved end), not the later
+collector wakeup time. Pre-cutoff queued receipts remain eligible; receipts at
+the cutoff or later do not. Observed processing/end samples are recorded separately
+when a scheduled cutoff is used, without rewriting original receipt timestamps;
 no new book/trade polls are scheduled. Raw WS/HTTP and transport evidence continue
 to be archived under the incumbent until B, subject to the same caps. The next
 run resumes admission with explicit `planned_job_boundary` gap bounds, resync
@@ -77,9 +83,10 @@ Only immutable JSON manifests gain these fields (not columns in `runs`):
 | continuous_session_id | UUID shared by the process's logical runs. |
 | previous_run_id | Predecessor UUID, null for the cold start (`boundary_mode` disambiguates no predecessor). |
 | boundary_mode | `cold_start` or `continuous`; not a claim of sequence completeness. |
-| capture_duration_seconds | Measured monotonic capture span, null if capture never began. |
-| capture_started_mono_ns, capture_finished_mono_ns | Original local monotonic boundary samples; identical across a healthy handoff. Null if capture never began. |
-| capture_monotonic_unknown, capture_clock_id | Group unknown flag for the capture samples and their process clock domain. |
+| capture_duration_seconds | Monotonic admitted capture span, using the scheduled cutoff when applicable; null if capture never began. |
+| capture_started_mono_ns, capture_finished_mono_ns | Local monotonic capture bounds; identical across a healthy handoff. A scheduled finish is identified by capture_finished_basis below, rather than misrepresented as a measured wakeup sample. Null if capture never began. |
+| capture_finished_basis, capture_end_observed_at, capture_end_observed_mono_ns | Present when finish uses a scheduled hard admission cutoff: basis `scheduled_admission_deadline`, with separate observed UTC/monotonic processing samples. This includes delayed grace handling or shutdown after an earlier approved-end cutoff; it does not claim capture remained admitted until processing resumed. Otherwise finish bounds are the original boundary samples. |
+| capture_monotonic_unknown, capture_clock_id | Group unknown flag for the capture bounds and their process clock domain. |
 | post_capture_rows_not_emitted | Per-run counts of quotes/book_events/fills/trade_polls received after its admission cutoff and not admitted to normalized capture, including a grace-exhaustion pause. Raw WS/HTTP and transport/incident evidence remain preserved; healthy handoffs exclude no admitted rows. |
 | capture_span_overrun_seconds, capture_span_overrun_reason | On captured runs: positive seconds beyond the requested logical target and `boundary_preparation_not_ready`, or zero/null. Grace is at most five minutes and cannot extend capture beyond the 30-minute ceiling or approved window. |
 | boundary_gap_before_seconds, boundary_gap_after_seconds, boundary_gap_reason | Present on a resumed successor/incumbent after grace exhaustion: measured admission gap and `boundary_preparation_exceeded_grace`. Reason alone can accompany an open gap if the session terminates before resume. The bounds are also recorded as planned boundary gaps; the raw connection may still have been receiving. |

@@ -55,6 +55,9 @@ MANIFEST_ONLY = {
     "boundary_gap_before_seconds",
     "boundary_gap_after_seconds",
     "boundary_gap_reason",
+    "capture_finished_basis",
+    "capture_end_observed_at",
+    "capture_end_observed_mono_ns",
 }
 
 
@@ -585,9 +588,23 @@ class Session:
         manifest["capture_started_at"] = boundary
         manifest["capture_started_mono_ns"] = ns
         manifest["_capture_mono"] = mono
+        seconds = max(0, self.capture_deadline(manifest) - mono)
+        self.runner.capture_cutoffs[manifest["run_id"]] = (
+            ns + round(seconds * 10**9),
+            utc_seconds(boundary) + seconds,
+        )
 
     def end_capture(self, manifest, boundary, mono, ns=None):
         if manifest.get("capture_started_at") is not None:
+            limit = self.capture_deadline(manifest)
+            if mono > limit:
+                manifest.update(
+                    capture_finished_basis="scheduled_admission_deadline",
+                    capture_end_observed_at=boundary,
+                    capture_end_observed_mono_ns=self.mono_ns() if ns is None else ns,
+                )
+                ns, at = self.runner.capture_cutoffs[manifest["run_id"]]
+                boundary, mono = stamp(at), limit
             manifest["capture_finished_at"] = boundary
             manifest["capture_finished_mono_ns"] = self.mono_ns() if ns is None else ns
             manifest["capture_duration_seconds"] = mono - manifest["_capture_mono"]
@@ -813,14 +830,16 @@ class Session:
         self.staged_start = None
 
     def check_boundary_deadline(self):
-        if self.clock() >= self.window:
-            raise Deadline
-        if not self.paused_capture and self.clock() >= self.capture_deadline():
+        now, limit = self.clock(), self.capture_deadline()
+        if not self.paused_capture and limit < self.window and now >= limit:
             self.pause_capture()
+        if now >= self.window:
+            raise Deadline
 
-    def capture_deadline(self):
+    def capture_deadline(self, manifest=None):
+        manifest = self.current if manifest is None else manifest
         return min(
-            self.window, self.current["_capture_mono"] + min(self.span + 300, 30 * 60)
+            self.window, manifest["_capture_mono"] + min(self.span + 300, 30 * 60)
         )
 
     def boundary_lead(self):
@@ -832,7 +851,13 @@ class Session:
         )
 
     def pause_capture(self):
-        at, mono, ns = stamp(self.wall()), self.clock(), self.mono_ns()
+        self.current.update(
+            capture_finished_basis="scheduled_admission_deadline",
+            capture_end_observed_at=stamp(self.wall()),
+            capture_end_observed_mono_ns=self.mono_ns(),
+        )
+        ns, at = self.runner.capture_cutoffs[self.current["run_id"]]
+        at, mono = stamp(at), self.capture_deadline()
         self.end_capture(self.current, at, mono, ns)
         self.paused_capture = True
         self.pause_mono = mono
@@ -1193,9 +1218,8 @@ class Session:
             }
             self.reconnect, self.heartbeat = self.clock() + 15, self.clock() + 10
             while not self.ending:
+                self.check_boundary_deadline()
                 self.service()
-                if self.clock() >= self.window:
-                    raise Deadline
                 self.check_boundary_deadline()
                 capture_cap = self.config.get("job_capture_storage_bytes", 16000000)
                 usage = self.store.capture_usage(self.current["run_id"], capture_cap)

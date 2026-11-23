@@ -810,6 +810,90 @@ def test_paused_rotation_preserves_earliest_trade_backfill_bound(
     assert first["poll_window_start_unknown"] == "False"
 
 
+@pytest.mark.parametrize("wake_at", [430, 530])
+def test_delayed_collector_enforces_scheduled_grace_cutoff(
+    tmp_path, monkeypatch, wake_at
+):
+    config, clock, client = fixture(tmp_path, exit_at=None, delay=200)
+    config["end_utc"] = stamp(clock.wall() + 520)
+    path = tmp_path / "bounded-config.json"
+    path.write_text(json.dumps(config))
+    original = Session.mark_capture
+    first = {}
+
+    def mark(session, manifest, at, mono, ns):
+        original(session, manifest, at, mono, ns)
+        if not first:
+            first.update(runner=session.runner, ns=ns, at=utc_seconds(at))
+
+    monkeypatch.setattr(Session, "mark_capture", mark)
+    jumped = []
+    payloads = []
+
+    def delayed_wakeup():
+        if not jumped and clock.elapsed >= 410:
+            jumped.append(True)
+            clock.elapsed = wake_at
+            for offset in (419, 420, 421):
+                payload = json.dumps(
+                    dict(
+                        event_type="book",
+                        asset_id="t0",
+                        bids=[dict(price=".49", size=str(offset))],
+                        asks=[dict(price=".51", size=str(offset))],
+                    )
+                )
+                payloads.append(payload)
+                first["runner"].socket.emit(
+                    "frame",
+                    payload,
+                    dict(
+                        received_at=stamp(first["at"] + offset),
+                        received_mono_ns=first["ns"] + offset * 10**9,
+                    ),
+                )
+            writer = threading.Thread(
+                target=lambda: first["runner"].write(
+                    "quotes",
+                    [
+                        dict(
+                            collected_at=stamp(first["at"] + 421),
+                            token_id="t0",
+                            source="fixture_background",
+                            received_mono_ns=first["ns"] + 421 * 10**9,
+                        )
+                    ],
+                )
+            )
+            writer.start()
+            writer.join()
+
+    clock.hooks.append(delayed_wakeup)
+    collect(tmp_path, clock, client, config_path=path)
+    saved = manifests(tmp_path)
+    old = next(m for m in saved if m["boundary_mode"] == "cold_start")
+    quotes = [
+        row
+        for row in previous_rows(tmp_path, "quotes")
+        if row["run_id"] == old["run_id"]
+    ]
+    assert not any(row["source"] == "fixture_background" for row in quotes)
+    assert old["capture_duration_seconds"] == 420
+    assert old["capture_finished_mono_ns"] == first["ns"] + 420 * 10**9
+    assert old["capture_finished_at"] == stamp(first["at"] + 420)
+    assert old["capture_finished_basis"] == "scheduled_admission_deadline"
+    assert old["capture_end_observed_at"] == stamp(first["at"] + wake_at)
+    assert any(row.get("bids") and "419" in row["bids"] for row in quotes)
+    assert not any(
+        first["ns"] + 420 * 10**9 <= int(row["received_mono_ns"]) for row in quotes
+    )
+    assert all(
+        any(row["payload"] == payload for row in previous_rows(tmp_path, "raw_ws"))
+        for payload in payloads
+    )
+    assert len(saved) == (2 if wake_at == 430 else 1)
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,
