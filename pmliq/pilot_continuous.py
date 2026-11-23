@@ -612,10 +612,17 @@ class Session:
         store.finish(manifest, self.row(manifest), runner.tokens)
         self.results.append(manifest)
 
+    def capture_pressure(self):
+        return (
+            self.store.usage[self.current["run_id"]]
+            >= self.config.get("job_capture_storage_bytes", 16000000) * 0.8
+        )
+
     def start_boundary(self):
         self.preparing = (
             None
             if self.window <= self.current["_capture_mono"] + self.span
+            and not self.capture_pressure()
             else self.new_run(self.current["run_id"])
         )
         self.phase, self.pair_started = "end", self.clock()
@@ -623,6 +630,13 @@ class Session:
         if self.preparing is not None:
             self.contexts[self.preparing["run_id"]] = self.active_context
         self.pass_future = self.settings_pool.submit(self.runner.fetch_pass)
+
+    def start_successor_pass(self):
+        if self.preparing is None:
+            self.preparing = self.new_run(self.current["run_id"])
+            self.contexts[self.preparing["run_id"]] = self.active_context
+        self.phase = "start"
+        self.pass_future = self.settings_pool.submit(self.prepare_start)
 
     def prepare_start(self):
         context, refusal = self.active_context, None
@@ -844,6 +858,8 @@ class Session:
 
     def boundary(self):
         if self.phase == "terminal_wait":
+            if self.capture_pressure():
+                self.start_successor_pass()
             return
         if not self.pass_future.done():
             return
@@ -866,11 +882,10 @@ class Session:
                 return
         self.apply_pass()
         if self.phase == "end":
-            if self.preparing is None:
+            if self.preparing is None and not self.capture_pressure():
                 self.phase, self.pass_future = "terminal_wait", None
                 return
-            self.phase = "start"
-            self.pass_future = self.settings_pool.submit(self.prepare_start)
+            self.start_successor_pass()
             return
         self.runner.events(full=True)
         self.check_boundary_deadline()

@@ -499,6 +499,38 @@ def test_queued_rows_after_rejected_raw_part_cannot_persist_for_that_run(tmp_pat
         store.close()
 
 
+@pytest.mark.parametrize("pressure_at", [5, 31, 40])
+def test_byte_boundary_can_start_successor_within_final_time_span(
+    tmp_path, monkeypatch, pressure_at
+):
+    config, clock, client = fixture(tmp_path, exit_at=None, delay=2)
+    config.update(end_utc=stamp(clock.wall() + 90), job_capture_storage_bytes=1_000_000)
+    path = tmp_path / "short-config.json"
+    path.write_text(json.dumps(config))
+    original = ContinuousStore.capture_usage
+    first = []
+
+    def usage(store, run_id, limit):
+        if not first:
+            first.append(run_id)
+        if run_id == first[0] and clock.elapsed >= pressure_at:
+            with store.lock:
+                store.disk.run_bytes[run_id] = max(
+                    store.disk.run_bytes[run_id], int(limit * 0.85)
+                )
+                store.usage[run_id] = store.disk.run_bytes[run_id]
+        return original(store, run_id, limit)
+
+    monkeypatch.setattr(ContinuousStore, "capture_usage", usage)
+    result = collect(tmp_path, clock, client, config_path=path)
+    saved = sorted(manifests(tmp_path), key=lambda m: m["capture_started_at"] or "")
+    assert result["status"] == "deadline"
+    assert len(saved) == 2
+    assert saved[0]["status"] == "completed"
+    assert saved[0]["capture_finished_at"] == saved[1]["capture_started_at"]
+    assert saved[1]["capture_finished_at"] == config["end_utc"]
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,
