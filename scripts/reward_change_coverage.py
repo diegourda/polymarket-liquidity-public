@@ -303,6 +303,21 @@ def thresholds(counts):
     }
 
 
+def summarize_clocks(by_clock):
+    head = next(iter(by_clock.values()))
+    if all(report == head for report in by_clock.values()):
+        return head
+    result = {"post_count_gates": "see_event_clocks", "by_event_clock": by_clock}
+    for key in (
+        "post_count_gates",
+        "post_book_minimum_met",
+        "post_deduplicated_fill_floor_met",
+    ):
+        if all(report[key] == head[key] for report in by_clock.values()):
+            result[key] = head[key]
+    return result
+
+
 def assess(rows, roster, origins, groups):
     versions, spans = runs_and_capture(rows["runs"])
     tokens = {
@@ -365,15 +380,7 @@ def assess(rows, roster, origins, groups):
                 if b <= START:
                     assessment["post_count_gates"] = "unavailable_no_book_capture"
                 by_clock[time_text(t)] = assessment
-            head = next(iter(by_clock.values()))
-            bins[label] = (
-                head
-                if all(v == head for v in by_clock.values())
-                else {
-                    "post_count_gates": "see_event_clocks",
-                    "by_event_clock": by_clock,
-                }
-            )
+            bins[label] = summarize_clocks(by_clock)
         version_bins = {}
         for version, a, b in (
             ("pilot-0.4.2", START, SWITCH),

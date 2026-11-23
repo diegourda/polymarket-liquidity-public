@@ -5,9 +5,32 @@ from scripts.reward_change_coverage import (
     START,
     market_rows,
     scheduled,
+    summarize_clocks,
     thresholds,
     utc,
 )
+
+
+def test_unanimous_coverage_gates_survive_different_clock_counts():
+    def report(fills):
+        counts = {
+            "supported_book_slots": 139,
+            "scheduled_book_slots": 484,
+            "deduplicated_fills_by_event_time": fills,
+        }
+        return counts | thresholds(counts)
+
+    first, second = report(39), report(38)
+    by_clock = {"first": first, "second": second}
+    aggregate = summarize_clocks(by_clock)
+    assert aggregate["post_count_gates"] == "met"
+    assert aggregate["post_book_minimum_met"]
+    assert aggregate["post_deduplicated_fill_floor_met"]
+    assert aggregate["by_event_clock"] == by_clock
+    assert (
+        summarize_clocks({"first": first, "second": report(4)})["post_count_gates"]
+        == "see_event_clocks"
+    )
 
 
 def test_utc_grid_keeps_prescheduled_time():
