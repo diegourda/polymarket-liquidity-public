@@ -223,7 +223,9 @@ def recorded_gaps(rows, token_to_condition, all_conditions):
     return sorted(gaps, key=lambda g: (g[2], g[5]["gap_type"], g[4]))
 
 
-def market_rows(rows, gaps, tokens, condition, start, end, grid):
+def market_rows(
+    rows, gaps, tokens, condition, start, end, grid, *, version_segment=False
+):
     quotes, fills, polls = rows["quotes"], rows["fills"], rows["trade_polls"]
     rest = Counter()
     supported = set()
@@ -257,13 +259,21 @@ def market_rows(rows, gaps, tokens, condition, start, end, grid):
             checkpoints[key] = min(at, checkpoints.get(key, at))
     supported.update(s for s in grid if all((s, t) in checkpoints for t in tokens))
     in_window = [(at, row) for at, row in fills if start <= at < end]
+    event_source = in_window if version_segment else fills
     event_fills = [
         row
-        for _, row in fills
+        for _, row in event_source
         if (at := utc(row["fill_ts"])) is not None and start <= at < end
     ]
     fill_keys = {row["trade_key"] for row in event_fills}
-    if "" in fill_keys:
+    catch_up_keys = {
+        row["trade_key"]
+        for _, row in in_window
+        if version_segment
+        and (at := utc(row["fill_ts"])) is not None
+        and START <= at < start
+    }
+    if "" in fill_keys or "" in catch_up_keys:
         raise ValueError(f"Missing trade key in {condition}")
     window_polls = [row for at, row in polls if start <= at < end]
     return {
@@ -279,6 +289,11 @@ def market_rows(rows, gaps, tokens, condition, start, end, grid):
         "fill_rows_by_receipt": len(in_window),
         "fill_rows_by_event_time": len(event_fills),
         "deduplicated_fills_by_event_time": len(fill_keys),
+        **(
+            {"deduplicated_pre_segment_fills_by_receipt": len(catch_up_keys)}
+            if version_segment
+            else {}
+        ),
         "trade_poll_rows": len(window_polls),
         "flagged_trade_poll_rows": sum(
             r["possibly_truncated"] == "True" or bool(r["error_type"])
@@ -387,7 +402,7 @@ def assess(rows, roster, origins, groups):
             ("pilot-0.5.0", SWITCH, END),
         ):
             grid = {s for s in scheduled(slot(a), b) if a < s + STEP}
-            version_bins[version] = counts(a, b, grid) | {
+            version_bins[version] = counts(a, b, grid, version_segment=True) | {
                 "capture_seconds": sum(
                     c["seconds"] for c in capture if c["version"] == version
                 )
@@ -490,6 +505,7 @@ def main():
             "known_limitations": [
                 "The main denominator starts at the registered immutable YES event time, not logger startup.",
                 "Version splits are diagnostics; a clock slot spanning the switch can appear in both segment denominators.",
+                "Version fill counts require both clocks in segment. In-window earlier exchange events are shown separately under the version that received them.",
                 "Capture spans reflect completed run metadata (first to last capture), not continuous per-market presence.",
                 "Fill events count only rows received in the first-read capture window; late arrivals are not evaluated.",
                 "The event-time bins include catch-up fills where the exchange time is in-bin; those rows do not restore earlier capture. Observed-window counts restrict both clocks to the reported capture window.",

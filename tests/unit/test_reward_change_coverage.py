@@ -3,6 +3,7 @@ from collections import defaultdict
 from scripts.reward_change_coverage import (
     END,
     START,
+    SWITCH,
     market_rows,
     scheduled,
     summarize_clocks,
@@ -95,3 +96,23 @@ def test_counts_deduplicate_and_require_both_valid_tokens_without_bridging_gaps(
     assert counts["fill_rows_by_event_time"] == 2
     assert counts["deduplicated_fills_by_event_time"] == 1
     assert counts["gap_rows"] == 1
+
+
+def test_post_switch_catch_up_is_not_attributed_to_the_old_logger():
+    rows = defaultdict(list)
+    old_event = {"trade_key": "catch-up", "fill_ts": "2026-11-23T13:21:19Z"}
+    new_event = {"trade_key": "new", "fill_ts": "2026-11-23T13:25:13Z"}
+    receipt = utc("2026-11-23T13:25:30Z")
+    rows["fills"] = [(receipt, old_event), (receipt, old_event), (receipt, new_event)]
+
+    def counts(start, end, **kwargs):
+        return market_rows(
+            rows, [], {"Y", "N"}, "condition", start, end, set(), **kwargs
+        )
+
+    old_logger = counts(START, SWITCH, version_segment=True)
+    assert old_logger["deduplicated_fills_by_event_time"] == 0
+    new_logger = counts(SWITCH, END, version_segment=True)
+    assert new_logger["deduplicated_fills_by_event_time"] == 1
+    assert new_logger["deduplicated_pre_segment_fills_by_receipt"] == 1
+    assert counts(START, END)["deduplicated_fills_by_event_time"] == 2
