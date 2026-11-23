@@ -755,13 +755,22 @@ def test_preparation_lead_and_grace_respect_measured_pair_and_thirty_minute_ceil
 
 
 @pytest.mark.parametrize("prior_offset", [None, -60, 430])
+@pytest.mark.parametrize("incumbent_excluded", [False, True])
 def test_paused_rotation_preserves_earliest_trade_backfill_bound(
-    tmp_path, prior_offset
+    tmp_path, prior_offset, incumbent_excluded
 ):
     old_root, new_root, config, next_config, clock, client, _ = rotation_fixture(
-        tmp_path
+        tmp_path, changed_tokens=incumbent_excluded
     )
     clock.exit_at, client.change_at, client.delay = None, None, 200
+    if incumbent_excluded:
+        for root, pilot_id, excluded in (
+            (old_root, config["pilot_id"], {"c0": stamp(clock.wall())}),
+            (new_root, next_config["pilot_id"], {}),
+        ):
+            state = RunStore(root, pilot_id, config["raw_cap_bytes"], None)
+            state.state["excluded"] = excluded
+            state.save()
     for value, path in (
         (config, old_root / "bounded-config.json"),
         (next_config, new_root / "rotation-config.json"),
@@ -805,9 +814,22 @@ def test_paused_rotation_preserves_earliest_trade_backfill_bound(
         if before is not None
         else old["capture_finished_at"]
     )
-    first = min(polls, key=lambda row: row["collected_at"])
+    incumbent_polls = [
+        row
+        for row in previous_rows(old_root, "trade_polls")
+        if row["run_id"] == old["run_id"] and row["condition_id"] == "c0"
+    ]
+    assert bool(incumbent_polls) is not incumbent_excluded
+    first = min(
+        (row for row in polls if row["condition_id"] == "c0"),
+        key=lambda row: row["collected_at"],
+    )
+    if incumbent_excluded:
+        expected = before if before is not None else first["poll_window_end"]
     assert first["poll_window_start"] == expected
-    assert first["poll_window_start_unknown"] == "False"
+    assert first["poll_window_start_unknown"] == str(
+        incumbent_excluded and before is None
+    )
 
 
 @pytest.mark.parametrize("wake_at", [430, 530])

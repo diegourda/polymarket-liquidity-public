@@ -41,8 +41,10 @@ no new book/trade polls are scheduled. Raw WS/HTTP and transport evidence contin
 to be archived under the incumbent until B, subject to the same caps. The next
 run resumes admission with explicit `planned_job_boundary` gap bounds, resync
 required, and trade backfill from the incumbent's actual capture end. On rotation,
-shared markets retain the earlier of that bound and restored destination history;
-fresh destination markets absent from the incumbent remain explicitly unknown. Late
+markets actually polled by the incumbent retain the earlier of that bound and
+restored destination history. Markets without an incumbent poll (including
+markets excluded throughout capture) keep restored destination history or the
+existing explicitly unknown bound; roster membership alone is not coverage. Late
 normalized receipts inside the gap remain excluded/countable even after B;
 unadmitted fills do not poison the in-process dedupe set. This fallback does not
 end the session merely because a logical target was missed. Approved-window

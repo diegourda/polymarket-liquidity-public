@@ -1043,7 +1043,9 @@ class Session:
             }
         elif "boundary_gap_after_seconds" in previous:
             incumbent = self.contexts[previous["run_id"]]["runner"]
-            for condition in self.runner.markets.keys() & incumbent.markets.keys():
+            for condition in self.runner.markets:
+                if condition not in incumbent.last_poll:
+                    continue
                 restored = self.runner.previous_capture_ends.get(condition)
                 handoff = previous["capture_finished_at"]
                 if restored is None or utc_seconds(handoff) < utc_seconds(restored):
