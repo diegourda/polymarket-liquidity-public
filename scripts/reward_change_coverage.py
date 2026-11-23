@@ -119,11 +119,12 @@ def release_rows(manifests):
     for path in manifests:
         payload = path.read_bytes()
         manifest = json.loads(payload)
+        pilots = set(manifest.get("pilot_ids", [manifest.get("pilot_id")]))
         shard = path.with_name(manifest["shard"])
         with shard.open("rb") as fh:
             actual = hashlib.file_digest(fh, "sha256").hexdigest()
         if (
-            manifest["pilot_id"] != PILOT
+            PILOT not in pilots
             or actual != manifest["shard_sha256"]
             or shard.stat().st_size != manifest["shard_bytes"]
         ):
@@ -160,11 +161,12 @@ def release_rows(manifests):
                 if digest(raw) != file["sha256"] or len(raw) != file["bytes"]:
                     raise ValueError(f"File checksum or length mismatch: {member}")
                 for row in csv_rows(raw):
-                    if row["pilot_id"] != PILOT:
+                    if row["pilot_id"] not in pilots:
                         raise ValueError(f"Unexpected pilot in {member}")
-                    rows[table].append(
-                        {k: row.get(k, "") for k in FIELDS[table].split()}
-                    )
+                    if row["pilot_id"] == PILOT:
+                        rows[table].append(
+                            {k: row.get(k, "") for k in FIELDS[table].split()}
+                        )
     return rows, inputs
 
 
