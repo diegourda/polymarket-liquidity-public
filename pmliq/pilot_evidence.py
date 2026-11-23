@@ -87,6 +87,17 @@ class Evidence:
             else:
                 self.incidents[incident]["pending"].update(scope)
                 state = "updated"
+            current = self.incidents[incident]
+            boundary = meta.get(
+                "last_loss_received_mono_ns", meta.get("received_mono_ns")
+            )
+            previous = current.get("loss_received_mono_ns")
+            if boundary is not None and (previous is None or boundary > previous):
+                current["loss_received_mono_ns"] = boundary
+                current["loss_clock_id"] = meta.get("clock_id", CLOCK_ID)
+                current["observed"] = {
+                    key for key in current["observed"] if key[1] != "ws_frame_observed"
+                }
             onset = meta.get("loss_onset_at")
             self.write(
                 "ws_incident_events",
@@ -110,6 +121,18 @@ class Evidence:
     def recovery(self, token, kind, meta, request_id=None, sha=None, clear=False):
         with self.lock:
             for incident in self.ids(token):
+                if kind == "ws_frame_observed":
+                    current = self.incidents[incident]
+                    boundary = current.get("loss_received_mono_ns")
+                    received = meta.get("received_mono_ns")
+                    if (
+                        boundary is None
+                        or received is None
+                        or received <= boundary
+                        or meta.get("clock_id", CLOCK_ID)
+                        != current.get("loss_clock_id")
+                    ):
+                        continue
                 key = (token, kind, meta.get("ws_connection_id", self.connection_id))
                 if key in self.incidents[incident]["observed"] and not clear:
                     continue

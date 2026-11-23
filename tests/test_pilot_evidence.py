@@ -111,7 +111,7 @@ def test_callback_identity_clock_and_bounded_overflow():
     socket.message(None, " first ")
     socket.message(None, "lost")
     socket.message(None, "also lost")
-    frame, overflow = socket.drain()
+    overflow, frame = socket.drain()
     assert frame[1] == " first "
     assert frame[3]["received_mono_ns"] == 1
     assert overflow[1] == {"count": 2}
@@ -119,6 +119,38 @@ def test_callback_identity_clock_and_bounded_overflow():
     assert overflow[3]["loss_onset_mono_ns"] == 2
     assert overflow[3]["ws_connection_id"] == frame[3]["ws_connection_id"]
     assert socket.drain() == []
+
+
+@pytest.mark.parametrize("already_open", [False, True])
+def test_overflow_recovery_rejects_queued_frames_before_last_loss(runner, already_open):
+    if already_open:
+        meta = dict(
+            receipt(lambda: 1, lambda: 5),
+            ws_connection_id=runner.evidence.connection_id,
+        )
+        runner.process_events([("ws_drop", {}, meta["received_at"], meta)])
+    times = iter([10, 20, 30, 40, 50, 60])
+    socket = MarketSocket(
+        ["t0", "n0"], max_queue=2, wall=lambda: 1, mono_ns=lambda: next(times)
+    )
+    socket.ws_session_id = runner.evidence.session_id
+    socket.ws_connection_id = runner.evidence.connection_id
+    payload = json.dumps(dict(event_type="last_trade_price", asset_id="t0"))
+    for _ in range(4):
+        socket.message(None, payload)
+    batch = socket.drain(limit=1)
+    assert batch[0][0] == "ws_message_drop"
+    runner.process_events(batch)
+    assert not records(runner, "ws_token_recovery")
+    socket.message(None, payload)
+    runner.process_events(socket.drain())
+    recovered = records(runner, "ws_token_recovery")
+    assert len(recovered) == 1
+    assert recovered[0]["received_mono_ns"] == "50"
+    assert recovered[0]["evidence_kind"] == "ws_frame_observed"
+    socket.message(None, payload)
+    runner.process_events(socket.drain())
+    assert len(records(runner, "ws_token_recovery")) == 1
 
 
 def test_subscription_changes_failures_and_close_intent():

@@ -52,6 +52,9 @@ class MarketSocket:
                         loss_onset_mono_ns=meta["received_mono_ns"],
                         onset_basis="first_queue_rejection",
                     )
+                self.overflow_meta["last_loss_received_mono_ns"] = meta[
+                    "received_mono_ns"
+                ]
 
     def subscribe(self, app, tokens, action="initial"):
         if action not in ("initial", "subscribe", "unsubscribe"):
@@ -147,11 +150,6 @@ class MarketSocket:
 
     def drain(self, limit=1000):
         result = []
-        while len(result) < limit:
-            try:
-                result.append(self.events.get_nowait())
-            except queue.Empty:
-                break
         with self.lock:
             if self.drops:
                 meta = self.overflow_meta
@@ -164,6 +162,11 @@ class MarketSocket:
                     )
                 )
                 self.drops, self.overflow_meta = 0, None
+            for _ in range(limit):
+                try:
+                    result.append(self.events.get_nowait())
+                except queue.Empty:
+                    break
         return result
 
     def stop(self, reason="unspecified", intent="unknown"):
