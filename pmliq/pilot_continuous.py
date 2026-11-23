@@ -247,6 +247,30 @@ class ContinuousPilot(Pilot):
         owner = self.receipt_owners.get(self.receipt_run(row), self)
         return Pilot.book(owner, book, source, at, meta)
 
+    def start_socket(self):
+        factory = getattr(
+            self.socket_factory, "continuous_original", self.socket_factory
+        )
+
+        def fenced_factory(tokens):
+            socket = factory(tokens)
+            socket.receipt_lock = threading.RLock()
+
+            def synchronize(method):
+                def call(*args, **kwargs):
+                    with socket.receipt_lock:
+                        return method(*args, **kwargs)
+
+                return call
+
+            for name in ("message", "close", "error", "open", "subscribe", "emit"):
+                setattr(socket, name, synchronize(getattr(socket, name)))
+            return socket
+
+        fenced_factory.continuous_original = factory
+        self.socket_factory = fenced_factory
+        return super().start_socket()
+
     def fetch_pass(self):
         recording = Recording(self)
         try:
@@ -841,7 +865,7 @@ class Session:
         self.runner.events(full=True)
         self.check_boundary_deadline()
         self.last_pair_duration = self.clock() - self.pair_started
-        with self.runner.write_lock:
+        with self.runner.socket.receipt_lock, self.runner.write_lock:
             boundary_wall, boundary_ns, mono = self.wall(), self.mono_ns(), self.clock()
             boundary = stamp(boundary_wall)
             self.exit_requested = (self.root / "EXIT_AT_BOUNDARY").exists()
@@ -937,7 +961,12 @@ class Session:
                     )
         for manifest, futures in list(self.retiring):
             if all(future.done() for future in futures):
-                self.runner.events(full=True)
+                batch = []
+                with self.runner.socket.receipt_lock:
+                    while rows := self.runner.socket.drain():
+                        batch.extend(rows)
+                self.runner.process_events(batch)
+                self.runner.sampling_gap()
                 self.seal(manifest)
                 self.runner.raw_seen_by_run.pop(manifest["run_id"], None)
                 self.retiring.remove((manifest, futures))

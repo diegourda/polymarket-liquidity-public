@@ -249,6 +249,48 @@ def test_deadline_never_admits_or_consumes_prepared_rotation(
     assert (old_root / "ROTATE_TO.json").exists()
 
 
+def test_pre_boundary_ws_receipt_blocks_retirement_fence_until_enqueued(tmp_path):
+    config, clock, client = fixture(tmp_path)
+    ready, release = threading.Event(), threading.Event()
+
+    class DelayedSocket(Socket):
+        def message(self, app, payload):
+            meta = dict(received_at=stamp(clock.wall()), received_mono_ns=clock.ns())
+            ready.set()
+            assert release.wait(5)
+            self.emit("frame", payload, meta)
+
+    store = ContinuousStore(tmp_path, config["pilot_id"], config["raw_cap_bytes"], None)
+    frozen, _ = frozen_roster(tmp_path, config["pilot_id"])
+    runner = ContinuousPilot(
+        store,
+        frozen,
+        config,
+        "old",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        DelayedSocket,
+        clock.ns,
+    )
+    runner.start_socket()
+    thread = threading.Thread(target=runner.socket.message, args=(None, "[]"))
+    thread.start()
+    try:
+        assert ready.wait(5)
+        lock = getattr(runner.socket, "receipt_lock", threading.RLock())
+        acquired = lock.acquire(timeout=0.02)
+        if acquired:
+            lock.release()
+        assert not acquired, "a pre-B producer must publish before retirement can fence"
+    finally:
+        release.set()
+        thread.join(5)
+        runner.events(full=True)
+        store.close()
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,
