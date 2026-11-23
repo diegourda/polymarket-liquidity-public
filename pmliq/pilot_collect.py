@@ -433,14 +433,19 @@ class Pilot:
                 self.evidence.observe_lifecycle(
                     condition, gamma_by_id[condition], observations[condition]
                 )
-        for condition, market in self.markets.items():
-            gamma = gamma_by_id.get(condition)
-            if gamma is None:
-                self.gap("metadata_missing", condition)
-                continue
-            self.safe(
-                lambda: self.market_settings(market, gamma, phase), "market_settings"
-            )
+        try:
+            for condition, market in self.markets.items():
+                gamma = gamma_by_id.get(condition)
+                if gamma is None:
+                    self.gap("metadata_missing", condition)
+                    continue
+                self.safe(
+                    lambda: self.market_settings(market, gamma, phase),
+                    "market_settings",
+                )
+        except Deadline:
+            self.check_market_changes()
+            raise
         self.check_market_changes()
 
     def market_settings(self, market, gamma, phase):

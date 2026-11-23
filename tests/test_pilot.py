@@ -1729,6 +1729,55 @@ def test_settings_reobservation_preserves_first_exclusion(tmp_path, change):
     assert all(r["excluded"] == "True" for r in rows if r["condition_id"] == "c0")
 
 
+@pytest.mark.parametrize("changed_count", [1, 2])
+@pytest.mark.parametrize("deadline_at", ["market", "token"])
+def test_settings_deadline_honors_already_observed_change_stop(
+    tmp_path, changed_count, deadline_at
+):
+    client, config = prepare(tmp_path, count=5)
+    manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        manifest,
+        config,
+        "baseline",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.refresh("baseline")
+    original_get = client.get
+    changed_tokens = {f"{side}{i}" for i in range(changed_count) for side in ("t", "n")}
+
+    def get(url, **params):
+        if deadline_at == "market" and url.endswith("/markets/c3"):
+            raise Deadline()
+        if url.endswith("/fee-rate"):
+            if deadline_at == "token" and params["token_id"] == "t3":
+                raise Deadline()
+            if params["token_id"] in changed_tokens:
+                return {"base_fee": 5}
+        return original_get(url, **params)
+
+    client.get = get
+    result = run(tmp_path, client, clock)
+    assert result["status"] == ("stopped" if changed_count == 2 else "deadline")
+    assert result["capture_started_at"] is None
+    assert (tmp_path / "STOP.json").exists() == (changed_count == 2)
+    if changed_count == 2:
+        reason = "rule_fee_reward_change_over_20_percent"
+        assert result["stop_reason"] == reason
+        assert json.loads((tmp_path / "STOP.json").read_text())["reason"] == reason
+    rows = [
+        r for r in previous_rows(tmp_path, "fees") if r["run_id"] == result["run_id"]
+    ]
+    assert {r["condition_id"] for r in rows} == {"c0", "c1", "c2"}
+    assert previous_rows(tmp_path, "quotes") == []
+
+
 def test_next_job_stops_from_persisted_combined_changes_before_requests(tmp_path):
     client, config = prepare(tmp_path, count=5)
     store = Store(tmp_path, config["pilot_id"])
