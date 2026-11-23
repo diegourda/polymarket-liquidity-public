@@ -20,6 +20,8 @@ Poke reported pilot `public-postchange-20261123`: continuous back-to-back 30-min
 
 **Authorized storage.** Poke redirected the initial `data-postchange` plan: raw stays on the logger VM and is archived as hourly private repository release-asset shards under tag `public-postchange-20261123-raw`, with SHA-256 manifests. No Hugging Face backup is available because the logger has no credential; the missing backup is logged as a deviation from the [21 November post-pilot storage decision](2026-11-21-post-pilot-raw-data-storage.md). Git holds only manifests, gap logs and summaries, not raw data. No new exception or redistribution is authorized.
 
+**Collection deviation (23 November, 13:04 UTC, as reported by Poke).** The approved `raw_cap_bytes` rose from 1.2 GB to 1.9 GB starting with the second post-change run. The logger reports growth of about 0.57 MB/min (about 820 MB/day), above the planned 565 MB/day; at that rate the original cap would have stopped the 48-hour run around hour 35. This is an operational byte count, not an outcome or coverage check.
+
 | Risk | Severity and evidence | Possible bias and disposition |
 |---|---|---|
 | Timing and concurrent change | **BLOCKER** for attribution. The settings sweep only brackets the rate change; EX-002 is a published rollout plan, not verified execution. | Misalignment can dilute or misattribute the contrast. Leave the timing interval out, end the primary window at 13:30 UTC, and check institutional timing and the separately labeled rollout sensitivity. |
