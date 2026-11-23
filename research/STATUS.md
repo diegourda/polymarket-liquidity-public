@@ -2,7 +2,7 @@
 
 ## 23 November 2026 UTC — reward-rate event-study pre-registration
 
-The [version 1 protocol](identification_cards/2026-11-23-reward-change-event-study.md) fixes a pre-ExchangeV3 comparison for five reward-rate cuts, a separate descriptive raise case, and a secondary across-rollout comparison. No post-change outcomes were opened. The [decision](decisions/2026-11-23-reward-change-event-study.md) pins the inputs and records the reported logger plan and authorized storage. Gate 0 remains **OPEN**; no comparison or outcome analysis is authorized by this record.
+The [version 1.1 protocol](identification_cards/2026-11-23-reward-change-event-study.md) fixes a pre-ExchangeV3 comparison for five reward-rate cuts, a separate descriptive raise case, and a secondary across-rollout comparison. The [same-day amendment](decisions/2026-11-23-reward-change-event-study.md) records comparator eligibility, the reported late start and the storage deviation. No post-change outcomes were opened. Gate 0 remains **OPEN**; no comparison or outcome analysis is authorized by this record.
 
 ## 22 November 2026 UTC — scoped Geo forward-roster feasibility record
 
