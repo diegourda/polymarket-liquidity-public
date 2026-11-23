@@ -7,11 +7,12 @@ import pytest
 import requests
 
 from pmliq.history import previous_rows
+from pmliq.pilot_archive import previous_capture_ends
 from pmliq.pilot_collect import Pilot, VERSION, frozen_roster
 from pmliq.pilot_evidence import CLOCK_ID, receipt, token_hash
 from pmliq.pilot_io import JobStorageLimit, PublicClient, StopPilot, Store
 from pmliq.pilot_ws import MarketSocket
-from test_pilot import Clock, Socket, prepare, refresh_runner
+from test_pilot import Clock, Socket, prepare, refresh_runner, run
 
 
 @pytest.fixture
@@ -37,6 +38,38 @@ def runner(tmp_path):
 
 def records(runner, table):
     return previous_rows(runner.store.root, table)
+
+
+def test_capture_end_survives_rejected_close_evidence(tmp_path, monkeypatch):
+    client, config = prepare(tmp_path)
+    clock = Clock()
+
+    class ClosingSocket(Socket):
+        close_request = None
+
+        def stop(self, reason, intent):
+            self.events.append(("ws_close_requested", {}, "2026-11-21T12:00:00Z"))
+
+    original = Store.write
+
+    def write(store, table, rows, run_id, control=False):
+        if table == "ws_events" and rows[0]["event_type"] == "ws_close_requested":
+            store.cap_exceeded = True
+            store.cap_error = JobStorageLimit("job_size_cap_bytes=28000000")
+        return original(store, table, rows, run_id, control=control)
+
+    monkeypatch.setattr(Store, "write", write)
+    result = run(tmp_path, client, clock, socket=ClosingSocket, minutes=0.2)
+    assert result["status"] == "storage_limited"
+    assert result["capture_started_at"] and result["capture_finished_at"]
+    saved = json.loads(
+        (tmp_path / "run_manifests" / f"{result['run_id']}.json").read_text()
+    )
+    assert saved["capture_finished_at"] == result["capture_finished_at"]
+    assert (
+        previous_capture_ends(tmp_path, config["pilot_id"])["c0"]
+        == result["capture_finished_at"]
+    )
 
 
 def test_callback_identity_clock_and_bounded_overflow():

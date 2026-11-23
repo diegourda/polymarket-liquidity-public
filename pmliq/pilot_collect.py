@@ -1338,10 +1338,12 @@ class Pilot:
                         if not future.cancelled():
                             self.safe(future.result, "trades")
             finally:
-                self.stop_socket(self.shutdown_reason, "planned")
-                self.events(full=True)
-                self.evidence.finish()
-                self.capture_finished_at = stamp(self.wall())
+                try:
+                    self.stop_socket(self.shutdown_reason, "planned")
+                    self.events(full=True)
+                    self.evidence.finish()
+                finally:
+                    self.capture_finished_at = stamp(self.wall())
 
 
 def pilot(
