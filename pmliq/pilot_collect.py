@@ -434,8 +434,6 @@ class Pilot:
                     condition, gamma_by_id[condition], observations[condition]
                 )
         for condition, market in self.markets.items():
-            if condition in self.store.state["excluded"]:
-                continue
             gamma = gamma_by_id.get(condition)
             if gamma is None:
                 self.gap("metadata_missing", condition)
@@ -443,6 +441,7 @@ class Pilot:
             self.safe(
                 lambda: self.market_settings(market, gamma, phase), "market_settings"
             )
+        self.check_market_changes()
 
     def market_settings(self, market, gamma, phase):
         clob = self.client.get(CLOB + "/markets/" + market["condition_id"])
@@ -588,8 +587,6 @@ class Pilot:
             ],
         )
         self.store.save()
-
-        self.check_market_changes()
 
     def active_tokens(self):
         return [

@@ -1245,6 +1245,7 @@ def test_pilot_regimes_do_not_contaminate_legacy_history(tmp_path):
         "initial",
         "initial",
         "fee_or_reward_change",
+        "fee_or_reward_change",
     ]
     assert changes([legacy], previous_rows(tmp_path, "fee_regimes")) == []
 
@@ -1643,6 +1644,54 @@ def test_combined_market_change_threshold_uses_frozen_markets(tmp_path, change):
     assert "c1" in reloaded.state["rule_changes"]
 
 
+@pytest.mark.parametrize("phase", ["start", "end"])
+@pytest.mark.parametrize("missing", [None, "gamma", "clob"])
+@pytest.mark.parametrize("already_excluded", [False, True])
+def test_settings_pass_finishes_roster_before_change_stop(
+    tmp_path, monkeypatch, phase, missing, already_excluded
+):
+    runner, client, _ = refresh_runner(tmp_path, 5)
+    runner.refresh("baseline")
+    runner.run_id = phase
+    if already_excluded:
+        runner.store.state["excluded"]["c0"] = "2026-11-21T12:00:05Z"
+    if missing == "gamma":
+        client.markets = client.markets[:-1]
+    original_get = client.get
+
+    def get(url, **params):
+        if missing == "clob" and url.endswith("/markets/c4"):
+            raise requests.HTTPError("unavailable")
+        if url.endswith("/fee-rate") and params["token_id"] in ("t1", "t2"):
+            return {"base_fee": 5}
+        return original_get(url, **params)
+
+    client.get = get
+    expected = {f"{side}{i}" for i in range(4 if missing else 5) for side in ("t", "n")}
+    original_check = runner.check_market_changes
+    checks = []
+
+    def check():
+        for table in ("fees", "markets", "crosswalk"):
+            rows = previous_rows(tmp_path, table)
+            assert {r["token_id"] for r in rows if r["run_id"] == phase} == expected
+        checks.append(True)
+        original_check()
+
+    monkeypatch.setattr(runner, "check_market_changes", check)
+    reason = "rule_fee_reward_change_over_20_percent"
+    with pytest.raises(StopPilot, match=reason):
+        runner.safe(lambda: runner.refresh(phase), "metadata_" + phase)
+    assert checks == [True]
+    assert json.loads((tmp_path / "STOP.json").read_text())["reason"] == reason
+    missing_gaps = [
+        r
+        for r in previous_rows(tmp_path, "gaps")
+        if r["gap_type"] == "metadata_missing"
+    ]
+    assert [r["reason"] for r in missing_gaps] == (["c4"] if missing == "gamma" else [])
+
+
 def test_next_job_stops_from_persisted_combined_changes_before_requests(tmp_path):
     client, config = prepare(tmp_path, count=5)
     store = Store(tmp_path, config["pilot_id"])
@@ -1662,7 +1711,7 @@ def test_next_job_stops_from_persisted_combined_changes_before_requests(tmp_path
 
 @pytest.mark.parametrize("change", ["fee", "reward"])
 def test_triggering_observations_are_persisted_before_global_stop(tmp_path, change):
-    client, config = prepare(tmp_path)
+    client, config = prepare(tmp_path, count=5)
     manifest, _ = frozen_roster(tmp_path, config["pilot_id"])
     clock = Clock()
     runner = Pilot(
@@ -1683,7 +1732,7 @@ def test_triggering_observations_are_persisted_before_global_stop(tmp_path, chan
         original_get = client.get
 
         def get(url, **params):
-            if url.endswith("/markets/c0"):
+            if "/markets/c" in url:
                 return {
                     "maker_base_fee": 0,
                     "taker_base_fee": 0,
@@ -1698,9 +1747,12 @@ def test_triggering_observations_are_persisted_before_global_stop(tmp_path, chan
     triggering = {}
     for table in ("fees", "markets", "crosswalk"):
         rows = previous_rows(tmp_path, table)
-        assert len(rows) == 3
+        assert len(rows) == 20
         current = [r for r in rows if r["run_id"] == result["run_id"]]
-        assert len(current) == 1
+        assert len(current) == 10
+        assert {r["condition_id"] for r in current} == {f"c{i}" for i in range(5)}
+        if table != "crosswalk":
+            assert all(r["phase"] == "start" for r in current)
         triggering[table] = current[0]
         if table != "markets":
             assert current[0]["excluded"] == "True"
@@ -1712,7 +1764,9 @@ def test_triggering_observations_are_persisted_before_global_stop(tmp_path, chan
         assert json.loads(triggering["markets"]["clob"])["rewards"] == fee["rewards"]
     assert (tmp_path / "STOP.json").exists()
     assert run(tmp_path, client, clock)["reason"] == "existing_STOP_marker"
-    assert len(previous_rows(tmp_path, "fees")) == 3
+    assert result["capture_started_at"] is None
+    assert previous_rows(tmp_path, "quotes") == []
+    assert len(previous_rows(tmp_path, "fees")) == 20
 
 
 def test_buffered_store_compresses_and_counts_existing_disk_bytes(tmp_path):
