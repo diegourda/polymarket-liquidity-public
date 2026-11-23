@@ -829,9 +829,10 @@ class Session:
             self.runner.run_id = self.current["run_id"]
             self.runner.seen_http.clear()
         self.mark_capture(self.current, boundary, mono, boundary_ns)
-        self.runner.previous_capture_ends = {
-            condition: boundary for condition in self.runner.markets
-        }
+        if "rotated_from" not in self.current:
+            self.runner.previous_capture_ends = {
+                condition: boundary for condition in self.runner.markets
+            }
         self.runner.last_poll.clear()
         self.runner.last_poll_started.clear()
         self.runner.poll_window_unknown.clear()

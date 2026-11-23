@@ -494,6 +494,50 @@ def test_rotation_start_stop_only_marks_destination_and_completes_pass(tmp_path)
     assert (new_root / "STOP.json").exists()
 
 
+def test_rotation_retains_destination_trade_backfill_bounds(tmp_path):
+    old_root, new_root, _, config, clock, client, _ = rotation_fixture(tmp_path)
+    before = stamp(clock.epoch - 600)
+    folder = new_root / "run_manifests"
+    folder.mkdir()
+    (folder / "historical.json").write_text(
+        json.dumps(
+            dict(
+                run_id="historical",
+                pilot_id=config["pilot_id"],
+                started_at=before,
+                capture_finished_at=before,
+            )
+        )
+    )
+    disk = RunStore(new_root, config["pilot_id"], config["raw_cap_bytes"], None)
+    disk.write(
+        "trade_polls",
+        [
+            dict(
+                run_id="historical",
+                pilot_id=config["pilot_id"],
+                condition_id="c0",
+                collected_at=before,
+            )
+        ],
+        "historical",
+        control=True,
+    )
+    collect(old_root, clock, client)
+    polls = [
+        row
+        for row in previous_rows(new_root, "trade_polls")
+        if row["run_id"] != "historical"
+    ]
+    assert (
+        polls
+        and min(polls, key=lambda row: utc_seconds(row["collected_at"]))[
+            "poll_window_start"
+        ]
+        == before
+    )
+
+
 def test_rotation_requested_during_provisional_start_refetches_before_handoff(tmp_path):
     old_root, new_root, _, _, clock, client, _ = rotation_fixture(tmp_path)
     control = old_root / "ROTATE_TO.json"
