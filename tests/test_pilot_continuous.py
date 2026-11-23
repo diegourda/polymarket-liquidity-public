@@ -214,7 +214,7 @@ def test_short_approved_window_still_observes_terminal_end_settings(tmp_path):
     assert len(manifests(tmp_path)) == 1
 
 
-@pytest.mark.parametrize("crossing", ["fetch", "replay", "drain"])
+@pytest.mark.parametrize("crossing", ["fetch", "replay", "drain", "receipt_fence"])
 def test_deadline_never_admits_or_consumes_prepared_rotation(
     tmp_path, monkeypatch, crossing
 ):
@@ -237,7 +237,22 @@ def test_deadline_never_admits_or_consumes_prepared_rotation(
         def events(runner, full=False):
             result = original(runner, full)
             if full and client.gamma_calls >= 3:
-                clock.elapsed = 121
+                if crossing == "drain":
+                    clock.elapsed = 121
+                else:
+
+                    class DeadlineLock:
+                        entered = False
+
+                        def __enter__(self):
+                            if not self.entered:
+                                clock.elapsed = 121
+                                self.entered = True
+
+                        def __exit__(self, *args):
+                            pass
+
+                    runner.socket.receipt_lock = DeadlineLock()
             return result
 
         monkeypatch.setattr(ContinuousPilot, "events", events)

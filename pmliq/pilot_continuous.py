@@ -876,6 +876,7 @@ class Session:
         self.check_boundary_deadline()
         self.last_pair_duration = self.clock() - self.pair_started
         with self.runner.socket.receipt_lock, self.runner.write_lock:
+            self.check_boundary_deadline()
             boundary_wall, boundary_ns, mono = self.wall(), self.mono_ns(), self.clock()
             boundary = stamp(boundary_wall)
             self.exit_requested = (self.root / "EXIT_AT_BOUNDARY").exists()
