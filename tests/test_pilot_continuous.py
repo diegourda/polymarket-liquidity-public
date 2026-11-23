@@ -12,7 +12,7 @@ import requests
 from pmliq.history import previous_rows
 from pmliq.pilot_archive import manifests
 from pmliq.pilot_collect import frozen_roster, outcome_tokens, pilot, stamp
-from pmliq.pilot_continuous import ContinuousPilot, MANIFEST_ONLY, continuous
+from pmliq.pilot_continuous import ContinuousPilot, MANIFEST_ONLY, Session, continuous
 from pmliq.pilot_continuous_store import ContinuousStore, RunStore
 from pmliq.pilot_evidence import CLOCK_ID, uid
 from pmliq.pilot_io import JobStorageLimit, PublicClient, StopPilot, utc_seconds
@@ -451,6 +451,22 @@ def test_cancelled_same_directory_start_keeps_drained_incumbent_frames(
     assert len(manifests(tmp_path)) == 1
     assert any(row["payload"] == payload for row in previous_rows(tmp_path, "raw_ws"))
     assert any("321" in row["bids"] for row in previous_rows(tmp_path, "quotes"))
+
+
+def test_shutdown_terminal_end_stop_finalizes_active_run(tmp_path, monkeypatch):
+    config, clock, client = fixture(tmp_path, exit_at=None, change_at=2)
+    config["end_utc"] = stamp(clock.wall() + 30)
+    path = tmp_path / "short-config.json"
+    path.write_text(json.dumps(config))
+    monkeypatch.setattr(Session, "boundary", lambda session: None)
+    result = collect(tmp_path, clock, client, config_path=path)
+    assert result["status"] == "stopped"
+    saved = manifests(tmp_path)
+    assert len(saved) == 1 and saved[0]["status"] == "stopped"
+    assert saved[0]["capture_finished_at"] is not None
+    assert {row["phase"] for row in previous_rows(tmp_path, "fees")} == {"start", "end"}
+    assert len(previous_rows(tmp_path, "fees")) == 4
+    assert (tmp_path / "STOP.json").exists()
 
 
 def collect(tmp_path, clock, client, **kwargs):

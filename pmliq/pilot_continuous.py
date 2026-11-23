@@ -1176,9 +1176,15 @@ class Session:
                 owner = self.stop_runner or self.runner
                 owner.stop_acquisition(exc)
                 if not isinstance(exc, JobStorageLimit):
-                    if self.current["status"] != "failed":
+                    if (
+                        self.preparing is not None
+                        and self.current["status"] != "failed"
+                    ):
                         self.current["status"] = "completed"
-                    self.preparing.update(
+                    target = (
+                        self.preparing if self.preparing is not None else self.current
+                    )
+                    target.update(
                         status="stopped",
                         stop_reason=owner.global_stop_reason or str(exc),
                     )
