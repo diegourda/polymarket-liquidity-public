@@ -469,6 +469,36 @@ def test_shutdown_terminal_end_stop_finalizes_active_run(tmp_path, monkeypatch):
     assert (tmp_path / "STOP.json").exists()
 
 
+def test_queued_rows_after_rejected_raw_part_cannot_persist_for_that_run(tmp_path):
+    store = ContinuousStore(tmp_path, "p", 2_000_000, 65536 + 8192)
+    gate = threading.Event()
+    raw = dict(
+        collected_at="2026-11-23T00:00:00Z",
+        payload="".join(
+            hashlib.sha256(str(i).encode()).hexdigest() for i in range(500)
+        ),
+    )
+    row = dict(collected_at=raw["collected_at"], raw_ws_sha256="missing-raw")
+    try:
+        store.submit(lambda: gate.wait())
+        store.write("raw_ws", [raw], "old")
+        store.submit(store.disk.flush)
+        store.write("book_events", [row], "old")
+        store.write("raw_ws", [row], "new")
+        store.submit(store.disk.flush)
+        store.write("gaps", [row], "old", control=True)
+        gate.set()
+        store.queue.join()
+        assert not previous_rows(tmp_path, "book_events")
+        assert store.disk.run_discarded["old"]["raw_ws"] == 1
+        assert store.disk.run_discarded["old"]["book_events"] == 1
+        assert store.disk.run_counts["new"]["raw_ws"] == 1
+        assert store.disk.run_counts["old"]["gaps"] == 1
+    finally:
+        gate.set()
+        store.close()
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,

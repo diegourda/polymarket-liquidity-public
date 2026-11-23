@@ -22,10 +22,15 @@ class RunStore(Store):
         self.run_covered = defaultdict(set)
         self.run_discarded = defaultdict(Counter)
         self.failed_run = None
+        self.run_cap_errors = {}
         self.run_order = {}
 
     def write(self, table, rows, run_id, control=False):
         self.run_order.setdefault(run_id, len(self.run_order))
+        if not control and run_id in self.run_cap_errors:
+            self.discarded_counts[table] += len(rows)
+            self.run_discarded[run_id][table] += len(rows)
+            raise JobStorageLimit(str(self.run_cap_errors[run_id]))
         if self.cap_exceeded and not control:
             self.run_discarded[run_id][table] += len(rows)
         return super().write(table, rows, run_id, control)
@@ -51,7 +56,9 @@ class RunStore(Store):
                         table, day, run_id, fields, self.pending[key], control
                     )
                 except StopPilot as exc:
-                    if not isinstance(exc, JobStorageLimit):
+                    if isinstance(exc, JobStorageLimit):
+                        self.run_cap_errors[run_id] = exc
+                    else:
                         self.cap_exceeded, self.cap_error = True, exc
                     failure = failure or exc
                     for discarded in list(self.pending):
