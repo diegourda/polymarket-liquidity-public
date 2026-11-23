@@ -185,6 +185,24 @@ def test_incumbent_job_cap_preserves_buffered_successor(tmp_path):
     assert not store.run_discarded["new"]
 
 
+def test_capture_budget_measures_compressed_parts_not_pending_estimates(tmp_path):
+    store = ContinuousStore(tmp_path, "p", 2_000_000, None)
+    try:
+        store.write(
+            "raw_ws",
+            [dict(collected_at="2026-11-23T00:00:00Z", payload="x" * 200000)],
+            "a",
+        )
+        store.queue.join()
+        assert store.usage["a"] < 65536
+        store.capture_usage("a", 65536)
+        store.queue.join()
+        assert store.disk.run_counts["a"]["raw_ws"] == 1
+        assert store.usage["a"] < 65536
+    finally:
+        store.close()
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,

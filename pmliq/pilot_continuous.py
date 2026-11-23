@@ -998,11 +998,8 @@ class Session:
                     raise Deadline
                 if self.clock() - self.current["_capture_mono"] >= self.span:
                     raise Deadline
-                usage = (
-                    self.store.usage[self.current["run_id"]]
-                    + self.store.run_queued[self.current["run_id"]]
-                )
                 capture_cap = self.config.get("job_capture_storage_bytes", 16000000)
+                usage = self.store.capture_usage(self.current["run_id"], capture_cap)
                 if usage >= capture_cap:
                     raise JobStorageLimit(
                         f"capture_output_target_bytes={capture_cap}; boundary_not_ready"

@@ -118,6 +118,7 @@ class ContinuousStore:
         self.closed_runs = set()
         self.run_queued = Counter()
         self.usage = Counter()
+        self.flush_scheduled = False
         self.latest_state = None
         self.state_scheduled = False
         self.owner = lambda: None
@@ -178,12 +179,33 @@ class ContinuousStore:
             finally:
                 self.state["raw_bytes"] = self.disk.state["raw_bytes"]
                 usage = self.disk.run_bytes.copy()
-                for key, pending in self.disk.pending_sizes.items():
-                    usage[key[2]] += pending
                 self.usage = usage
                 with self.lock:
                     self.queued_bytes -= size
                 self.queue.task_done()
+
+    def capture_usage(self, run_id, limit):
+        with self.lock:
+            estimated = (
+                self.usage[run_id]
+                + self.run_queued[run_id]
+                + sum(
+                    size
+                    for key, size in list(self.disk.pending_sizes.items())
+                    if key[2] == run_id
+                )
+            )
+            if estimated >= limit and not self.flush_scheduled:
+                self.flush_scheduled = True
+
+                def persist():
+                    try:
+                        self.disk.flush()
+                    finally:
+                        self.flush_scheduled = False
+
+                self.submit(persist)
+        return self.usage[run_id]
 
     def write(self, table, rows, run_id, control=False):
         if not rows:
