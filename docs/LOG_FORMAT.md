@@ -1,5 +1,89 @@
 # Research log contract (v1)
 
+## Opt-in continuous logical runs
+
+`python -m pmliq pilot --continuous` keeps one HTTP transport, one state owner,
+and (unless recovery or token membership requires replacement) one WS connection.
+Without this flag the one-shot code path is unchanged. This mode does not start
+collection automatically, extend the approved window, rotate data directories,
+or change any data-table fields, endpoints, sampling intervals or stop thresholds.
+
+The first run performs the existing cold-start admission/settings pass and
+opening `planned_job_boundary` observation. While acquisition continues, a
+single settings worker fetches an END pass for the incumbent and then a START
+pass for its successor. The collector replays each recorded result through the
+existing settings logic: observations for excluded markets are retained, and
+the market-change threshold is checked after the complete observable pass (or
+before propagating a settings deadline). Settings/lifecycle rows belong to their
+respective logical run; HTTP/raw transport evidence belongs to its receipt run.
+Lifecycle initial/change tracking is per logical run. Fill `trade_key` dedupe,
+WS sampling and incident state persist across healthy boundaries.
+
+The initial lead is `max(60 seconds, 3 * cold-start pass duration)`; thereafter
+it is `max(60 seconds, 1.5 * last measured pass-pair duration)`. If the lead is
+longer than the requested span, preparation starts immediately. B is sampled
+on the collector after applying the successor START pass, once incumbent trade
+polls have completed. New trade submissions briefly wait for those polls;
+WS/book acquisition continues. At B, old capture end equals new capture start;
+new polls use B as `previous_capture_end`. A pass that cannot complete in time
+ends the session with deadline evidence rather than silently extending the
+capture span. Near the configured capture-byte target, preparation starts early;
+reaching that target without a ready boundary ends storage-limited. Per-run total
+caps (including the existing 64 KiB control reserve), the global cap and window
+remain authoritative.
+
+Captured rows route by original monotonic receipt where available, otherwise
+receipt UTC, otherwise their existing processing UTC (receipt remains explicitly
+unknown). Equality at B belongs to the successor. A poll is not split or assigned
+an invented receipt. In-flight books may straddle B; each response retains its
+own timing. Retirement waits for those pre-boundary workers and drains queued WS
+events before sealing the old run. A late old receipt after sealing is an error,
+not permission to rewrite its immutable manifest. Every part retains its own
+logical `run_id`. There is no planned outage row between healthy logical runs.
+If exclusions change the subscription set, existing WS incident/reconnect/gap
+records describe a real close/reopen and required resynchronization instead.
+
+Files, flushes and immutable manifests use one background writer. The ordinary
+evidence queue is bounded to 8 MiB; state saves coalesce to the latest snapshot.
+Control rows retain their existing cap exemption. Writer failures propagate to
+the collector; optional evidence cannot suppress mandatory STOP persistence.
+Run counters, token coverage, discarded rows and allocated-part cap accounting
+are separate per logical run. Manifests themselves are charged to global storage
+during the session; prior raw parts/manifests are never changed.
+
+Only immutable JSON manifests gain these fields (not columns in `runs`):
+
+| Field | Meaning |
+|---|---|
+| continuous_session_id | UUID shared by the process's logical runs. |
+| previous_run_id | Predecessor UUID, null for the cold start (`boundary_mode` disambiguates no predecessor). |
+| boundary_mode | `cold_start` or `continuous`; not a claim of sequence completeness. |
+| capture_duration_seconds | Measured monotonic capture span, null if capture never began. |
+| capture_started_mono_ns, capture_finished_mono_ns | Original local monotonic boundary samples; identical across a healthy handoff. Null if capture never began. |
+| capture_monotonic_unknown, capture_clock_id | Group unknown flag for the capture samples and their process clock domain. |
+| post_capture_rows_not_emitted | Counts of quotes/book_events/fills/trade_polls received at or after final capture shutdown and not admitted to normalized capture. Raw WS/HTTP and transport/incident evidence remain preserved; this is not silent imputation or a change at healthy handoffs. |
+| boundary_pair_duration_seconds | Measured END/START preparation duration when completed. |
+| clock_diagnostics_scope | `continuous_session_cold_start_and_cumulative_http`: cold-start NTP reused, HTTP summary cumulative through retirement; final process run also retains end NTP. No interpolated clock measurements. |
+| exit_at_boundary | Present/true when the control-file request ends the session. |
+
+Provenance and billing/history queries are performed at cold start only; each
+successor reserves the unchanged configured Actions allowance against that
+initial usage plus this session's reservations. This does not observe new,
+unrelated Actions usage during the session. No Git, history rescan, billing or
+NTP request runs on the boundary acquisition path. END/START requests share the
+same existing 0.2-second per-host throttle with books/trades; contention can still
+cause honestly reported scheduler overruns. Diagnostics do not correct clocks.
+
+`<data-dir>/EXIT_AT_BOUNDARY` requests exit at the next completed preparation.
+The incumbent ends normally. The already-prepared successor has settings and a
+manifest but null capture bounds, `status=completed`, and `exit_at_boundary=true`;
+it was not admitted to acquisition. The closing planned boundary row records
+`exit_at_boundary; control_file_consumed`; the file is removed after persistence.
+No STOP marker is created for this request. A boundary settings stop instead
+ends the incumbent normally and records the successor as stopped with null
+capture bounds and the existing STOP reason/marker. Process termination retains
+the closing boundary observation; transport shutdown notices remain evidence.
+
 ## Forward-only post-pilot evidence (`pilot-0.5.0`)
 
 Applies only to new runs. No prior parts, state observations, or immutable run
