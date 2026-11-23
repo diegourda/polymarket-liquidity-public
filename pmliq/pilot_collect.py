@@ -1022,6 +1022,7 @@ class Pilot:
         self.ws_sample_gap_at = self.clock()
 
     def process_events(self, batch):
+        stop_error = None
         for entry in batch:
             kind, payload = entry[:2]
             if kind != "ws_error":
@@ -1034,9 +1035,16 @@ class Pilot:
                 if self.ws_notices >= 2:
                     reason = "repeated_websocket_rate_limit_or_terms_notice"
             if reason is not None:
-                error = StopPilot(reason)
-                self.stop_acquisition(error)
-                raise error
+                stop_error = StopPilot(reason)
+                self.stop_acquisition(stop_error)
+                break
+        try:
+            self._process_events(batch)
+        finally:
+            if stop_error is not None:
+                raise stop_error
+
+    def _process_events(self, batch):
         for entry in batch:
             kind, payload, at = entry[:3]
             meta = entry[3] if len(entry) > 3 else dict(received_at=at)

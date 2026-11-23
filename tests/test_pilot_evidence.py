@@ -73,34 +73,79 @@ def test_capture_end_survives_rejected_close_evidence(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("status", [401, 403, 429, 451])
-def test_required_ws_stop_precedes_any_batch_evidence(runner, status, monkeypatch):
+@pytest.mark.parametrize("frame_first", [False, True])
+def test_required_ws_stop_precedes_any_batch_evidence(
+    runner, status, frame_first, monkeypatch
+):
     runner.ws_notices = 1 if status in (429, 451) else 0
     runner.store.cap_exceeded = True
     runner.store.cap_error = JobStorageLimit("job_size_cap_bytes=28000000")
 
-    def unexpected_write(*args, **kwargs):
-        pytest.fail("evidence must not precede a mandatory stop")
-
-    monkeypatch.setattr(runner.evidence, "write", unexpected_write)
     reason = (
         "websocket_requires_auth_or_forbidden"
         if status in (401, 403)
         else "repeated_websocket_rate_limit_or_terms_notice"
     )
-    with pytest.raises(StopPilot, match=reason) as error:
-        runner.process_events(
-            [
-                (
-                    "frame",
-                    '{"event_type":"book","asset_id":"t0","bids":[],"asks":[]}',
-                    "2026-11-21T12:00:00Z",
-                ),
-                ("ws_error", {"status": status}, "2026-11-21T12:00:01Z"),
-            ]
+    attempted = []
+
+    def rejected_write(*args, **kwargs):
+        attempted.append(True)
+        assert runner.global_stop_reason == reason
+        assert (
+            json.loads((runner.store.root / "STOP.json").read_text())["reason"]
+            == reason
         )
+        raise JobStorageLimit("job_size_cap_bytes=28000000")
+
+    monkeypatch.setattr(runner.evidence, "write", rejected_write)
+    batch = [
+        (
+            "frame",
+            '{"event_type":"book","asset_id":"t0","bids":[],"asks":[]}',
+            "2026-11-21T12:00:00Z",
+        ),
+        ("ws_error", {"status": status}, "2026-11-21T12:00:01Z"),
+    ]
+    if not frame_first:
+        batch.reverse()
+    with pytest.raises(StopPilot, match=reason) as error:
+        runner.process_events(batch)
     assert not isinstance(error.value, JobStorageLimit)
+    assert bool(attempted) is (not frame_first)
     assert runner.global_stop_reason == reason
     assert json.loads((runner.store.root / "STOP.json").read_text())["reason"] == reason
+
+
+def test_ws_stop_preserves_drained_frames_and_trigger_when_storage_available(
+    runner, monkeypatch
+):
+    reason = "websocket_requires_auth_or_forbidden"
+    original = runner.evidence.write
+
+    def write(*args, **kwargs):
+        assert runner.global_stop_reason == reason
+        assert (runner.store.root / "STOP.json").exists()
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(runner.evidence, "write", write)
+    meta = dict(
+        receipt(lambda: 1, lambda: 7), ws_connection_id=runner.evidence.connection_id
+    )
+    frame = json.dumps(dict(event_type="book", asset_id="t0", bids=[], asks=[]))
+    with pytest.raises(StopPilot, match=reason):
+        runner.process_events(
+            [
+                ("frame", frame, meta["received_at"], meta),
+                ("ws_error", {"status": 403}, meta["received_at"], meta),
+            ]
+        )
+    assert records(runner, "raw_ws")[0]["payload"] == frame
+    assert records(runner, "quotes")[0]["source"] == "ws_book"
+    trigger = records(runner, "ws_events")[-1]
+    assert trigger["event_type"] == "ws_error"
+    assert json.loads(trigger["details"])["status"] == 403
+    assert trigger["callback_received_at"] == meta["received_at"]
+    assert trigger["callback_received_mono_ns"] == "7"
 
 
 def test_callback_identity_clock_and_bounded_overflow():
