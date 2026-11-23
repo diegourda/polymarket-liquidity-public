@@ -1245,7 +1245,6 @@ def test_pilot_regimes_do_not_contaminate_legacy_history(tmp_path):
         "initial",
         "initial",
         "fee_or_reward_change",
-        "fee_or_reward_change",
     ]
     assert changes([legacy], previous_rows(tmp_path, "fee_regimes")) == []
 
@@ -1690,6 +1689,44 @@ def test_settings_pass_finishes_roster_before_change_stop(
         if r["gap_type"] == "metadata_missing"
     ]
     assert [r["reason"] for r in missing_gaps] == (["c4"] if missing == "gamma" else [])
+
+
+@pytest.mark.parametrize("change", ["fee", "reward"])
+def test_settings_reobservation_preserves_first_exclusion(tmp_path, change):
+    runner, client, clock = refresh_runner(tmp_path, 5)
+    runner.refresh("baseline")
+    original_get = client.get
+
+    def get(url, **params):
+        if url.endswith("/fee-rate") and params["token_id"] in ("t0", "n0"):
+            clock.sleep(1)
+            if change == "fee":
+                return {"base_fee": 5}
+        if change == "reward" and url.endswith("/markets/c0"):
+            return {"rewards": {"daily_rate": 10}}
+        return original_get(url, **params)
+
+    client.get = get
+    runner.refresh("start")
+    changes = [
+        r
+        for r in previous_rows(tmp_path, "pilot_fee_regimes")
+        if r["reason"] == "fee_or_reward_change"
+    ]
+    first = changes[0]["excluded_from"]
+    assert len(changes) == 1
+    assert runner.store.state["excluded"]["c0"] == first
+    clock.sleep(30)
+    runner.refresh("end")
+    assert runner.store.state["excluded"]["c0"] == first
+    assert [
+        r
+        for r in previous_rows(tmp_path, "pilot_fee_regimes")
+        if r["reason"] == "fee_or_reward_change"
+    ] == changes
+    rows = [r for r in previous_rows(tmp_path, "fees") if r["phase"] == "end"]
+    assert len(rows) == 10
+    assert all(r["excluded"] == "True" for r in rows if r["condition_id"] == "c0")
 
 
 def test_next_job_stops_from_persisted_combined_changes_before_requests(tmp_path):

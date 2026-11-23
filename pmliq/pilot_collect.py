@@ -464,8 +464,13 @@ class Pilot:
         fee = self.client.get(CLOB + "/fee-rate", token_id=token)
         current, contract = settings(gamma, clob, fee), contract_settings(gamma, clob)
         old = self.store.state["baseline"].get(token)
-        if old and current != old["fees"]:
-            self.store.state["excluded"][condition] = stamp(self.wall())
+        if (
+            old
+            and current != old["fees"]
+            and condition not in self.store.state["excluded"]
+        ):
+            excluded_from = stamp(self.wall())
+            self.store.state["excluded"][condition] = excluded_from
             self.write(
                 "pilot_fee_regimes",
                 [
@@ -476,7 +481,7 @@ class Pilot:
                         token_role=market["token_role"],
                         previous=json.dumps(old["fees"], sort_keys=True),
                         new=json.dumps(current, sort_keys=True),
-                        excluded_from=stamp(self.wall()),
+                        excluded_from=excluded_from,
                         reason="fee_or_reward_change",
                     )
                 ],
