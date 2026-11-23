@@ -148,6 +148,34 @@ def test_ws_stop_preserves_drained_frames_and_trigger_when_storage_available(
     assert trigger["callback_received_mono_ns"] == "7"
 
 
+@pytest.mark.parametrize("already_open", [False, True])
+def test_terminal_gap_and_event_share_prepared_incident(runner, already_open):
+    meta = dict(
+        receipt(lambda: 1, lambda: 7), ws_connection_id=runner.evidence.connection_id
+    )
+    if already_open:
+        runner.evidence.incident("ws_drop", meta)
+    with pytest.raises(StopPilot, match="websocket_requires_auth_or_forbidden"):
+        runner.process_events(
+            [("ws_error", {"status": 403}, meta["received_at"], meta)]
+        )
+    gap = next(r for r in records(runner, "gaps") if r["gap_type"] == "ws_error")
+    event = next(
+        r for r in records(runner, "ws_events") if r["event_type"] == "ws_error"
+    )
+    incidents = [
+        r for r in records(runner, "ws_incident_events") if r["kind"] == "ws_error"
+    ]
+    assert len(incidents) == 1
+    assert gap["event_id"] == event["event_id"] == meta["event_id"]
+    assert (
+        json.loads(gap["incident_ids"])
+        == json.loads(event["incident_ids"])
+        == [incidents[0]["incident_id"]]
+    )
+    assert incidents[0]["state"] == ("updated" if already_open else "opened")
+
+
 def test_ws_stop_flushes_buffered_quotes_before_terminal_frames(runner):
     runner.store.flush_seconds = 120
     runner.book(dict(asset_id="t0", bids=[], asks=[]), "rest_checkpoint")
@@ -223,6 +251,8 @@ def test_terminal_notice_gap_survives_shutdown_flush_cap_failure(runner):
     assert json.loads(gaps[0]["reason"]) == {"status": 403}
     assert gaps[0]["callback_received_at"] == meta["received_at"]
     assert gaps[0]["callback_received_mono_ns"] == "7"
+    assert json.loads(gaps[0]["incident_ids"]) == runner.evidence.ids()
+    assert len(runner.evidence.ids()) == 1
     assert json.loads((runner.store.root / "STOP.json").read_text())["reason"] == reason
 
 

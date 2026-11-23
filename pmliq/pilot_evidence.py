@@ -67,6 +67,12 @@ class Evidence:
 
     def incident(self, kind, meta, tokens=None):
         with self.lock:
+            row = self.prepare_incident(kind, meta, tokens)
+            self.write("ws_incident_events", **row)
+            return row["incident_id"]
+
+    def prepare_incident(self, kind, meta, tokens=None):
+        with self.lock:
             connection = meta.get("ws_connection_id", self.connection_id)
             scope = set(
                 self.scopes.get(connection, self.scope or self.runner.active_tokens())
@@ -99,8 +105,7 @@ class Evidence:
                     key for key in current["observed"] if key[1] != "ws_frame_observed"
                 }
             onset = meta.get("loss_onset_at")
-            self.write(
-                "ws_incident_events",
+            return dict(
                 incident_id=incident,
                 event_id=uid(),
                 state=state,
@@ -116,7 +121,6 @@ class Evidence:
                 onset_basis=meta.get("onset_basis", "unknown_remote_onset"),
                 **self.context(meta),
             )
-            return incident
 
     def recovery(self, token, kind, meta, request_id=None, sha=None, clear=False):
         with self.lock:

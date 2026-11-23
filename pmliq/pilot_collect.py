@@ -1045,18 +1045,26 @@ class Pilot:
                 self.stop_acquisition(stop_error)
                 break
         if stop_error is not None:
+            prepared_incidents = {}
             try:
                 try:
                     self.store.flush()
                 finally:
                     for kind, payload, _, meta in batch:
                         if self.terminal_ws_notice(kind, payload):
+                            prepared_incidents[meta["event_id"]] = (
+                                self.evidence.prepare_incident(kind, meta)
+                            )
                             self.gap(
                                 kind,
                                 json.dumps(payload),
                                 evidence=self.ws_notice_context(meta),
                             )
-                self._process_events(batch, terminal_gaps_written=True)
+                self._process_events(
+                    batch,
+                    terminal_gaps_written=True,
+                    prepared_incidents=prepared_incidents,
+                )
             finally:
                 raise stop_error
         else:
@@ -1077,7 +1085,9 @@ class Pilot:
             callback_received_mono_ns_unknown=meta.get("received_mono_ns") is None,
         )
 
-    def _process_events(self, batch, terminal_gaps_written=False):
+    def _process_events(
+        self, batch, terminal_gaps_written=False, prepared_incidents=None
+    ):
         for entry in batch:
             kind, payload, at = entry[:3]
             meta = entry[3] if len(entry) > 3 else dict(received_at=at)
@@ -1093,7 +1103,11 @@ class Pilot:
                 if loss:
                     self.loss_generation += 1
                     self.needs_resync = True
-                    self.evidence.incident(kind, meta)
+                    prepared = (prepared_incidents or {}).get(meta["event_id"])
+                    if prepared is None:
+                        self.evidence.incident(kind, meta)
+                    else:
+                        self.evidence.write("ws_incident_events", **prepared)
                 linked = self.ws_notice_context(meta)
                 close = {
                     k: payload.get(k)
