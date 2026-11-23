@@ -390,6 +390,9 @@ these are strings, not display-name joins. Each table's remaining columns:
 | markets | `condition_id, token_id` strings; `phase` start/end; `category` nullable tag-derived string; `tick_size` nullable price increment; `min_order_size` nullable shares; `neg_risk` nullable boolean; `end_date` nullable source date/time; `taker_rebate_program_covered` nullable boolean; `taker_rebate_program_unknown` boolean; `taker_rebate_program_source` evidence/limitation string; `gamma, clob` source JSON objects retaining all returned fields, including lifecycle and rule fields. |
 | pilot_fee_regimes | `condition_id` string; `previous, new` settings JSON, previous null for first observation or unknown history; `excluded_from` nullable UTC; `reason` initial/fee_or_reward_change/prior_settings_unknown; `prior_settings_unknown` boolean. Appended initially, upon an observed config difference, or to establish a fresh observation after history loss. An unknown-history row is not evidence of a settings change. Separate from legacy fee_regimes so legacy history readers remain compatible. No retrospective exclusion is silently applied. |
 
+| gaps | `gap_type` string enum described below; `reason` string; `token_id` nullable string (null = job/endpoint/global event); `gap_start, gap_end` nullable UTC. Unknown boundary times are null; do not interpret point-event rows as zero-length known gaps. |
+| crosswalk | `condition_id, token_id` strings; `outcome` YES/NO; `contract_version` nullable public CLOB exchange_version string; `contract_version_unknown` boolean; `first_seen_utc, last_seen_utc, observed_at` UTC; `fee_settings, reward_settings` JSON observations; `settings_unknown_fields` JSON key list; `active, closed, expired` nullable source booleans; `active_unknown, closed_unknown, expired_unknown` booleans; `excluded` boolean. Append observations, not mutable last-seen updates; aggregate min(first_seen)/max(last_seen) per condition/token. Expired is not inferred from end date. |
+
 Fee-history restoration trusts a shard only after a complete gzip/CSV read. A failed
 shard is untouched and produces a `metadata_missing` gap naming the file and error.
 Because unreadable contents cannot identify all affected tokens, every roster token's
@@ -398,8 +401,6 @@ observation has `prior_settings_unknown=true` and a null regime `previous`, then
 establishes a new per-token reference. Exclusions and the 20% stop remain based on
 the persisted pilot-state baseline, never a restored-history comparison alone.
 Older rows without `prior_settings_unknown` have unspecified history-integrity status.
-| gaps | `gap_type` string enum described below; `reason` string; `token_id` nullable string (null = job/endpoint/global event); `gap_start, gap_end` nullable UTC. Unknown boundary times are null; do not interpret point-event rows as zero-length known gaps. |
-| crosswalk | `condition_id, token_id` strings; `outcome` YES/NO; `contract_version` nullable public CLOB exchange_version string; `contract_version_unknown` boolean; `first_seen_utc, last_seen_utc, observed_at` UTC; `fee_settings, reward_settings` JSON observations; `settings_unknown_fields` JSON key list; `active, closed, expired` nullable source booleans; `active_unknown, closed_unknown, expired_unknown` booleans; `excluded` boolean. Append observations, not mutable last-seen updates; aggregate min(first_seen)/max(last_seen) per condition/token. Expired is not inferred from end date. |
 
 Pilot books, fees and fills now cover **both frozen outcome tokens**. NO IDs are
 derived from the frozen Gamma data without reselection. Per-token tables quotes,
