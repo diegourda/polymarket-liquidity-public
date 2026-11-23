@@ -32,6 +32,7 @@ class RunStore(Store):
 
     def flush(self, control_only=False):
         with self.lock:
+            failure = None
             keys = sorted(
                 self.pending,
                 key=lambda key: (
@@ -40,6 +41,8 @@ class RunStore(Store):
                 ),
             )
             for key in keys:
+                if key not in self.pending:
+                    continue
                 table, day, run_id, fields, control = key
                 if control_only and not control:
                     continue
@@ -48,18 +51,25 @@ class RunStore(Store):
                         table, day, run_id, fields, self.pending[key], control
                     )
                 except StopPilot as exc:
-                    self.cap_exceeded, self.cap_error = True, exc
+                    if not isinstance(exc, JobStorageLimit):
+                        self.cap_exceeded, self.cap_error = True, exc
+                    failure = failure or exc
                     for discarded in list(self.pending):
-                        if not discarded[-1]:
-                            self.discarded_counts[discarded[0]] += len(
-                                self.pending.pop(discarded)
-                            )
+                        if not discarded[-1] and (
+                            not isinstance(exc, JobStorageLimit)
+                            or discarded[2] == run_id
+                        ):
+                            count = len(self.pending.pop(discarded))
+                            self.discarded_counts[discarded[0]] += count
+                            self.run_discarded[discarded[2]][discarded[0]] += count
                             self.pending_bytes -= self.pending_sizes.pop(discarded)
-                    raise
+                    continue
                 del self.pending[key]
                 self.pending_bytes -= self.pending_sizes.pop(key)
             if not control_only:
                 self.last_flush = time.monotonic()
+            if failure is not None:
+                raise failure
 
     def _write_part(self, table, day, run_id, fields, part, control):
         if not control and self.run_cap is not None:
@@ -73,24 +83,17 @@ class RunStore(Store):
             size = ((size + 4095) // 4096) * 4096
             if self.run_bytes[run_id] + size > self.run_cap - 65536:
                 self.failed_run = run_id
-                self._discarded_pending()
                 raise JobStorageLimit(f"job_size_cap_bytes={self.run_cap}")
         before = self.state["raw_bytes"]
         try:
             super()._write_part(table, day, run_id, fields, part, control)
         except StopPilot:
             self.failed_run = run_id
-            self._discarded_pending()
             raise
         self.run_bytes[run_id] += self.state["raw_bytes"] - before
         self.run_counts[run_id][table] += len(part)
         if table == "quotes":
             self.run_covered[run_id].update(row["token_id"] for row in part)
-
-    def _discarded_pending(self):
-        for (table, _, run_id, _, control), rows in self.pending.items():
-            if not control:
-                self.run_discarded[run_id][table] += len(rows)
 
 
 class ContinuousStore:

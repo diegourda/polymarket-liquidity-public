@@ -172,6 +172,19 @@ def fixture(tmp_path, count=1, exit_at=130, **transport):
     return config, clock, client
 
 
+def test_incumbent_job_cap_preserves_buffered_successor(tmp_path):
+    store = RunStore(tmp_path, "p", 2_000_000, 73728)
+    store.run_bytes["old"] = 8192
+    row = dict(collected_at="2026-11-23T00:00:00Z", value="x")
+    store.write("raw_ws", [row], "old")
+    store.write("raw_ws", [row], "new")
+    with pytest.raises(JobStorageLimit):
+        store.flush()
+    assert store.run_counts["new"]["raw_ws"] == 1
+    assert store.run_discarded["old"]["raw_ws"] == 1
+    assert not store.run_discarded["new"]
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,
