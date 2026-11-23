@@ -1022,6 +1022,12 @@ class Pilot:
         self.ws_sample_gap_at = self.clock()
 
     def process_events(self, batch):
+        batch = [
+            entry if len(entry) > 3 else (*entry, dict(received_at=entry[2]))
+            for entry in batch
+        ]
+        for entry in batch:
+            entry[3].setdefault("event_id", uid())
         stop_error = None
         for entry in batch:
             kind, payload = entry[:2]
@@ -1038,21 +1044,45 @@ class Pilot:
                 stop_error = StopPilot(reason)
                 self.stop_acquisition(stop_error)
                 break
-        try:
-            if stop_error is not None:
-                self.store.flush()
-            self._process_events(batch)
-        finally:
-            if stop_error is not None:
+        if stop_error is not None:
+            try:
+                try:
+                    self.store.flush()
+                finally:
+                    for kind, payload, _, meta in batch:
+                        if self.terminal_ws_notice(kind, payload):
+                            self.gap(
+                                kind,
+                                json.dumps(payload),
+                                evidence=self.ws_notice_context(meta),
+                            )
+                self._process_events(batch, terminal_gaps_written=True)
+            finally:
                 raise stop_error
+        else:
+            self._process_events(batch)
 
-    def _process_events(self, batch):
+    @staticmethod
+    def terminal_ws_notice(kind, payload):
+        return kind == "ws_error" and payload.get("status") in (401, 403, 429, 451)
+
+    def ws_notice_context(self, meta):
+        return dict(
+            self.evidence.context(meta),
+            event_id=meta["event_id"],
+            incident_ids=json.dumps(self.evidence.ids()),
+            callback_received_at=meta.get("received_at"),
+            callback_received_at_unknown=meta.get("received_at") is None,
+            callback_received_mono_ns=meta.get("received_mono_ns"),
+            callback_received_mono_ns_unknown=meta.get("received_mono_ns") is None,
+        )
+
+    def _process_events(self, batch, terminal_gaps_written=False):
         for entry in batch:
             kind, payload, at = entry[:3]
             meta = entry[3] if len(entry) > 3 else dict(received_at=at)
             context = self.evidence.context(meta)
             if kind != "frame":
-                event_id = meta.get("event_id") or uid()
                 planned_close = (
                     kind == "ws_drop" and payload.get("close_intent") == "planned"
                 )
@@ -1064,16 +1094,7 @@ class Pilot:
                     self.loss_generation += 1
                     self.needs_resync = True
                     self.evidence.incident(kind, meta)
-                linked = dict(
-                    context,
-                    event_id=event_id,
-                    incident_ids=json.dumps(self.evidence.ids()),
-                    callback_received_at=meta.get("received_at"),
-                    callback_received_at_unknown=meta.get("received_at") is None,
-                    callback_received_mono_ns=meta.get("received_mono_ns"),
-                    callback_received_mono_ns_unknown=meta.get("received_mono_ns")
-                    is None,
-                )
+                linked = self.ws_notice_context(meta)
                 close = {
                     k: payload.get(k)
                     for k in (
@@ -1118,7 +1139,10 @@ class Pilot:
                     continue
                 if kind in ("ws_attempt", "ws_close_requested"):
                     continue
-                self.gap(kind, json.dumps(payload), evidence=linked)
+                if not (
+                    terminal_gaps_written and self.terminal_ws_notice(kind, payload)
+                ):
+                    self.gap(kind, json.dumps(payload), evidence=linked)
                 if loss:
                     self.gap(
                         "fallback",

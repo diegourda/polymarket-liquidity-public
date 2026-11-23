@@ -200,6 +200,32 @@ def test_callback_identity_clock_and_bounded_overflow():
     assert socket.drain() == []
 
 
+def test_terminal_notice_gap_survives_shutdown_flush_cap_failure(runner):
+    runner.store.flush_seconds = 120
+    runner.book(dict(asset_id="t0", bids=[], asks=[]), "rest_checkpoint")
+    runner.store.cap = runner.store.state["raw_bytes"]
+    meta = dict(
+        receipt(lambda: 1, lambda: 7), ws_connection_id=runner.evidence.connection_id
+    )
+    reason = "websocket_requires_auth_or_forbidden"
+    with pytest.raises(StopPilot, match=reason):
+        runner.process_events(
+            [
+                ("frame", '{"event_type":"book"}', meta["received_at"], meta),
+                ("ws_error", {"status": 403}, meta["received_at"], meta),
+            ]
+        )
+    assert runner.store.cap_exceeded
+    assert not records(runner, "quotes")
+    assert not records(runner, "raw_ws")
+    gaps = [r for r in records(runner, "gaps") if r["gap_type"] == "ws_error"]
+    assert len(gaps) == 1
+    assert json.loads(gaps[0]["reason"]) == {"status": 403}
+    assert gaps[0]["callback_received_at"] == meta["received_at"]
+    assert gaps[0]["callback_received_mono_ns"] == "7"
+    assert json.loads((runner.store.root / "STOP.json").read_text())["reason"] == reason
+
+
 @pytest.mark.parametrize("already_open", [False, True])
 def test_overflow_recovery_rejects_queued_frames_before_last_loss(runner, already_open):
     if already_open:
