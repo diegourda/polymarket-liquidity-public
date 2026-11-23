@@ -1,0 +1,7 @@
+# Reward-change primary-window coverage notes
+
+The [coverage-only first read](../../data/manifests/reward-change-primary-coverage-20261123-final.json) and its [immutable run manifest](../../data/manifests/reward-change-primary-coverage-run-20261123-final.json) are unchanged. The logger confirmed the recurring book/WS run-boundary gap described in the [decision record](../decisions/2026-11-23-reward-change-event-study.md#reported-follow-up-and-risks).
+
+The primary-window run manifests show a **65.136-second** interval from the old capture end (13:23:23.755046 UTC) to the new capture start (13:24:28.891284 UTC). The logger’s row-level check bounds the book/WS interruption from the last pre-switch row at 13:23:22.886 to the first post-switch WS event at 13:24:28.891. The shorter logged boundary event does not measure this interruption. Trade polls resumed from the previous capture end; the book/WS interruption is not evidence of missing trades.
+
+The coverage calculation already leaves unsupported 15-second slots in the denominator and requires independently observed, valid REST receipts for both tokens in each supported slot. It does not carry states across the boundary. The scheduled window, support counts, and pass/fail flags are unchanged. Apply the same rule at later 30-minute boundaries; treat any future overlap as a separately logged logger version change, not a correction to these artifacts.
