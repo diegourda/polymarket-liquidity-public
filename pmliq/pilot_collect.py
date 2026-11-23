@@ -220,6 +220,14 @@ class Pilot:
             for r in previous_rows(store.root, "fills")
             if r.get("trade_key")
         }
+        self.last_fee_settings = {
+            row["token_id"]: json.loads(row["new"])
+            for row in sorted(
+                previous_rows(store.root, "pilot_fee_regimes"),
+                key=lambda row: row["collected_at"],
+            )
+            if row.get("pilot_id") == config["pilot_id"] and row.get("new")
+        }
         self.last_poll = {}
         self.previous_capture_ends = previous_capture_ends(
             store.root, config["pilot_id"]
@@ -469,13 +477,11 @@ class Pilot:
         fee = self.client.get(CLOB + "/fee-rate", token_id=token)
         current, contract = settings(gamma, clob, fee), contract_settings(gamma, clob)
         old = self.store.state["baseline"].get(token)
-        if (
-            old
-            and current != old["fees"]
-            and condition not in self.store.state["excluded"]
-        ):
-            excluded_from = stamp(self.wall())
-            self.store.state["excluded"][condition] = excluded_from
+        previous = self.last_fee_settings.get(token, old["fees"] if old else None)
+        if old and current != previous:
+            excluded_from = self.store.state["excluded"].setdefault(
+                condition, stamp(self.wall())
+            )
             self.write(
                 "pilot_fee_regimes",
                 [
@@ -484,7 +490,7 @@ class Pilot:
                         condition_id=condition,
                         token_id=token,
                         token_role=market["token_role"],
-                        previous=json.dumps(old["fees"], sort_keys=True),
+                        previous=json.dumps(previous, sort_keys=True),
                         new=json.dumps(current, sort_keys=True),
                         excluded_from=excluded_from,
                         reason="fee_or_reward_change",
@@ -513,6 +519,7 @@ class Pilot:
                     )
                 ],
             )
+        self.last_fee_settings[token] = current
         self.store.save()
         self.write(
             "fees",

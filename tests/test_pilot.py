@@ -1245,6 +1245,7 @@ def test_pilot_regimes_do_not_contaminate_legacy_history(tmp_path):
         "initial",
         "initial",
         "fee_or_reward_change",
+        "fee_or_reward_change",
     ]
     assert changes([legacy], previous_rows(tmp_path, "fee_regimes")) == []
 
@@ -1714,7 +1715,7 @@ def test_settings_reobservation_preserves_first_exclusion(tmp_path, change):
         if r["reason"] == "fee_or_reward_change"
     ]
     first = changes[0]["excluded_from"]
-    assert len(changes) == 1
+    assert len(changes) == 2
     assert runner.store.state["excluded"]["c0"] == first
     clock.sleep(30)
     runner.refresh("end")
@@ -1776,6 +1777,57 @@ def test_settings_deadline_honors_already_observed_change_stop(
     ]
     assert {r["condition_id"] for r in rows} == {"c0", "c1", "c2"}
     assert previous_rows(tmp_path, "quotes") == []
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_fee_regime_changes_are_deduplicated_per_token(tmp_path, restart):
+    runner, client, clock = refresh_runner(tmp_path, 5)
+    runner.refresh("baseline")
+    rates = {"t0": 5, "n0": 7}
+    original_get = client.get
+
+    def get(url, **params):
+        if url.endswith("/fee-rate") and params["token_id"] in rates:
+            return {"base_fee": rates[params["token_id"]]}
+        return original_get(url, **params)
+
+    def changes():
+        return sorted(
+            [
+                r
+                for r in previous_rows(tmp_path, "pilot_fee_regimes")
+                if r["reason"] == "fee_or_reward_change"
+            ],
+            key=lambda r: r["collected_at"],
+        )
+
+    client.get = get
+    runner.refresh("start")
+    first_changes = changes()
+    assert {r["token_id"] for r in first_changes} == {"t0", "n0"}
+    assert len(first_changes) == 2
+    first = runner.store.state["excluded"]["c0"]
+    if restart:
+        runner, client, clock = refresh_runner(tmp_path, 5)
+        original_get = client.get
+        client.get = get
+    clock.sleep(30)
+    runner.refresh("repeat")
+    assert changes() == first_changes
+    rates["n0"] = 9
+    clock.sleep(30)
+    runner.refresh("later")
+    rows = changes()
+    assert len(rows) == 3
+    assert rows[-1]["token_id"] == "n0"
+    assert json.loads(rows[-1]["previous"])["token_base_bps"] == 7
+    assert json.loads(rows[-1]["new"])["token_base_bps"] == 9
+    rates["n0"] = 7
+    clock.sleep(30)
+    runner.refresh("return")
+    assert len(changes()) == 4
+    assert runner.store.state["excluded"]["c0"] == first
+    assert all(r["excluded_from"] == first for r in changes())
 
 
 def test_next_job_stops_from_persisted_combined_changes_before_requests(tmp_path):
