@@ -311,6 +311,52 @@ def test_writer_failure_with_open_incident_still_seals_manifest(tmp_path, monkey
     assert manifests(tmp_path)[0]["error_type"] == "OSError"
 
 
+def test_rotation_failed_start_gamma_still_restores_book_reappearance(
+    tmp_path, monkeypatch
+):
+    old_root, new_root, _, config, clock, client, _ = rotation_fixture(tmp_path)
+    disk = RunStore(new_root, config["pilot_id"], config["raw_cap_bytes"], None)
+    frozen, _ = frozen_roster(new_root, config["pilot_id"])
+    store = ContinuousStore(new_root, config["pilot_id"], config["raw_cap_bytes"], None)
+    seed = ContinuousPilot(
+        store,
+        frozen,
+        config,
+        "historical",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+        clock.ns,
+    )
+    seed.roster_status.load()
+    seed.roster_status.books(
+        ["t0", "n0"], set(), dict(at=stamp(clock.wall() - 60), sha=None), report=True
+    )
+    disk.write(
+        "roster_status_state",
+        [dict(seed.base(), state=seed.roster_status.checkpoint("historical"))],
+        "historical",
+        control=True,
+    )
+    store.close()
+    original = client.get
+
+    def get(url, **params):
+        if "gamma-api" in url and client.gamma_calls == 2:
+            client.gamma_calls += 1
+            raise requests.ConnectionError("fixture successor START Gamma failure")
+        return original(url, **params)
+
+    monkeypatch.setattr(client, "get", get)
+    collect(old_root, clock, client)
+    assert any(
+        row["source"] == "books" and row["transition"] == "reappearance"
+        for row in previous_rows(new_root, "roster_status")
+    )
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,

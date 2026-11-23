@@ -689,6 +689,7 @@ class Session:
                     runner.local, "settings_run", runner.run_id
                 )
                 store.state["last_quotes"] = {}
+                runner.roster_status.load()
                 context = dict(
                     root=root,
                     config=config,
