@@ -1883,9 +1883,8 @@ def test_fee_history_restore_keeps_readable_rows_and_reports_corrupt_shard(
         clock.sleep,
         Socket,
     )
-    assert restored.last_fee_settings["t0"]["token_base_bps"] == (
-        7 if damage == "truncated" else 5
-    )
+    assert not restored.last_fee_settings
+    assert restored.unknown_fee_settings == set(restored.tokens)
     gaps = [r for r in previous_rows(tmp_path, "gaps") if r["run_id"] == "restored"]
     assert len(gaps) == 1
     assert gaps[0]["gap_type"] == "metadata_missing"
@@ -1895,6 +1894,115 @@ def test_fee_history_restore_keeps_readable_rows_and_reports_corrupt_shard(
     restored.refresh("end")
     assert restored.counts["fees"] == 10
     assert path.read_bytes() == raw
+
+
+def damaged_fee_history_runner(tmp_path, previous, current, damaged, damage):
+    runner, client, clock = refresh_runner(tmp_path, 5)
+    runner.refresh("baseline")
+    original_get = client.get
+    rate = previous
+
+    def get(url, **params):
+        if url.endswith("/fee-rate") and params["token_id"] == "t0":
+            return {"base_fee": rate}
+        return original_get(url, **params)
+
+    client.get = get
+    runner.refresh("trusted")
+    new = dict(runner.store.state["baseline"]["t0"]["fees"], token_base_bps=damaged)
+    clock.sleep(1)
+    row = dict(**runner.base(), token_id="t0", new=json.dumps(new))
+    buffer = io.StringIO(newline="")
+    writer = csv.DictWriter(buffer, fieldnames=list(row))
+    writer.writeheader()
+    writer.writerow(row)
+    raw = gzip.compress(buffer.getvalue().encode())
+    if damage == "checksum":
+        raw = raw[:-8] + bytes([raw[-8] ^ 1]) + raw[-7:]
+    elif damage == "truncated":
+        raw = raw[:-8]
+    else:
+        raw = b"not-gzip"
+    path = next((tmp_path / "pilot_fee_regimes").glob("date=*")) / "damaged.csv.gz"
+    path.write_bytes(raw)
+    rate = current
+    clock.sleep(1)
+    restored = Pilot(
+        Store(tmp_path, runner.config["pilot_id"]),
+        runner.roster,
+        runner.config,
+        "restored",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    return restored, path, raw
+
+
+def test_checksum_failed_fee_rows_cannot_exclude_unchanged_market(tmp_path):
+    runner, path, raw = damaged_fee_history_runner(tmp_path, 0, 0, 7, "checksum")
+    runner.refresh("end")
+    assert not runner.store.state["excluded"]
+    assert not runner.store.state["rule_changes"]
+    rows = [r for r in previous_rows(tmp_path, "fees") if r["run_id"] == "restored"]
+    assert len(rows) == 10
+    assert all(r["prior_settings_unknown"] == "True" for r in rows)
+    runner.refresh("repeat")
+    rows = [r for r in previous_rows(tmp_path, "fees") if r["phase"] == "repeat"]
+    assert all(r["prior_settings_unknown"] == "False" for r in rows)
+    assert not runner.unknown_fee_settings
+    assert path.read_bytes() == raw
+
+
+def test_missing_latest_fee_history_does_not_record_false_change(tmp_path):
+    runner, path, raw = damaged_fee_history_runner(tmp_path, 5, 7, 7, "invalid")
+    excluded = dict(runner.store.state["excluded"])
+    runner.refresh("end")
+    rows = [
+        r
+        for p in (tmp_path / "pilot_fee_regimes").glob("date=*/restored-*.csv.gz")
+        for r in csv.DictReader(gzip.open(p, "rt"))
+    ]
+    assert not [r for r in rows if r["reason"] == "fee_or_reward_change"]
+    assert len(rows) == 10
+    assert all(
+        r["prior_settings_unknown"] == "True" and not r["previous"] for r in rows
+    )
+    assert runner.store.state["excluded"] == excluded
+    assert path.read_bytes() == raw
+
+
+@pytest.mark.parametrize("changed_count", [1, 2])
+def test_unknown_fee_history_preserves_baseline_stop_rule(tmp_path, changed_count):
+    runner, _, _ = damaged_fee_history_runner(tmp_path, 0, 0, 7, "checksum")
+    original_get = runner.client.get
+    changed = {f"c{i}" for i in range(changed_count)}
+
+    def get(url, **params):
+        if (
+            url.endswith("/fee-rate")
+            and runner.tokens[params["token_id"]]["condition_id"] in changed
+        ):
+            return {"base_fee": 5}
+        return original_get(url, **params)
+
+    runner.client.get = get
+    if changed_count == 2:
+        with pytest.raises(StopPilot, match="rule_fee_reward_change_over_20_percent"):
+            runner.safe(lambda: runner.refresh("end"), "metadata_end")
+        assert (
+            json.loads((tmp_path / "STOP.json").read_text())["reason"]
+            == "rule_fee_reward_change_over_20_percent"
+        )
+    else:
+        runner.refresh("end")
+        assert not (tmp_path / "STOP.json").exists()
+    assert set(runner.store.state["excluded"]) == changed
+    rows = [r for r in previous_rows(tmp_path, "fees") if r["run_id"] == "restored"]
+    assert len(rows) == 10
+    assert all(r["prior_settings_unknown"] == "True" for r in rows)
 
 
 def test_next_job_stops_from_persisted_combined_changes_before_requests(tmp_path):

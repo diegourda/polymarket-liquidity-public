@@ -223,6 +223,7 @@ class Pilot:
             if r.get("trade_key")
         }
         self.last_fee_settings = {}
+        self.unknown_fee_settings = set()
         self.last_poll = {}
         self.previous_capture_ends = previous_capture_ends(
             store.root, config["pilot_id"]
@@ -262,6 +263,7 @@ class Pilot:
     def restore_fee_settings(self):
         latest = {}
         for path in sorted(self.store.root.glob("pilot_fee_regimes/date=*/*.csv.gz")):
+            staged = {}
             try:
                 with gzip.open(path, "rt", newline="") as handle:
                     for row in csv.DictReader(handle, strict=True):
@@ -274,9 +276,8 @@ class Pilot:
                         current = json.loads(row["new"])
                         if not token or not isinstance(current, dict):
                             raise ValueError("invalid fee-regime settings")
-                        if token not in latest or observed >= latest[token]:
-                            latest[token] = observed
-                            self.last_fee_settings[token] = current
+                        if token not in staged or observed >= staged[token][0]:
+                            staged[token] = (observed, current)
             except (
                 OSError,
                 EOFError,
@@ -287,10 +288,18 @@ class Pilot:
                 zlib.error,
             ) as exc:
                 self.errors += 1
+                self.unknown_fee_settings.update(self.tokens)
                 self.gap(
                     "metadata_missing",
                     f"fee_regime_history:{path.relative_to(self.store.root)}:{type(exc).__name__};prior_settings_unknown",
                 )
+            else:
+                for token, (observed, current) in staged.items():
+                    if token not in latest or observed >= latest[token]:
+                        latest[token] = observed
+                        self.last_fee_settings[token] = current
+        for token in self.unknown_fee_settings:
+            self.last_fee_settings.pop(token, None)
 
     def write(self, table, rows, control=False):
         with self.write_lock:
@@ -506,11 +515,15 @@ class Pilot:
         fee = self.client.get(CLOB + "/fee-rate", token_id=token)
         current, contract = settings(gamma, clob, fee), contract_settings(gamma, clob)
         old = self.store.state["baseline"].get(token)
-        previous = self.last_fee_settings.get(token, old["fees"] if old else None)
-        if old and current != previous:
-            excluded_from = self.store.state["excluded"].setdefault(
-                condition, stamp(self.wall())
-            )
+        prior_settings_unknown = token in self.unknown_fee_settings
+        previous = (
+            None
+            if prior_settings_unknown
+            else self.last_fee_settings.get(token, old["fees"] if old else None)
+        )
+        if old and current != old["fees"]:
+            self.store.state["excluded"].setdefault(condition, stamp(self.wall()))
+        if old and (prior_settings_unknown or current != previous):
             self.write(
                 "pilot_fee_regimes",
                 [
@@ -519,10 +532,15 @@ class Pilot:
                         condition_id=condition,
                         token_id=token,
                         token_role=market["token_role"],
-                        previous=json.dumps(previous, sort_keys=True),
+                        previous=None
+                        if prior_settings_unknown
+                        else json.dumps(previous, sort_keys=True),
                         new=json.dumps(current, sort_keys=True),
-                        excluded_from=excluded_from,
-                        reason="fee_or_reward_change",
+                        excluded_from=self.store.state["excluded"].get(condition),
+                        reason="prior_settings_unknown"
+                        if prior_settings_unknown
+                        else "fee_or_reward_change",
+                        prior_settings_unknown=prior_settings_unknown,
                     )
                 ],
             )
@@ -545,10 +563,12 @@ class Pilot:
                         new=json.dumps(current, sort_keys=True),
                         excluded_from=None,
                         reason="initial",
+                        prior_settings_unknown=prior_settings_unknown,
                     )
                 ],
             )
         self.last_fee_settings[token] = current
+        self.unknown_fee_settings.discard(token)
         self.store.save()
         self.write(
             "fees",
@@ -560,6 +580,7 @@ class Pilot:
                     token_role=market["token_role"],
                     phase=phase,
                     settings=json.dumps(current, sort_keys=True),
+                    prior_settings_unknown=prior_settings_unknown,
                     unknown_fields=json.dumps(
                         [k for k, v in current.items() if v is None]
                     ),
