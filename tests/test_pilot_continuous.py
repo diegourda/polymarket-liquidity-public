@@ -395,6 +395,23 @@ def test_rotation_boundary_budget_stop_stays_in_destination(tmp_path, monkeypatc
     assert (new_root / "STOP.json").exists() and not (old_root / "STOP.json").exists()
 
 
+def test_candidate_writer_error_during_stage_commit_still_finalizes(
+    tmp_path, monkeypatch
+):
+    old_root, new_root, _, _, clock, client, _ = rotation_fixture(tmp_path)
+    original = ContinuousStore.begin_stage
+
+    def begin(store):
+        original(store)
+        store.record_error(OSError("fixture candidate writer failure"))
+
+    monkeypatch.setattr(ContinuousStore, "begin_stage", begin)
+    with pytest.raises(OSError, match="fixture candidate writer failure"):
+        collect(old_root, clock, client)
+    assert manifests(old_root) and manifests(new_root)
+    assert manifests(new_root)[0]["status"] == "failed"
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,

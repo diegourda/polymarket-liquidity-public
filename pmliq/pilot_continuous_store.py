@@ -286,6 +286,8 @@ class ContinuousStore:
 
     def end_stage(self, commit):
         stage, self.local.stage = self.local.stage, None
+        if stage is None:
+            return False
         if commit:
             for args in stage["rows"]:
                 self.write(*args)
@@ -301,6 +303,7 @@ class ContinuousStore:
                     self.state[key][:] = value
                 else:
                     self.state[key] = value
+        return True
 
     def stop(self, reason):
         self.submit(lambda: self.disk.stop(reason))

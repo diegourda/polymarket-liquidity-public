@@ -737,8 +737,8 @@ class Session:
     def cancel_start(self):
         if self.staged_start is not None:
             context, presence = self.staged_start
-            context["store"].end_stage(False)
-            context["runner"].roster_status.__dict__.update(presence)
+            if context["store"].end_stage(False):
+                context["runner"].roster_status.__dict__.update(presence)
             self.staged_start = None
 
     def commit_start(self):
