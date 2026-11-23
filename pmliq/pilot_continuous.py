@@ -743,7 +743,13 @@ class Session:
 
     def commit_start(self):
         context, _ = self.staged_start
-        self.admit(self.preparing, context)
+        try:
+            self.admit(self.preparing, context)
+        except StopPilot:
+            self.boundary_stop, self.stop_runner = True, context["runner"]
+            context["store"].end_stage(True)
+            self.staged_start = None
+            raise
         context["store"].end_stage(True)
         self.staged_start = None
 
@@ -778,12 +784,12 @@ class Session:
                     lambda: target.refresh(self.phase), "metadata_" + self.phase
                 )
             except StopPilot:
+                self.boundary_stop, self.stop_runner = True, target
                 if self.staged_start is not None:
                     self.commit_start()
                 elif self.preparing is not None:
                     self.preparing["status"] = "stopped"
                     self.admit(self.preparing, context)
-                self.boundary_stop, self.stop_runner = True, target
                 raise
             finally:
                 self.applied_future = self.pass_future
@@ -1243,7 +1249,10 @@ class Session:
         )
         for manifest, _ in self.retiring:
             self.seal(manifest)
-        if self.preparing is not None and self.preparing["budget_reserved_minutes"]:
+        if self.preparing is not None and (
+            self.preparing["budget_reserved_minutes"]
+            or self.preparing["status"] == "stopped"
+        ):
             if self.preparing["status"] == "started":
                 self.preparing["status"] = self.current["status"]
             self.seal(self.preparing)

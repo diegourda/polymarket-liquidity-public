@@ -364,6 +364,22 @@ def test_rotation_failed_start_gamma_still_restores_book_reappearance(
     )
 
 
+def test_rotation_boundary_budget_stop_stays_in_destination(tmp_path, monkeypatch):
+    old_root, new_root, _, _, clock, client, _ = rotation_fixture(tmp_path)
+    calls = []
+
+    def allowed(*args):
+        calls.append(args)
+        return len(calls) == 1
+
+    monkeypatch.setattr("pmliq.pilot_continuous.allowed", allowed)
+    collect(old_root, clock, client)
+    assert manifests(old_root)[0]["status"] == "completed"
+    assert manifests(new_root)[0]["status"] == "stopped"
+    assert len(previous_rows(new_root, "fees")) == 2
+    assert (new_root / "STOP.json").exists() and not (old_root / "STOP.json").exists()
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,
