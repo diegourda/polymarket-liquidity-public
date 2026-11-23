@@ -72,6 +72,37 @@ def test_capture_end_survives_rejected_close_evidence(tmp_path, monkeypatch):
     )
 
 
+@pytest.mark.parametrize("status", [401, 403, 429, 451])
+def test_required_ws_stop_precedes_any_batch_evidence(runner, status, monkeypatch):
+    runner.ws_notices = 1 if status in (429, 451) else 0
+    runner.store.cap_exceeded = True
+    runner.store.cap_error = JobStorageLimit("job_size_cap_bytes=28000000")
+
+    def unexpected_write(*args, **kwargs):
+        pytest.fail("evidence must not precede a mandatory stop")
+
+    monkeypatch.setattr(runner.evidence, "write", unexpected_write)
+    reason = (
+        "websocket_requires_auth_or_forbidden"
+        if status in (401, 403)
+        else "repeated_websocket_rate_limit_or_terms_notice"
+    )
+    with pytest.raises(StopPilot, match=reason) as error:
+        runner.process_events(
+            [
+                (
+                    "frame",
+                    '{"event_type":"book","asset_id":"t0","bids":[],"asks":[]}',
+                    "2026-11-21T12:00:00Z",
+                ),
+                ("ws_error", {"status": status}, "2026-11-21T12:00:01Z"),
+            ]
+        )
+    assert not isinstance(error.value, JobStorageLimit)
+    assert runner.global_stop_reason == reason
+    assert json.loads((runner.store.root / "STOP.json").read_text())["reason"] == reason
+
+
 def test_callback_identity_clock_and_bounded_overflow():
     wall, mono = iter([10, 9, 8]), iter([1, 2, 3])
     socket = MarketSocket(

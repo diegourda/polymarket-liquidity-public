@@ -1022,6 +1022,21 @@ class Pilot:
 
     def process_events(self, batch):
         for entry in batch:
+            kind, payload = entry[:2]
+            if kind != "ws_error":
+                continue
+            reason = None
+            if payload.get("status") in (401, 403):
+                reason = "websocket_requires_auth_or_forbidden"
+            elif payload.get("status") in (429, 451):
+                self.ws_notices += 1
+                if self.ws_notices >= 2:
+                    reason = "repeated_websocket_rate_limit_or_terms_notice"
+            if reason is not None:
+                error = StopPilot(reason)
+                self.stop_acquisition(error)
+                raise error
+        for entry in batch:
             kind, payload, at = entry[:3]
             meta = entry[3] if len(entry) > 3 else dict(received_at=at)
             context = self.evidence.context(meta)
@@ -1093,12 +1108,6 @@ class Pilot:
                 if kind in ("ws_attempt", "ws_close_requested"):
                     continue
                 self.gap(kind, json.dumps(payload), evidence=linked)
-                if kind == "ws_error" and payload.get("status") in (401, 403):
-                    raise StopPilot("websocket_requires_auth_or_forbidden")
-                if kind == "ws_error" and payload.get("status") in (429, 451):
-                    self.ws_notices += 1
-                    if self.ws_notices >= 2:
-                        raise StopPilot("repeated_websocket_rate_limit_or_terms_notice")
                 if loss:
                     self.gap(
                         "fallback",
