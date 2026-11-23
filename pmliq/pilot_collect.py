@@ -407,12 +407,31 @@ class Pilot:
         snapshot = self.client.get(GAMMA + "/markets", condition_ids=ids, limit=100)
         gamma_by_id = {m["conditionId"]: m for m in snapshot}
         observation = self.observation(source, previous)
+        observations = {condition: observation for condition in gamma_by_id}
+        if len(ids) > 100:
+            offset = 0
+            while len(snapshot) == 100:
+                offset += len(snapshot)
+                previous = self.raw_observations.get(source)
+                snapshot = self.client.get(
+                    source, condition_ids=ids, limit=100, offset=offset
+                )
+                page = {m["conditionId"]: m for m in snapshot}
+                if len(snapshot) == 100 and not (page.keys() - gamma_by_id.keys()):
+                    raise ValueError("Gamma pagination made no progress")
+                observation = self.observation(source, previous)
+                gamma_by_id.update(page)
+                observations.update({condition: observation for condition in page})
         self.roster_status.load()
         for condition in ids:
-            self.roster_status.gamma(condition, gamma_by_id.get(condition), observation)
+            self.roster_status.gamma(
+                condition,
+                gamma_by_id.get(condition),
+                observations.get(condition, observation),
+            )
             if condition in gamma_by_id:
                 self.evidence.observe_lifecycle(
-                    condition, gamma_by_id[condition], observation
+                    condition, gamma_by_id[condition], observations[condition]
                 )
         for condition, market in self.markets.items():
             if condition in self.store.state["excluded"]:

@@ -11,7 +11,7 @@ from pmliq.pilot_collect import Pilot, VERSION, frozen_roster
 from pmliq.pilot_evidence import CLOCK_ID, receipt, token_hash
 from pmliq.pilot_io import JobStorageLimit, PublicClient, StopPilot, Store
 from pmliq.pilot_ws import MarketSocket
-from test_pilot import Clock, Socket, prepare
+from test_pilot import Clock, Socket, prepare, refresh_runner
 
 
 @pytest.fixture
@@ -330,6 +330,75 @@ def test_lifecycle_unknowns_transitions_and_source_times_only(runner):
     assert row["active"] == "" and row["active_unknown"] == "True"
     assert row["closed_time_unknown"] == "True" and row["closed_time_parse_error"]
     assert row["uma_resolution_time_unknown"] == "False"
+
+
+@pytest.mark.parametrize("mode", ["complete", "empty", "failed", "stalled"])
+def test_paginated_lifecycle_uses_returning_page_after_complete_sweep(tmp_path, mode):
+    runner, fixture, clock = refresh_runner(tmp_path, 121)
+    source = "https://gamma-api.polymarket.com/markets"
+    transport = PublicClient(
+        100,
+        runner.config["end_utc"],
+        runner.gap,
+        clock=clock.mono,
+        wall=clock.wall,
+        sleep=clock.sleep,
+        raw=runner.raw,
+        evidence=runner.http_evidence,
+        mono_ns=lambda: int(clock.mono() * 1e9),
+    )
+    runner.client = transport
+    runner.market_settings = lambda *args: None
+    pages = {}
+
+    def request(method, url, **kwargs):
+        assert url == source
+        offset = kwargs["params"].get("offset", 0)
+        if offset and mode == "failed":
+            raise requests.Timeout("second page failed")
+        if mode == "empty":
+            page = []
+        elif offset == 0 or mode == "stalled":
+            page = fixture.markets[:100]
+        else:
+            page = [fixture.markets[99], *fixture.markets[100:120]]
+        body = json.dumps(page).encode()
+        pages[offset] = hashlib.sha256(body).hexdigest()
+        clock.sleep(1)
+        response = requests.Response()
+        response.status_code = 200
+        response._content = body
+        return response
+
+    transport.session = SimpleNamespace(request=request)
+    runner.safe(lambda: runner.refresh("start"), "metadata_start")
+    rows = records(runner, "market_lifecycle")
+    if mode != "complete":
+        assert rows == []
+        assert runner.evidence.lifecycle == {}
+        return
+    assert len(rows) == 120
+    assert len({r["condition_id"] for r in rows}) == 120
+    http = records(runner, "http_requests")
+    assert len(http) == 2
+    by_sha = {r["body_sha256"]: r for r in http}
+    for row in rows:
+        offset = 0 if int(row["condition_id"][1:]) < 99 else 100
+        response = by_sha[pages[offset]]
+        assert row["raw_sha256"] == pages[offset]
+        assert row["request_id"] == response["request_id"]
+        assert row["observed_at"] == response["received_at"]
+        assert row["record_kind"] == "initial"
+    fixture.markets[0] = dict(fixture.markets[0], closed=True)
+    runner.refresh("end")
+    rows = records(runner, "market_lifecycle")
+    assert len(rows) == 121
+    changed = rows[-1]
+    assert changed["condition_id"] == "c0"
+    assert changed["record_kind"] == "change"
+    assert changed["closed"] == "True"
+    assert changed["raw_sha256"] == pages[0]
+    assert changed["request_id"] == records(runner, "http_requests")[-2]["request_id"]
 
 
 @pytest.mark.parametrize(
