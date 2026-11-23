@@ -704,23 +704,23 @@ class Pilot:
                     if token in tokens:
                         self.ws_resync_tokens.add(token)
                 else:
-                    self.evidence.recovery(
-                        token,
-                        "rest_snapshot_observed",
-                        timing,
-                        timing.get("request_id"),
-                        observation.get("sha"),
-                    )
                     complete = (
                         book.get("bids") is not None and book.get("asks") is not None
                     )
                     uncrossed = not (book.get("bids") and book.get("asks")) or max(
                         float(v["price"]) for v in book["bids"]
                     ) <= min(float(v["price"]) for v in book["asks"])
-                    if (
-                        complete
-                        and uncrossed
-                        and connected
+                    valid_snapshot = complete and uncrossed
+                    if valid_snapshot:
+                        self.evidence.recovery(
+                            token,
+                            "rest_snapshot_observed",
+                            timing,
+                            timing.get("request_id"),
+                            observation.get("sha"),
+                        )
+                    stable = (
+                        connected
                         and self.socket is socket
                         and socket.connected
                         and generation
@@ -728,7 +728,8 @@ class Pilot:
                             self.loss_generation,
                             getattr(socket, "loss_generation", None),
                         )
-                    ):
+                    )
+                    if valid_snapshot and stable:
                         self.evidence.recovery(
                             token,
                             "collector_resync_cleared",

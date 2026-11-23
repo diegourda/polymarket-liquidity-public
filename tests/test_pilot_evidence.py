@@ -186,6 +186,44 @@ def test_subscription_changes_failures_and_close_intent():
     assert socket.drain()[-1][1]["send_status"] == "failed"
 
 
+@pytest.mark.parametrize("invalid", ["missing", "crossed"])
+@pytest.mark.parametrize("empty_valid", [False, True])
+def test_rest_recovery_waits_for_valid_snapshot(runner, invalid, empty_valid):
+    runner.process_events([("ws_message_drop", {"count": 1}, "2026-11-21T12:00:00Z")])
+    runner.socket.connected = False
+    original = runner.client.books
+    bodies = []
+    valid = False
+
+    def books(tokens):
+        result = original(tokens)
+        for book in result:
+            if not valid and invalid == "missing":
+                book.pop("bids")
+            elif not valid:
+                book["bids"] = [{"price": "0.9", "size": "1"}]
+                book["asks"] = [{"price": "0.1", "size": "1"}]
+            elif empty_valid:
+                book.update(bids=[], asks=[])
+        body = json.dumps(result).encode()
+        bodies.append(body)
+        runner.raw("https://clob.polymarket.com/books", body)
+        return result
+
+    runner.client.books = books
+    runner.books()
+    assert not records(runner, "ws_token_recovery")
+    valid = True
+    runner.books()
+    rows = records(runner, "ws_token_recovery")
+    assert len(rows) == 2
+    assert {r["evidence_kind"] for r in rows} == {"rest_snapshot_observed"}
+    assert {r["raw_sha256"] for r in rows} == {hashlib.sha256(bodies[-1]).hexdigest()}
+    assert runner.evidence.ids()
+    runner.books()
+    assert len(records(runner, "ws_token_recovery")) == 2
+
+
 def test_delayed_loss_dedup_and_token_recovery(runner):
     meta = dict(
         receipt(lambda: 1, lambda: 42), ws_connection_id=runner.evidence.connection_id
