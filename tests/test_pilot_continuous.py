@@ -218,7 +218,15 @@ def test_short_approved_window_still_observes_terminal_end_settings(tmp_path):
 def test_deadline_never_admits_or_consumes_prepared_rotation(
     tmp_path, monkeypatch, crossing
 ):
-    old_root, new_root, _, _, clock, client, _ = rotation_fixture(tmp_path)
+    old_root, new_root, config, next_config, clock, client, _ = rotation_fixture(
+        tmp_path
+    )
+    for value, path in (
+        (config, old_root / "bounded-config.json"),
+        (next_config, new_root / "rotation-config.json"),
+    ):
+        value["end_utc"] = stamp(clock.wall() + 121)
+        path.write_text(json.dumps(value))
     if crossing == "fetch":
         client.delay = 180
     elif crossing == "replay":
@@ -256,7 +264,9 @@ def test_deadline_never_admits_or_consumes_prepared_rotation(
             return result
 
         monkeypatch.setattr(ContinuousPilot, "events", events)
-    result = collect(old_root, clock, client)
+    result = collect(
+        old_root, clock, client, config_path=old_root / "bounded-config.json"
+    )
     assert result["status"] == "deadline"
     assert len(manifests(old_root)) == 1 and manifests(new_root) == []
     assert previous_rows(new_root, "runs") == []
@@ -415,7 +425,10 @@ def test_candidate_writer_error_during_stage_commit_still_finalizes(
 def test_cancelled_same_directory_start_keeps_drained_incumbent_frames(
     tmp_path, monkeypatch
 ):
-    _, clock, client = fixture(tmp_path, exit_at=None)
+    config, clock, client = fixture(tmp_path, exit_at=None)
+    config["end_utc"] = stamp(clock.wall() + 121)
+    path = tmp_path / "bounded-config.json"
+    path.write_text(json.dumps(config))
     original = ContinuousPilot.events
     injected = []
     payload = json.dumps(
@@ -446,7 +459,7 @@ def test_cancelled_same_directory_start_keeps_drained_incumbent_frames(
         return result
 
     monkeypatch.setattr(ContinuousPilot, "events", events)
-    result = collect(tmp_path, clock, client)
+    result = collect(tmp_path, clock, client, config_path=path)
     assert result["status"] == "deadline"
     assert len(manifests(tmp_path)) == 1
     assert any(row["payload"] == payload for row in previous_rows(tmp_path, "raw_ws"))
@@ -562,6 +575,183 @@ def test_capture_usage_flushes_at_preparation_watermark(tmp_path, queued):
     finally:
         gate.set()
         store.close()
+
+
+@pytest.mark.parametrize("delay, expected_pause", [(70, False), (200, True)])
+def test_missed_logical_boundary_continues_with_bounded_overrun(
+    tmp_path, delay, expected_pause
+):
+    config, clock, client = fixture(tmp_path, exit_at=None, delay=delay)
+    end = 520 if expected_pause else 240
+    config["end_utc"] = stamp(clock.wall() + end)
+    path = tmp_path / "bounded-config.json"
+    path.write_text(json.dumps(config))
+    result = collect(tmp_path, clock, client, config_path=path)
+    saved = sorted(manifests(tmp_path), key=lambda m: m["capture_started_at"] or "")
+    assert result["status"] == "deadline"
+    assert len(saved) == 2
+    old, new = saved
+    assert old["status"] == "completed"
+    assert old["capture_span_overrun_seconds"] > 0
+    assert old["capture_span_overrun_reason"]
+    assert old["capture_duration_seconds"] <= 420.001
+    assert new["capture_finished_at"] == config["end_utc"]
+    if expected_pause:
+        assert old["capture_duration_seconds"] == pytest.approx(420, abs=0.001)
+        assert utc_seconds(new["capture_started_at"]) > utc_seconds(
+            old["capture_finished_at"]
+        )
+        assert new["boundary_gap_before_seconds"] > 0
+        polls = [
+            row
+            for row in previous_rows(tmp_path, "trade_polls")
+            if row["run_id"] == new["run_id"]
+        ]
+        assert (
+            polls
+            and min(polls, key=lambda row: row["collected_at"])["poll_window_start"]
+            == old["capture_finished_at"]
+        )
+        quotes = previous_rows(tmp_path, "quotes")
+        assert not any(
+            old["capture_finished_mono_ns"]
+            <= int(row["received_mono_ns"])
+            < new["capture_started_mono_ns"]
+            for row in quotes
+        )
+        assert any(
+            row["gap_type"] == "planned_job_boundary"
+            and "grace_exhausted" in row["reason"]
+            for row in previous_rows(tmp_path, "gaps")
+        )
+    else:
+        assert old["capture_finished_at"] == new["capture_started_at"]
+    assert len(Socket.instances) == 1
+
+
+@pytest.mark.parametrize("mismatch", [False, True])
+def test_second_boundary_handles_mid_start_rotation_without_ending_session(
+    tmp_path, mismatch
+):
+    old_root, new_root, config, next_config, clock, client, _ = rotation_fixture(
+        tmp_path, mismatch=mismatch
+    )
+    control = old_root / "ROTATE_TO.json"
+    request = control.read_text()
+    control.unlink()
+    clock.exit_at, client.change_at = None, None
+    for value, path in (
+        (config, old_root / "bounded-config.json"),
+        (next_config, new_root / "rotation-config.json"),
+    ):
+        value["end_utc"] = stamp(clock.wall() + 300)
+        path.write_text(json.dumps(value))
+    original = client.get
+
+    def get(url, **params):
+        if "gamma-api" in url:
+            client.delay = 20 if client.gamma_calls < 3 else 35
+        return original(url, **params)
+
+    client.get = get
+    requested, consumed = [], []
+
+    def late_rotation():
+        if not requested and client.gamma_calls == 5:
+            control.write_text(request)
+            requested.append(True)
+        if requested and not control.exists() and not consumed:
+            consumed.append(client.gamma_calls)
+
+    clock.hooks.append(late_rotation)
+    result = collect(
+        old_root, clock, client, config_path=old_root / "bounded-config.json"
+    )
+    saved = sorted(
+        manifests(old_root) + manifests(new_root),
+        key=lambda m: m["capture_started_at"] or "",
+    )
+    assert result["status"] == "deadline"
+    assert len(saved) == 3
+    assert consumed == [5]
+    assert all(
+        a["capture_finished_at"] == b["capture_started_at"]
+        for a, b in zip(saved, saved[1:])
+    )
+    assert len(Socket.instances) == 1
+    if mismatch:
+        assert not manifests(new_root)
+        assert any(
+            row["gap_type"] == "rotation_refused"
+            for row in previous_rows(old_root, "gaps")
+        )
+    else:
+        assert len(manifests(new_root)) == 1
+        assert "rotated_from" in saved[2]
+
+
+def test_paused_fill_is_not_marked_seen_and_backfill_can_admit_it(
+    tmp_path, monkeypatch
+):
+    config, clock, client = fixture(tmp_path)
+    frozen, _ = frozen_roster(tmp_path, config["pilot_id"])
+    store = ContinuousStore(tmp_path, config["pilot_id"], config["raw_cap_bytes"], None)
+    runner = ContinuousPilot(
+        store,
+        frozen,
+        config,
+        "new",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+        clock.ns,
+    )
+    runner.boundaries = [(0, clock.wall(), "old"), (4, clock.wall() + 1, "new")]
+    runner.capture_cutoffs["old"] = (1, clock.wall())
+    calls = []
+
+    def trades(receiver, condition):
+        calls.append(condition)
+        receiver.write(
+            "fills",
+            [
+                dict(
+                    collected_at=stamp(clock.wall()),
+                    condition_id=condition,
+                    received_mono_ns=2 if len(calls) == 1 else 5,
+                    trade_key="fixture-fill",
+                )
+            ],
+        )
+        receiver.seen.add("fixture-fill")
+
+    monkeypatch.setattr("pmliq.pilot_collect.Pilot.trades", trades)
+    try:
+        runner.trades("c0")
+        assert "fixture-fill" not in runner.seen
+        assert runner.post_capture_by_run["old"]["fills"] == 1
+        runner.trades("c0")
+        store.flush()
+        assert "fixture-fill" in runner.seen
+        assert [row["run_id"] for row in previous_rows(tmp_path, "fills")] == ["new"]
+    finally:
+        store.close()
+
+
+def test_preparation_lead_and_grace_respect_measured_pair_and_thirty_minute_ceiling():
+    session = SimpleNamespace(last_pair_duration=80, cold_pass_duration=30)
+    assert Session.boundary_lead(session) == 120
+    session.last_pair_duration = 0
+    assert Session.boundary_lead(session) == 120
+    for span, expected in ((120, 420), (1800, 1800)):
+        assert (
+            Session.capture_deadline(
+                SimpleNamespace(span=span, window=10000, current={"_capture_mono": 0})
+            )
+            == expected
+        )
 
 
 def collect(tmp_path, clock, client, **kwargs):
@@ -1388,9 +1578,12 @@ def test_empty_gamma_and_failed_token_keep_observable_pass_rows(tmp_path, empty)
     assert not (tmp_path / "STOP.json").exists()
 
 
-def test_unready_boundary_stops_at_span_limit_instead_of_extending_capture(tmp_path):
-    _, clock, client = fixture(tmp_path, exit_at=None, delay=180)
-    result = collect(tmp_path, clock, client)
+def test_unready_boundary_cannot_extend_approved_window(tmp_path):
+    config, clock, client = fixture(tmp_path, exit_at=None, delay=180)
+    config["end_utc"] = stamp(clock.wall() + 120)
+    path = tmp_path / "bounded-config.json"
+    path.write_text(json.dumps(config))
+    result = collect(tmp_path, clock, client, config_path=path)
     assert result["status"] == "deadline"
     assert result["capture_duration_seconds"] <= 120
     assert len(Socket.instances) == 1

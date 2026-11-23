@@ -19,15 +19,27 @@ respective logical run; HTTP/raw transport evidence belongs to its receipt run.
 Lifecycle initial/change tracking is per logical run. Fill `trade_key` dedupe,
 WS sampling and incident state persist across healthy boundaries.
 
-The initial lead is `max(60 seconds, 3 * cold-start pass duration)`; thereafter
-it is `max(60 seconds, 1.5 * last measured pass-pair duration)`. If the lead is
+The initial lead is `max(60 seconds, 3 * cold-start pass duration + 30 seconds)`;
+thereafter it is `max(60 seconds, last measured pair + max(30 seconds, half that pair))`. If the lead is
 longer than the requested span, preparation starts immediately. B is sampled
 on the collector after applying the successor START pass, once incumbent trade
 polls have completed. New trade submissions briefly wait for those polls;
 WS/book acquisition continues. At B, old capture end equals new capture start;
-new polls use B as `previous_capture_end`. A pass that cannot complete in time
-ends the session with deadline evidence rather than silently extending the
-capture span. At 80% of the configured capture-byte target, preparation starts early;
+new polls use B as `previous_capture_end` at healthy handoffs. `--minutes` is a
+per-logical-run capture target, not a session duration. A missed target keeps
+acquisition admitted until B for up to five additional minutes, never beyond
+the 30-minute capture ceiling, approved `end_utc`, storage caps or STOP. The
+manifest records actual span overrun seconds/reason. If the grace limit is
+exhausted, normalized capture pauses while the pending settings pass completes;
+no new book/trade polls are scheduled. Raw WS/HTTP and transport evidence continue
+to be archived under the incumbent until B, subject to the same caps. The next
+run resumes admission with explicit `planned_job_boundary` gap bounds, resync
+required, and trade backfill from the incumbent's actual capture end. Late
+normalized receipts inside the gap remain excluded/countable even after B;
+unadmitted fills do not poison the in-process dedupe set. This fallback does not
+end the session merely because a logical target was missed. Approved-window
+expiry, STOP, caps and existing errors still end the session. At 80% of the
+configured capture-byte target, preparation starts early;
 queued/pending size estimates request off-path compressed flushes at that watermark.
 Further flushes require at least 5% of the target in new queued/pending evidence,
 avoiding repeated tiny parts while preparation runs. Admission uses persisted
@@ -66,7 +78,9 @@ Only immutable JSON manifests gain these fields (not columns in `runs`):
 | capture_duration_seconds | Measured monotonic capture span, null if capture never began. |
 | capture_started_mono_ns, capture_finished_mono_ns | Original local monotonic boundary samples; identical across a healthy handoff. Null if capture never began. |
 | capture_monotonic_unknown, capture_clock_id | Group unknown flag for the capture samples and their process clock domain. |
-| post_capture_rows_not_emitted | Counts of quotes/book_events/fills/trade_polls received at or after final capture shutdown and not admitted to normalized capture. Raw WS/HTTP and transport/incident evidence remain preserved; this is not silent imputation or a change at healthy handoffs. |
+| post_capture_rows_not_emitted | Per-run counts of quotes/book_events/fills/trade_polls received after its admission cutoff and not admitted to normalized capture, including a grace-exhaustion pause. Raw WS/HTTP and transport/incident evidence remain preserved; healthy handoffs exclude no admitted rows. |
+| capture_span_overrun_seconds, capture_span_overrun_reason | On captured runs: positive seconds beyond the requested logical target and `boundary_preparation_not_ready`, or zero/null. Grace is at most five minutes and cannot extend capture beyond the 30-minute ceiling or approved window. |
+| boundary_gap_before_seconds, boundary_gap_after_seconds, boundary_gap_reason | Present on a resumed successor/incumbent after grace exhaustion: measured admission gap and `boundary_preparation_exceeded_grace`. Reason alone can accompany an open gap if the session terminates before resume. The bounds are also recorded as planned boundary gaps; the raw connection may still have been receiving. |
 | boundary_pair_duration_seconds | Measured END/START preparation duration when completed. |
 | clock_diagnostics_scope | `continuous_session_cold_start_and_cumulative_http`: cold-start NTP reused, HTTP summary cumulative through retirement; final process run also retains end NTP. No interpolated clock measurements. |
 | exit_at_boundary | Present/true when the control-file request ends the session. |
@@ -100,7 +114,8 @@ All other legacy keys were audited against `pilot()`:
 - `started_at` is logical preparation start, `finished_at` logical retirement;
   `actual_duration_seconds` is their elapsed UTC difference, including settings
   and finalization scheduling, not process lifetime or capture duration.
-  Capture bounds describe contiguous admission, rather than separate sockets.
+  Capture bounds describe admitted capture, rather than separate sockets;
+  healthy bounds are contiguous and grace-exhaustion bounds carry an explicit gap.
 - `errors`, exclusions and status/reason/error type are run-specific snapshots;
   an exclusion list, like legacy, is cumulative pilot state as of retirement,
   not merely the changes first observed within that run.
@@ -124,10 +139,13 @@ Relative paths resolve against the current data directory. The directory must
 already contain its valid frozen roster/snapshot. Write the request atomically
 and leave it unchanged until consumed. Preparation reads it after END, before
 fetching START. A request appearing during a provisional old-directory START
-fetch triggers a fresh destination START fetch before B; `rotation_reprepare`
-records that the unused provisional fetch remains raw-only evidence. The span
-deadline still applies: late requests can end deadline-limited rather than
-silently extending capture. `EXIT_AT_BOUNDARY` present then takes precedence.
+fetch triggers destination preparation before B. When the ordered market IDs
+and token-to-condition mapping match, the already-fetched public START pass is
+replayed against fresh destination state, rather than repeating identical
+requests. Otherwise a fresh destination START is fetched and the unused pass
+remains raw-only. `rotation_reprepare` records this decision path. The bounded
+overrun/gap policy above applies if preparation is late; the approved window is
+never extended. `EXIT_AT_BOUNDARY` present then takes precedence.
 The validated effective config must match exactly except for a different
 `pilot_id`; paths must be disjoint, and a destination STOP marker refuses entry.
 No date or planned split time is hardcoded or treated as a policy fact.
@@ -149,7 +167,9 @@ to restored destination keys. Fresh persistent baselines, exclusions, fee and
 roster histories are not copied from the incumbent.
 
 Both manifests record the other side; a zero-length `data_dir_rotation` control
-row in `gaps` has `invalidates_sources=[]` (it is not an outage). The request is
+row in `gaps` has `invalidates_sources=[]` (it is not an outage). If admission
+paused during grace exhaustion, separate planned boundary rows and manifest
+gap fields record that real gap; the rotation row does not claim it was gap-free. The request is
 consumed. Invalid requests are consumed with `rotation_refused`, also with no
 source invalidation, and normal old-directory boundaries continue. A changed
 active token set still invokes the documented real reconnect/gap fallback.

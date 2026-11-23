@@ -6,7 +6,7 @@ import json
 import math
 import threading
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
@@ -50,6 +50,11 @@ MANIFEST_ONLY = {
     "rotated_from",
     "rotated_to",
     "settings_evidence_data_dir",
+    "capture_span_overrun_seconds",
+    "capture_span_overrun_reason",
+    "boundary_gap_before_seconds",
+    "boundary_gap_after_seconds",
+    "boundary_gap_reason",
 }
 
 
@@ -128,7 +133,10 @@ class ContinuousPilot(Pilot):
         self._errors = 0
         self.callback_error = None
         self.capture_cutoff = None
+        self.capture_cutoffs = {}
         self.post_capture_rows = Counter()
+        self.post_capture_by_run = defaultdict(Counter)
+        self.unadmitted_fill_keys = defaultdict(set)
         self.destinations = {}
         self.raw_seen_by_run = {}
         self.receipt_owners = {}
@@ -167,7 +175,9 @@ class ContinuousPilot(Pilot):
         with self.write_lock:
             for original in rows:
                 row = dict(original)
-                if self.capture_cutoff is not None and table in (
+                run_id = self.receipt_run(row, table)
+                cutoff = self.capture_cutoffs.get(run_id, self.capture_cutoff)
+                if cutoff is not None and table in (
                     "quotes",
                     "book_events",
                     "fills",
@@ -181,15 +191,18 @@ class ContinuousPilot(Pilot):
                     )
                     mono, at = timing.get("received_mono_ns"), timing.get("received_at")
                     after = (
-                        int(mono) >= self.capture_cutoff[0]
+                        int(mono) >= cutoff[0]
                         if mono is not None
-                        else utc_seconds(at or row["collected_at"])
-                        >= self.capture_cutoff[1]
+                        else utc_seconds(at or row["collected_at"]) >= cutoff[1]
                     )
                     if after:
                         self.post_capture_rows[table] += 1
+                        self.post_capture_by_run[run_id][table] += 1
+                        if table == "fills":
+                            self.unadmitted_fill_keys[row["condition_id"]].add(
+                                row["trade_key"]
+                            )
                         continue
-                run_id = self.receipt_run(row, table)
                 row["run_id"] = run_id
                 store = self.destinations.get(run_id, self.store)
                 row["pilot_id"] = store.disk.pilot_id
@@ -246,6 +259,15 @@ class ContinuousPilot(Pilot):
         row = dict(self.base(at), **(meta or {}))
         owner = self.receipt_owners.get(self.receipt_run(row), self)
         return Pilot.book(owner, book, source, at, meta)
+
+    def trades(self, condition):
+        try:
+            return super().trades(condition)
+        finally:
+            with self.write_lock:
+                self.seen.difference_update(
+                    self.unadmitted_fill_keys.pop(condition, set())
+                )
 
     def start_socket(self):
         factory = getattr(
@@ -479,6 +501,8 @@ class Session:
         self.retiring = []
         self.results = []
         self.last_pair_duration = 0
+        self.cold_pass_duration = 0
+        self.paused_capture = False
         self.reconnect, self.heartbeat = clock() + 15, clock() + 10
         self.next_book = clock()
         self.next_trade = {condition: clock() for condition in self.runner.markets}
@@ -567,6 +591,15 @@ class Session:
             manifest["capture_finished_at"] = boundary
             manifest["capture_finished_mono_ns"] = self.mono_ns() if ns is None else ns
             manifest["capture_duration_seconds"] = mono - manifest["_capture_mono"]
+            overrun = max(0, manifest["capture_duration_seconds"] - self.span)
+            manifest["capture_span_overrun_seconds"] = overrun
+            manifest["capture_span_overrun_reason"] = (
+                "boundary_preparation_not_ready" if overrun else None
+            )
+            self.runner.capture_cutoffs[manifest["run_id"]] = (
+                manifest["capture_finished_mono_ns"],
+                utc_seconds(boundary),
+            )
 
     def seal(self, manifest):
         context = self.contexts[manifest["run_id"]]
@@ -597,10 +630,8 @@ class Session:
             or manifest["capture_finished_mono_ns"] is None
         )
         manifest["capture_clock_id"] = CLOCK_ID
-        manifest["post_capture_rows_not_emitted"] = (
-            dict(runner.post_capture_rows)
-            if manifest["run_id"] == runner.run_id
-            else {}
+        manifest["post_capture_rows_not_emitted"] = dict(
+            runner.post_capture_by_run[manifest["run_id"]]
         )
         manifest.update(
             finished_at=stamp(self.wall()),
@@ -638,7 +669,7 @@ class Session:
         self.phase = "start"
         self.pass_future = self.settings_pool.submit(self.prepare_start)
 
-    def prepare_start(self):
+    def prepare_start(self, recording=None):
         context, refusal = self.active_context, None
         control = self.root / "ROTATE_TO.json"
         store = None
@@ -724,7 +755,21 @@ class Session:
                 if store is not None:
                     store.close()
                 refusal = f"{type(exc).__name__}:{exc}"
-        return context, context["runner"].fetch_pass(), refusal
+        target = context["runner"]
+        if (
+            recording is None
+            or list(target.markets) != list(recording.runner.markets)
+            or [
+                (token, market["condition_id"])
+                for token, market in target.tokens.items()
+            ]
+            != [
+                (token, market["condition_id"])
+                for token, market in recording.runner.tokens.items()
+            ]
+        ):
+            recording = target.fetch_pass()
+        return context, recording, refusal
 
     def start_result(self):
         if self.prepared_start is None:
@@ -768,8 +813,35 @@ class Session:
         self.staged_start = None
 
     def check_boundary_deadline(self):
-        if self.clock() >= min(self.window, self.current["_capture_mono"] + self.span):
+        if self.clock() >= self.window:
             raise Deadline
+        if not self.paused_capture and self.clock() >= self.capture_deadline():
+            self.pause_capture()
+
+    def capture_deadline(self):
+        return min(
+            self.window, self.current["_capture_mono"] + min(self.span + 300, 30 * 60)
+        )
+
+    def boundary_lead(self):
+        measured = self.last_pair_duration
+        return (
+            max(60, measured + max(30, measured * 0.5))
+            if measured
+            else max(60, 3 * self.cold_pass_duration + 30)
+        )
+
+    def pause_capture(self):
+        at, mono, ns = stamp(self.wall()), self.clock(), self.mono_ns()
+        self.end_capture(self.current, at, mono, ns)
+        self.paused_capture = True
+        self.pause_mono = mono
+        self.current["boundary_gap_reason"] = "boundary_preparation_exceeded_grace"
+        self.runner.gap(
+            "planned_job_boundary",
+            "boundary_grace_exhausted; capture_paused_until_START",
+            start=at,
+        )
 
     def apply_pass(self):
         context, recording = (
@@ -830,6 +902,9 @@ class Session:
             "event_context",
             "sampling_context",
             "loss_generation",
+            "capture_cutoffs",
+            "post_capture_by_run",
+            "unadmitted_fill_keys",
         ):
             setattr(new, name, getattr(old, name))
         new.evidence.runner = new
@@ -867,7 +942,7 @@ class Session:
         if self.phase == "start" and (self.pending or self.book_future is not None):
             return
         if self.phase == "start" and self.prepared_start is None:
-            context, _, refusal = self.pass_future.result()
+            context, recording, refusal = self.pass_future.result()
             if (
                 context is self.active_context
                 and refusal is None
@@ -876,9 +951,11 @@ class Session:
             ):
                 self.runner.gap(
                     "rotation_reprepare",
-                    "late_ROTATE_TO; provisional_START_fetch_retained_as_raw_only",
+                    "late_ROTATE_TO; prepare_destination; reuse_START_if_roster_matches",
                 )
-                self.pass_future = self.settings_pool.submit(self.prepare_start)
+                self.pass_future = self.settings_pool.submit(
+                    self.prepare_start, recording
+                )
                 return
         self.apply_pass()
         if self.phase == "end":
@@ -901,7 +978,8 @@ class Session:
                     (boundary_ns, boundary_wall, self.preparing["run_id"])
                 )
         self.current["boundary_pair_duration_seconds"] = self.last_pair_duration
-        self.end_capture(self.current, boundary, mono, boundary_ns)
+        if not self.paused_capture:
+            self.end_capture(self.current, boundary, mono, boundary_ns)
         self.current["status"] = "completed"
         if self.exit_requested:
             self.preparing.update(status="completed", exit_at_boundary=True)
@@ -917,9 +995,26 @@ class Session:
             self.runner.run_id = self.current["run_id"]
             self.runner.seen_http.clear()
         self.mark_capture(self.current, boundary, mono, boundary_ns)
+        if self.paused_capture:
+            gap_seconds = mono - self.pause_mono
+            previous["boundary_gap_after_seconds"] = gap_seconds
+            self.current["boundary_gap_before_seconds"] = gap_seconds
+            for manifest in (previous, self.current):
+                manifest["boundary_gap_reason"] = "boundary_preparation_exceeded_grace"
+            self.runner.gap(
+                "planned_job_boundary",
+                "boundary_grace_exhausted; capture_resumed",
+                start=previous["capture_finished_at"],
+                end=boundary,
+            )
+            self.runner.ws_resync_tokens.update(self.runner.active_tokens())
+            self.runner.needs_resync = True
+            self.next_book = mono
+            self.paused_capture = False
         if "rotated_from" not in self.current:
             self.runner.previous_capture_ends = {
-                condition: boundary for condition in self.runner.markets
+                condition: previous["capture_finished_at"]
+                for condition in self.runner.markets
             }
         self.runner.last_poll.clear()
         self.runner.last_poll_started.clear()
@@ -932,7 +1027,9 @@ class Session:
         if "rotated_from" in self.current:
             self.runner.gap(
                 "data_dir_rotation",
-                "gap_free_boundary; ROTATE_TO.json_consumed",
+                "boundary_with_recorded_gap; ROTATE_TO.json_consumed"
+                if previous.get("boundary_gap_after_seconds")
+                else "gap_free_boundary; ROTATE_TO.json_consumed",
                 start=boundary,
                 end=boundary,
             )
@@ -1019,6 +1116,8 @@ class Session:
             self.reconnect = self.clock() + 15
 
     def schedule(self):
+        if self.paused_capture:
+            return
         if self.clock() >= self.next_book and self.book_future is None:
             self.book_future = self.pool.submit(self.runner.fetch_books)
             cadence = (
@@ -1064,7 +1163,7 @@ class Session:
             self.runner.lifecycle_by_run[self.current["run_id"]] = (
                 self.runner.evidence.lifecycle
             )
-            self.last_pair_duration = 2 * (self.clock() - started)
+            self.cold_pass_duration = self.clock() - started
             if not self.runner.active_tokens() or self.clock() >= self.window:
                 self.current["status"] = "completed"
                 return self.current
@@ -1090,8 +1189,7 @@ class Session:
                 self.service()
                 if self.clock() >= self.window:
                     raise Deadline
-                if self.clock() - self.current["_capture_mono"] >= self.span:
-                    raise Deadline
+                self.check_boundary_deadline()
                 capture_cap = self.config.get("job_capture_storage_bytes", 16000000)
                 usage = self.store.capture_usage(self.current["run_id"], capture_cap)
                 if usage >= capture_cap:
@@ -1100,9 +1198,12 @@ class Session:
                     )
                 if self.phase:
                     self.boundary()
-                elif usage >= capture_cap * 0.8 or self.clock() >= min(
-                    self.window, self.current["_capture_mono"] + self.span
-                ) - max(60, 1.5 * self.last_pair_duration):
+                elif (
+                    usage >= capture_cap * 0.8
+                    or self.clock()
+                    >= min(self.window, self.current["_capture_mono"] + self.span)
+                    - self.boundary_lead()
+                ):
                     self.start_boundary()
                 if not self.ending:
                     self.schedule()
@@ -1112,8 +1213,12 @@ class Session:
                             max(0, self.window - self.clock()),
                             max(
                                 0,
-                                self.span
-                                - (self.clock() - self.current["_capture_mono"]),
+                                (
+                                    self.window
+                                    if self.paused_capture
+                                    else self.capture_deadline()
+                                )
+                                - self.clock(),
                             ),
                         )
                     )
@@ -1128,7 +1233,8 @@ class Session:
                 and self.boundary_stop
                 and not isinstance(exc, JobStorageLimit)
             ):
-                self.end_capture(self.current, stamp(self.wall()), self.clock())
+                if not self.current.get("capture_finished_at"):
+                    self.end_capture(self.current, stamp(self.wall()), self.clock())
                 self.current["status"] = "completed"
                 self.preparing.update(status=status, stop_reason=reason)
             else:
