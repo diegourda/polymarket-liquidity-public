@@ -1,8 +1,11 @@
 import gzip
+import csv
+import io
 import hashlib
 import json
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 import threading
@@ -1828,6 +1831,70 @@ def test_fee_regime_changes_are_deduplicated_per_token(tmp_path, restart):
     assert len(changes()) == 4
     assert runner.store.state["excluded"]["c0"] == first
     assert all(r["excluded_from"] == first for r in changes())
+
+
+@pytest.mark.parametrize("damage", ["truncated", "invalid"])
+def test_fee_history_restore_keeps_readable_rows_and_reports_corrupt_shard(
+    tmp_path, damage
+):
+    runner, client, clock = refresh_runner(tmp_path, 5)
+    runner.refresh("baseline")
+    original_get = client.get
+    rate = 5
+
+    def get(url, **params):
+        if url.endswith("/fee-rate") and params["token_id"] == "t0":
+            return {"base_fee": rate}
+        return original_get(url, **params)
+
+    client.get = get
+    runner.refresh("start")
+    row = next(
+        r
+        for r in previous_rows(tmp_path, "pilot_fee_regimes")
+        if r["reason"] == "fee_or_reward_change"
+    )
+    clock.sleep(10)
+    row["collected_at"] = datetime.fromtimestamp(clock.wall(), timezone.utc).isoformat()
+    new = json.loads(row["new"])
+    new["token_base_bps"] = 7
+    row["new"] = json.dumps(new)
+    buffer = io.StringIO(newline="")
+    writer = csv.DictWriter(buffer, fieldnames=list(row))
+    writer.writeheader()
+    writer.writerow(row)
+    path = (
+        next((tmp_path / "pilot_fee_regimes").glob("date=*")) / "corrupt-fixture.csv.gz"
+    )
+    raw = (
+        gzip.compress(buffer.getvalue().encode())[:-8]
+        if damage == "truncated"
+        else b"not-gzip"
+    )
+    path.write_bytes(raw)
+    restored = Pilot(
+        Store(tmp_path, runner.config["pilot_id"]),
+        runner.roster,
+        runner.config,
+        "restored",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    assert restored.last_fee_settings["t0"]["token_base_bps"] == (
+        7 if damage == "truncated" else 5
+    )
+    gaps = [r for r in previous_rows(tmp_path, "gaps") if r["run_id"] == "restored"]
+    assert len(gaps) == 1
+    assert gaps[0]["gap_type"] == "metadata_missing"
+    assert str(path.relative_to(tmp_path)) in gaps[0]["reason"]
+    assert "prior_settings_unknown" in gaps[0]["reason"]
+    rate = 7
+    restored.refresh("end")
+    assert restored.counts["fees"] == 10
+    assert path.read_bytes() == raw
 
 
 def test_next_job_stops_from_persisted_combined_changes_before_requests(tmp_path):

@@ -1,6 +1,7 @@
 """Bounded public acquisition. No book reconstruction or outcome comparisons."""
 
 import base64
+import csv
 import gzip
 import hashlib
 import json
@@ -9,6 +10,7 @@ import re
 import time
 import uuid
 import threading
+import zlib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -220,14 +222,7 @@ class Pilot:
             for r in previous_rows(store.root, "fills")
             if r.get("trade_key")
         }
-        self.last_fee_settings = {
-            row["token_id"]: json.loads(row["new"])
-            for row in sorted(
-                previous_rows(store.root, "pilot_fee_regimes"),
-                key=lambda row: row["collected_at"],
-            )
-            if row.get("pilot_id") == config["pilot_id"] and row.get("new")
-        }
+        self.last_fee_settings = {}
         self.last_poll = {}
         self.previous_capture_ends = previous_capture_ends(
             store.root, config["pilot_id"]
@@ -262,6 +257,40 @@ class Pilot:
         self.sampling_context = {}
         self.loss_generation = 0
         self.shutdown_reason = "capture_end"
+        self.restore_fee_settings()
+
+    def restore_fee_settings(self):
+        latest = {}
+        for path in sorted(self.store.root.glob("pilot_fee_regimes/date=*/*.csv.gz")):
+            try:
+                with gzip.open(path, "rt", newline="") as handle:
+                    for row in csv.DictReader(handle, strict=True):
+                        if not row.get("pilot_id"):
+                            raise ValueError("missing pilot_id")
+                        if row["pilot_id"] != self.config["pilot_id"]:
+                            continue
+                        token = row["token_id"]
+                        observed = utc_seconds(row["collected_at"])
+                        current = json.loads(row["new"])
+                        if not token or not isinstance(current, dict):
+                            raise ValueError("invalid fee-regime settings")
+                        if token not in latest or observed >= latest[token]:
+                            latest[token] = observed
+                            self.last_fee_settings[token] = current
+            except (
+                OSError,
+                EOFError,
+                csv.Error,
+                ValueError,
+                TypeError,
+                KeyError,
+                zlib.error,
+            ) as exc:
+                self.errors += 1
+                self.gap(
+                    "metadata_missing",
+                    f"fee_regime_history:{path.relative_to(self.store.root)}:{type(exc).__name__};prior_settings_unknown",
+                )
 
     def write(self, table, rows, control=False):
         with self.write_lock:
