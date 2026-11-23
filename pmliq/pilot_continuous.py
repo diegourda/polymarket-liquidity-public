@@ -772,7 +772,7 @@ class Session:
                 for key, value in target.roster_status.__dict__.items()
                 if key not in ("emit", "tokens", "root")
             }
-            context["store"].begin_stage()
+            context["store"].begin_stage(manifest["run_id"])
             self.staged_start = context, presence
         with target.applying(recording, manifest["run_id"]):
             try:

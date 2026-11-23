@@ -401,8 +401,8 @@ def test_candidate_writer_error_during_stage_commit_still_finalizes(
     old_root, new_root, _, _, clock, client, _ = rotation_fixture(tmp_path)
     original = ContinuousStore.begin_stage
 
-    def begin(store):
-        original(store)
+    def begin(store, run_id):
+        original(store, run_id)
         store.record_error(OSError("fixture candidate writer failure"))
 
     monkeypatch.setattr(ContinuousStore, "begin_stage", begin)
@@ -410,6 +410,47 @@ def test_candidate_writer_error_during_stage_commit_still_finalizes(
         collect(old_root, clock, client)
     assert manifests(old_root) and manifests(new_root)
     assert manifests(new_root)[0]["status"] == "failed"
+
+
+def test_cancelled_same_directory_start_keeps_drained_incumbent_frames(
+    tmp_path, monkeypatch
+):
+    _, clock, client = fixture(tmp_path, exit_at=None)
+    original = ContinuousPilot.events
+    injected = []
+    payload = json.dumps(
+        dict(
+            event_type="book",
+            asset_id="t0",
+            bids=[dict(price=".49", size="321")],
+            asks=[dict(price=".51", size="321")],
+        )
+    )
+
+    def events(runner, full=False):
+        result = original(runner, full)
+        if full and client.gamma_calls >= 3 and not injected:
+            injected.append(True)
+            at = stamp(clock.wall())
+            runner.process_events(
+                [
+                    (
+                        "frame",
+                        payload,
+                        at,
+                        dict(received_at=at, received_mono_ns=clock.ns()),
+                    )
+                ]
+            )
+            clock.elapsed = 121
+        return result
+
+    monkeypatch.setattr(ContinuousPilot, "events", events)
+    result = collect(tmp_path, clock, client)
+    assert result["status"] == "deadline"
+    assert len(manifests(tmp_path)) == 1
+    assert any(row["payload"] == payload for row in previous_rows(tmp_path, "raw_ws"))
+    assert any("321" in row["bids"] for row in previous_rows(tmp_path, "quotes"))
 
 
 def collect(tmp_path, clock, client, **kwargs):

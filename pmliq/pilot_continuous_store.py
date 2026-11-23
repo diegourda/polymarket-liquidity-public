@@ -219,7 +219,10 @@ class ContinuousStore:
     def write(self, table, rows, run_id, control=False):
         if not rows:
             return
-        if getattr(self.local, "stage", None) is not None:
+        if (
+            getattr(self.local, "stage", None) is not None
+            and self.local.stage["run_id"] == run_id
+        ):
             stage = self.local.stage
             size = sum(len(str(row)) for row in rows)
             if stage["bytes"] + size > self.queue_limit:
@@ -281,8 +284,10 @@ class ContinuousStore:
 
         self.submit(persist)
 
-    def begin_stage(self):
-        self.local.stage = dict(rows=[], bytes=0, state=copy.deepcopy(self.state))
+    def begin_stage(self, run_id):
+        self.local.stage = dict(
+            run_id=run_id, rows=[], bytes=0, state=copy.deepcopy(self.state)
+        )
 
     def end_stage(self, commit):
         stage, self.local.stage = self.local.stage, None
