@@ -780,6 +780,9 @@ class Session:
             except StopPilot:
                 if self.staged_start is not None:
                     self.commit_start()
+                elif self.preparing is not None:
+                    self.preparing["status"] = "stopped"
+                    self.admit(self.preparing, context)
                 self.boundary_stop, self.stop_runner = True, target
                 raise
             finally:

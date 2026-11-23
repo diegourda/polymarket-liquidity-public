@@ -351,8 +351,15 @@ def test_rotation_failed_start_gamma_still_restores_book_reappearance(
 
     monkeypatch.setattr(client, "get", get)
     collect(old_root, clock, client)
+    first_book = min(
+        utc_seconds(row["collected_at"])
+        for row in previous_rows(new_root, "quotes")
+        if row["source"].startswith("rest_")
+    )
     assert any(
-        row["source"] == "books" and row["transition"] == "reappearance"
+        row["source"] == "books"
+        and row["transition"] == "reappearance"
+        and utc_seconds(row["collected_at"]) == first_book
         for row in previous_rows(new_root, "roster_status")
     )
 
