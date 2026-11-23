@@ -7,6 +7,9 @@ log after collection ended. These are scheduling/coverage observations, not
 causal claims or retrospective changes to raw data. Delayed or skipped jobs
 leave wider unobserved intervals; "no collected data lost" does not mean
 continuous coverage. Dispatcher repairs below did not change collector rules.
+The [contemporaneous dispatcher log](pilot_gaps_log.md) is preserved verbatim
+without redactions; its final entry's "Capture ran 27.5 s" is corrected below
+using the immutable data snapshot, not silently changed in the source log.
 
 | UTC window / event | Cause, intervention and effect on data |
 |---|---|
@@ -19,7 +22,45 @@ continuous coverage. Dispatcher repairs below did not change collector rules.
 | 2026-11-22, around 22:45 | The dispatcher initially misclassified that queued schedule skip as a collecting run because creation-to-update elapsed time exceeded 60 seconds. This would have deferred the next dispatch from about 23:22 to 23:31. Classification was changed to inspect whether the capture step actually ran, and the dispatch loop restarted around 22:45. No overlapping capture resulted. |
 | 2026-11-22, 23:31 | Parsing tab-separated active-run fields collapsed an empty conclusion and lost the creation time. Gates failed safe while a run was active: no extra or missed dispatch was recorded. Using an explicit pipe delimiter fixed the dispatcher parser. |
 | 2026-11-23, 11:16 schedule run 45163650508 | Gate-skipped with its capture step skipped; no collection data or raw-data cap cost. |
-| 2026-11-23, 11:28:56 early stop | Job 32, run 45165388253, dispatched on time at 11:27:32, captured for 27.5 seconds and stopped with `rule_fee_reward_change_over_20_percent`. Six conditions acquired new CLOB reward entries dated 2026-11-23 and reward-rate changes: 165→100, 805→245, 385→200 (new reward ID), 295→340, 190→40 and 75→50. Spread/minimum-size terms were unchanged. Exclusions rose from 7 to 13 of 60, exceeding 20%; the predeclared stop rule wrote the stop marker, with zero errors and 1,438,183,424 allocated bytes (71.91% of cap). The final 11:29–12:00 window was uncovered, approximately 31 minutes short. This was the intended stop rule, not a dispatcher/collector failure; these are observed reward-rate resets, not evidence of why rewards changed. |
+| 2026-11-23, 11:28:56 early stop | Labeled job 32 in the dispatcher log, Actions run 45165388253 was dispatched at 11:27:32. Collector run `a95e3353c4f547bb8dbef3ba0f2e9afe` lasted 27.49691867828369 seconds (11:28:29.085523–11:28:56.574740) in its initial settings pass and stopped with `rule_fee_reward_change_over_20_percent`, zero errors, and null capture start/end. It wrote metadata, fee-regime, state, stop and run records, but no quote/fill or WS capture rows. Six conditions acquired new CLOB reward entries dated 2026-11-23 and reward-rate changes: 165→100, 805→245, 385→200 (new reward ID), 295→340, 190→40 and 75→50. Spread/minimum-size terms were unchanged. Exclusions rose from 7 to 13 of 60, exceeding 20%. Manifest `raw_bytes=1438183424` is cumulative allocated storage at that accounting point (71.91% of the global 2 GB cap), not bytes written by this run. The final 11:29–12:00 window was uncovered, approximately 31 minutes short. This was the intended stop rule, not a dispatcher/collector failure; these are observed reward-rate resets, not evidence of why rewards changed. |
+| 2026-11-22 04:51:48.279750 and 2026-11-23 07:56:30.908819 | Two **unclassified** `ws_drop` observations: collector runs `aa0fe1bf447a4d39805165f3c250b669` and `acb02d2b5d0948dc90a392f045d5861a`, respectively. Both logged `reason={"code": null}`, with empty token scope and gap start/end. They precede their respective capture ends by 951.019325 seconds and 0.052529 seconds (about 53 ms). Cause and exact loss/recovery interval are unknown; neither is attributed to a planned or unplanned close. |
+
+### Final snapshot reconciliation
+
+Read-only Git-object audit of `origin/data` at
+`7f926bf41ba95c566b5c196053b8b6a116b32c07` finds **33 manifests** in
+`data/run_manifests/`: 32 with non-null capture starts (31 completed, one
+deadline) and one stopped before capture. Thus the dispatcher's "job 32"
+label is not the total manifest count. The stopped manifest is
+`data/run_manifests/a95e3353c4f547bb8dbef3ba0f2e9afe.json`.
+Its `row_counts` agree with all 11 gzip CSV parts named for, and carrying,
+that run ID: `raw_http=123`, `fees=81`, `markets=81`, `crosswalk=81`,
+`pilot_fee_regimes=11`, `roster_status_state=1`, `gaps=3`, `runs=2`.
+No quote, fill, trade-poll, raw-WS or book-event parts carry this run ID;
+these tables are absent from its manifest's row-count map, not recorded as
+explicit zero fields. The 11 fee-regime rows concern six conditions.
+`discarded_row_counts={}` and `errors=0` do not mean no rows were written.
+
+`data/STOP.json` records this stop at `2026-11-23T11:28:56.388750+00:00`.
+`data/pilot_state/public-20261121.json` retains 13 exclusions,
+`last_job_end=2026-11-23T11:28:56.574740+00:00` and
+`raw_bytes=1438199808`. In collector commit `d11f5d15` (the manifest's code
+commit), `Store.__init__` counts allocated files across the entire data root;
+`pilot()` copies this cumulative counter to the manifest before writing its
+final boundary/run records. The later state counter is therefore distinct
+from the manifest's earlier cumulative figure; neither is a per-run byte total.
+The final boundary row's generic `capture_ended; next_start_UNKNOWN` text
+does not establish capture when both capture timestamps are null.
+
+The two unclassified drop rows are in `data/gaps/date=2026-11-22/` part
+`aa0fe1bf447a4d39805165f3c250b669-00000267-f7084a51.csv.gz` and
+`data/gaps/date=2026-11-23/` part
+`acb02d2b5d0948dc90a392f045d5861a-00000811-137f6a24.csv.gz`.
+Their `collected_at` values are observation/processing timestamps, not proven
+loss onset. Corresponding manifest capture ends are
+`2026-11-22T05:07:39.299075+00:00` and
+`2026-11-23T07:56:30.961348+00:00`. The offsets above are simple timestamp
+differences, not outage-duration estimates.
 
 Post-pilot logger `pilot-0.5.0` adds forward-only connection, incident, timing
 and lifecycle evidence described in LOG_FORMAT.md. It does not authorize a new
