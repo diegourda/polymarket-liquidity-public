@@ -34,7 +34,9 @@ exhausted, normalized capture pauses while the pending settings pass completes;
 no new book/trade polls are scheduled. Raw WS/HTTP and transport evidence continue
 to be archived under the incumbent until B, subject to the same caps. The next
 run resumes admission with explicit `planned_job_boundary` gap bounds, resync
-required, and trade backfill from the incumbent's actual capture end. Late
+required, and trade backfill from the incumbent's actual capture end. On rotation,
+shared markets retain the earlier of that bound and restored destination history;
+fresh destination markets absent from the incumbent remain explicitly unknown. Late
 normalized receipts inside the gap remain excluded/countable even after B;
 unadmitted fills do not poison the in-process dedupe set. This fallback does not
 end the session merely because a logical target was missed. Approved-window

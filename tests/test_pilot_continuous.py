@@ -754,6 +754,62 @@ def test_preparation_lead_and_grace_respect_measured_pair_and_thirty_minute_ceil
         )
 
 
+@pytest.mark.parametrize("prior_offset", [None, -60, 430])
+def test_paused_rotation_preserves_earliest_trade_backfill_bound(
+    tmp_path, prior_offset
+):
+    old_root, new_root, config, next_config, clock, client, _ = rotation_fixture(
+        tmp_path
+    )
+    clock.exit_at, client.change_at, client.delay = None, None, 200
+    for value, path in (
+        (config, old_root / "bounded-config.json"),
+        (next_config, new_root / "rotation-config.json"),
+    ):
+        value["end_utc"] = stamp(clock.wall() + 520)
+        path.write_text(json.dumps(value))
+    before = stamp(clock.wall() + prior_offset) if prior_offset is not None else None
+    if before is not None:
+        folder = new_root / "run_manifests"
+        folder.mkdir()
+        (folder / "historical.json").write_text(
+            json.dumps(
+                dict(
+                    run_id="historical",
+                    pilot_id=next_config["pilot_id"],
+                    started_at=before,
+                    capture_finished_at=before,
+                )
+            )
+        )
+        history = RunStore(
+            new_root, next_config["pilot_id"], config["raw_cap_bytes"], None
+        )
+        history.write(
+            "trade_polls",
+            [dict(run_id="historical", condition_id="c0", collected_at=before)],
+            "historical",
+            control=True,
+        )
+    collect(old_root, clock, client, config_path=old_root / "bounded-config.json")
+    old = next(m for m in manifests(old_root) if "rotated_to" in m)
+    new = next(m for m in manifests(new_root) if "rotated_from" in m)
+    assert new["boundary_gap_before_seconds"] > 0
+    polls = [
+        row
+        for row in previous_rows(new_root, "trade_polls")
+        if row["run_id"] == new["run_id"]
+    ]
+    expected = (
+        min(before, old["capture_finished_at"])
+        if before is not None
+        else old["capture_finished_at"]
+    )
+    first = min(polls, key=lambda row: row["collected_at"])
+    assert first["poll_window_start"] == expected
+    assert first["poll_window_start_unknown"] == "False"
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,
