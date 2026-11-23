@@ -1,0 +1,354 @@
+import gzip
+import hashlib
+import json
+from types import SimpleNamespace
+
+import pytest
+import requests
+
+from pmliq.history import previous_rows
+from pmliq.pilot_collect import Pilot, VERSION, frozen_roster
+from pmliq.pilot_evidence import CLOCK_ID, receipt, token_hash
+from pmliq.pilot_io import JobStorageLimit, PublicClient, StopPilot, Store
+from pmliq.pilot_ws import MarketSocket
+from test_pilot import Clock, Socket, prepare
+
+
+@pytest.fixture
+def runner(tmp_path):
+    client, config = prepare(tmp_path)
+    roster, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    result = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        roster,
+        config,
+        "new",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+        mono_ns=lambda: int(clock.mono() * 1e9),
+    )
+    result.start_socket()
+    return result
+
+
+def records(runner, table):
+    return previous_rows(runner.store.root, table)
+
+
+def test_callback_identity_clock_and_bounded_overflow():
+    wall, mono = iter([10, 9, 8]), iter([1, 2, 3])
+    socket = MarketSocket(
+        ["t"], max_queue=1, wall=lambda: next(wall), mono_ns=lambda: next(mono)
+    )
+    socket.message(None, " first ")
+    socket.message(None, "lost")
+    socket.message(None, "also lost")
+    frame, overflow = socket.drain()
+    assert frame[1] == " first "
+    assert frame[3]["received_mono_ns"] == 1
+    assert overflow[1] == {"count": 2}
+    assert overflow[3]["loss_onset_at"] == receipt(lambda: 9, lambda: 2)["received_at"]
+    assert overflow[3]["loss_onset_mono_ns"] == 2
+    assert overflow[3]["ws_connection_id"] == frame[3]["ws_connection_id"]
+    assert socket.drain() == []
+
+
+def test_subscription_changes_failures_and_close_intent():
+    socket = MarketSocket(["b", "a"])
+    sent = []
+    app = SimpleNamespace(send=sent.append)
+    socket.open(app)
+    socket.subscribe(app, ["c"], "subscribe")
+    socket.subscribe(app, ["b"], "unsubscribe")
+    assert socket.tokens == ["a", "c"]
+    subscriptions = [e for e in socket.drain() if e[0] == "ws_subscription"]
+    assert subscriptions[0][1]["token_list_sha256"] == token_hash(["a", "b"])
+    assert all(
+        e[1]["ack_unknown"] and e[1]["ack_received_at"] is None for e in subscriptions
+    )
+    assert json.loads(sent[1])["operation"] == "subscribe"
+    assert (
+        subscriptions[0][1]["sent_mono_ns"] == subscriptions[0][3]["received_mono_ns"]
+    )
+    socket.close(None, None, "remote first")
+    first = socket.drain()[0]
+    assert first[1]["close_initiator"] == "unknown"
+    socket.stop("capture_end", "planned")
+    socket.close(None, 1000, "done")
+    last = socket.drain()[-1]
+    assert first[1]["close_intent"] == "unknown"
+    assert last[1]["shutdown_reason"] == "capture_end"
+    assert last[1]["close_intent"] == "planned"
+    with pytest.raises(OSError):
+        socket.subscribe(
+            SimpleNamespace(send=lambda _: (_ for _ in ()).throw(OSError())), ["x"]
+        )
+    assert socket.drain()[-1][1]["send_status"] == "failed"
+
+
+def test_delayed_loss_dedup_and_token_recovery(runner):
+    meta = dict(
+        receipt(lambda: 1, lambda: 42), ws_connection_id=runner.evidence.connection_id
+    )
+    runner.process_events(
+        [
+            ("ws_error", {"type": "Timeout"}, meta["received_at"], meta),
+            ("ws_drop", {"code": None}, meta["received_at"], meta),
+        ]
+    )
+    incidents = runner.evidence.ids()
+    assert len(incidents) == 1
+    gap = records(runner, "gaps")[-1]
+    assert gap["callback_received_mono_ns"] == "42"
+    assert gap["collected_at"] != gap["callback_received_at"]
+    assert records(runner, "ws_incident_events")[0]["loss_onset_unknown"] == "True"
+    original = runner.client.books
+    runner.client.books = lambda tokens: original(tokens[:1])
+    runner.books()
+    assert runner.evidence.ids() == incidents
+    assert runner.ws_resync_tokens == {"n0"}
+    runner.client.books = original
+    runner.books()
+    assert not runner.evidence.ids()
+    assert records(runner, "ws_incident_events")[-1]["state"] == "recovered"
+    recovery = records(runner, "ws_token_recovery")
+    assert {
+        r["token_id"]
+        for r in recovery
+        if r["evidence_kind"] == "collector_resync_cleared"
+    } == {"t0", "n0"}
+
+
+@pytest.mark.parametrize(
+    "failure", ["empty", "disconnect", "new_loss", "bad", "missing", "crossed"]
+)
+def test_failed_or_racing_snapshot_cannot_claim_recovery(runner, failure):
+    runner.process_events([("ws_message_drop", {"count": 1}, "2026-11-21T12:00:00Z")])
+    original = runner.client.books
+
+    def books(tokens):
+        if failure == "empty":
+            return []
+        if failure == "disconnect":
+            runner.socket.connected = False
+        if failure == "new_loss":
+            runner.loss_generation += 1
+        result = original(tokens)
+        if failure == "bad":
+            result[0]["bids"] = [{"price": "nan", "size": "1"}]
+            result[1]["asks"] = [{"price": "2", "size": "1"}]
+        if failure == "missing":
+            for book in result:
+                book.pop("bids")
+        if failure == "crossed":
+            for book in result:
+                book["bids"] = [{"price": "0.9", "size": "1"}]
+                book["asks"] = [{"price": "0.1", "size": "1"}]
+        return result
+
+    runner.client.books = books
+    runner.books()
+    assert runner.evidence.ids()
+    assert not any(
+        r["evidence_kind"] == "collector_resync_cleared"
+        for r in records(runner, "ws_token_recovery")
+    )
+    runner.evidence.finish()
+    assert (
+        records(runner, "ws_incident_events")[-1]["state"]
+        == "capture_ended_unrecovered"
+    )
+
+
+def test_late_socket_frames_sampling_and_planned_close(runner):
+    old = runner.evidence.connection_id
+    runner.start_socket()
+    new = runner.evidence.connection_id
+    assert old != new
+    payload = json.dumps(
+        [dict(event_type="price_change", market="c0", price_changes=[])]
+    )
+    meta = dict(receipt(lambda: 1, lambda: 1), ws_connection_id=old)
+    runner.process_events(
+        [
+            ("frame", payload, meta["received_at"], meta),
+            ("frame", payload, meta["received_at"], meta),
+        ]
+    )
+    runner.sampling_gap()
+    assert records(runner, "raw_ws")[0]["ws_connection_id"] == old
+    assert records(runner, "book_events")[0]["received_mono_ns"] == "1"
+    assert records(runner, "gaps")[-1]["ws_connection_id"] == old
+    runner.process_events(
+        [("ws_drop", {"close_intent": "planned"}, meta["received_at"], meta)]
+    )
+    assert not runner.evidence.ids()
+
+
+def test_late_loss_keeps_original_scope_and_overlaps(runner):
+    old = runner.evidence.connection_id
+    runner.store.state["excluded"]["c0"] = {"reason": "test"}
+    runner.start_socket()
+    new = runner.evidence.connection_id
+    assert not runner.evidence.scopes[new]
+    runner.process_events(
+        [
+            ("ws_error", {}, "2026-11-21T12:00:00Z", {"ws_connection_id": old}),
+            ("ws_error", {}, "2026-11-21T12:00:00Z", {"ws_connection_id": new}),
+        ]
+    )
+    assert len(runner.evidence.ids()) == 2
+    incidents = records(runner, "ws_incident_events")
+    assert json.loads(incidents[0]["affected_token_ids"]) == ["n0", "t0"]
+    assert json.loads(incidents[1]["affected_token_ids"]) == []
+    assert incidents[0]["replacement_connection_id"] == new
+
+
+def test_heartbeat_close_unknowns_and_malformed_receipt(runner):
+    meta = dict(
+        receipt(lambda: 1, lambda: 7), ws_connection_id=runner.evidence.connection_id
+    )
+    runner.process_events(
+        [("ws_drop", {"reason": "heartbeat_send_failed"}, meta["received_at"], meta)]
+    )
+    row = records(runner, "ws_events")[-1]
+    assert row["close_initiator"] == "unknown"
+    assert row["close_code_unknown"] == "True"
+    runner.process_events([("frame", "bad json", meta["received_at"], meta)])
+    assert records(runner, "gaps")[-1]["received_mono_ns"] == "7"
+
+
+@pytest.mark.parametrize(
+    "dates,state",
+    [
+        ([], "missing"),
+        (["bad"], "invalid"),
+        (["Sat, 21 Nov 2026 12:00:00 GMT"] * 2, "valid"),
+    ],
+)
+def test_http_individual_headers_retries_errors_and_dedup(runner, dates, state):
+    client = PublicClient(
+        100,
+        runner.config["end_utc"],
+        runner.gap,
+        clock=runner.clock,
+        wall=runner.wall,
+        sleep=runner.sleep,
+        raw=runner.raw,
+        evidence=runner.http_evidence,
+        mono_ns=lambda: 123,
+    )
+    runner.client = client
+    calls = iter([500, 200, 200])
+
+    def request(*args, **kwargs):
+        status = next(calls)
+
+        def check():
+            if status >= 400:
+                raise requests.HTTPError(response=SimpleNamespace(status_code=status))
+
+        return SimpleNamespace(
+            status_code=status,
+            content=b"[]",
+            text="[]",
+            headers={},
+            raw=SimpleNamespace(headers=SimpleNamespace(getlist=lambda _: dates)),
+            raise_for_status=check,
+            json=lambda: [],
+        )
+
+    client.session = SimpleNamespace(request=request)
+    client.get("https://clob.polymarket.com/books")
+    client.get("https://clob.polymarket.com/books")
+    requests_seen = records(runner, "http_requests")
+    assert len(requests_seen) == 3
+    assert {r["date_state"] for r in requests_seen} == {state}
+    assert json.loads(requests_seen[0]["date_header_values"]) == dates
+    assert len({r["request_id"] for r in requests_seen}) == 3
+    assert requests_seen[0]["operation_id"] == requests_seen[1]["operation_id"]
+    assert requests_seen[0]["received_mono_ns"] == "123"
+    raw = records(runner, "raw_http")
+    assert raw[0]["payload_base64"] and not raw[1]["payload_base64"]
+    assert raw[2]["request_id"] == requests_seen[2]["request_id"]
+
+
+def test_http_timeout_has_no_fabricated_receipt(runner):
+    client = PublicClient(
+        100,
+        runner.config["end_utc"],
+        runner.gap,
+        clock=runner.clock,
+        wall=runner.wall,
+        sleep=runner.sleep,
+        evidence=runner.http_evidence,
+    )
+    client.session = SimpleNamespace(
+        request=lambda *a, **kw: (_ for _ in ()).throw(requests.Timeout())
+    )
+    with pytest.raises(requests.Timeout):
+        client.get("https://clob.polymarket.com/books")
+    rows = records(runner, "http_requests")
+    assert len(rows) == 3
+    assert all(
+        r["received_at"] == "" and r["date_state"] == "no_response" for r in rows
+    )
+    assert all(
+        r["received_at_unknown"] == "True" and r["body_sha256_unknown"] == "True"
+        for r in rows
+    )
+
+
+def test_lifecycle_unknowns_transitions_and_source_times_only(runner):
+    obs = dict(at="2026-11-21T12:00:00Z", sha="raw", request_id="request")
+    gamma = dict(active=True, closed=False, acceptingOrders=True, endDate="2000-01-01")
+    runner.evidence.observe_lifecycle("c0", gamma, obs)
+    runner.evidence.observe_lifecycle("c0", gamma, obs)
+    assert len(records(runner, "market_lifecycle")) == 1
+    gamma.update(
+        closed=True,
+        closedTime="2026-11-21T13:00:00+01:00",
+        umaResolutionStatus="resolved",
+        umaEndDate="2026-11-21T12:00:00Z",
+    )
+    runner.evidence.observe_lifecycle("c0", gamma, obs)
+    row = records(runner, "market_lifecycle")[-1]
+    assert row["closed_time"] == "2026-11-21T12:00:00+00:00"
+    assert row["uma_resolution_time_unknown"] == "True"
+    assert json.loads(row["transition_fields"])["closed"] == dict(
+        before=False, after=True
+    )
+    gamma.update(
+        closedTime="bad", umaResolutionTime="2026-11-21T12:00:00Z", active=None
+    )
+    runner.evidence.observe_lifecycle("c0", gamma, obs)
+    row = records(runner, "market_lifecycle")[-1]
+    assert row["active"] == "" and row["active_unknown"] == "True"
+    assert row["closed_time_unknown"] == "True" and row["closed_time_parse_error"]
+    assert row["uma_resolution_time_unknown"] == "False"
+
+
+@pytest.mark.parametrize(
+    "job_cap,global_cap,error",
+    [(65536, 2000000, JobStorageLimit), (None, 1, StopPilot)],
+)
+def test_new_evidence_obeys_caps_and_old_parts_immutable(
+    tmp_path, job_cap, global_cap, error
+):
+    old = tmp_path / "old.csv.gz"
+    old.write_bytes(gzip.compress(b"old evidence"))
+    before = hashlib.sha256(old.read_bytes()).hexdigest()
+    store = Store(tmp_path, "p", cap=global_cap, job_cap=job_cap)
+    with pytest.raises(error):
+        store.write(
+            "http_requests",
+            [dict(collected_at="2026-11-21T12:00:00Z", request_id="new")],
+            "r",
+        )
+    assert hashlib.sha256(old.read_bytes()).hexdigest() == before
+    assert store.counts["http_requests"] == 0
+    assert VERSION == "pilot-0.5.0" and CLOCK_ID

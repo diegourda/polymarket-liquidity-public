@@ -1,5 +1,31 @@
 # Bounded public pilot (implementation, not acquisition authorization)
 
+## Pilot deviations
+
+Operational chronology transcribed from the dispatcher's contemporaneous gap
+log after collection ended. These are scheduling/coverage observations, not
+causal claims or retrospective changes to raw data. Delayed or skipped jobs
+leave wider unobserved intervals; "no collected data lost" does not mean
+continuous coverage. Dispatcher repairs below did not change collector rules.
+
+| UTC window / event | Cause, intervention and effect on data |
+|---|---|
+| 2026-11-22, job due approximately 05:58; sent 06:22:03 | The dispatch session suspended around 05:06. On resume, background GitHub CLI authentication failed; dispatcher and watcher restarted at approximately 06:21. Job 15 was about 24 minutes late, widening dispatch spacing from about 80 to 104 minutes. Existing collected data were unaffected. |
+| 2026-11-22, 07:41:18 failed dispatch; manual dispatch 07:45:56 (run 44999706137) | A long-running dispatch process had stale authentication despite a fresh shell working. The job was about four minutes late. Failed-dispatch retries changed from a ten-minute sleep to one-minute retries; the overdue threshold changed from 90 to 85 minutes. Processes restarted around 07:50. |
+| 2026-11-22, authentication diagnosis around 08:01 | The background CLI used integration credentials refreshed on session wake; a failed call at 08:01:16 preceded credential refresh at 08:01:18. The wake-time recovery check was changed to dispatch when at least 80 minutes had elapsed and nothing was running; empty CLI results could no longer trigger normal loop handling. This explained why suspension alone did not explain every miss. |
+| 2026-11-22, approximately 08:55–13:36 | No session wake occurred between approximately 08:21 and 13:36: queued reminders did not execute, credentials stayed stale, and jobs due around 09:06, 10:26, 11:46 and 13:06 were not dispatched. Schedule run 45005068089 at 08:55:35 was gate-skipped in 14 seconds, with no capture. Manual dispatch resumed at 13:36:58 (45028415411). This was an approximately 4.5-hour coverage gap, not loss of already collected data. Reminders changed to ten minutes and authentication checks gained a 15-second retry. |
+| 2026-11-22, 15:51–17:58 | Another missed-wake interval left the job due around 16:17 undispatched. Schedule run 45045614611 collected from its 16:45:35 start (31m51s overall, zero errors), approximately 28 minutes late. A queued recovery check then dispatched 45052437796 at 17:58:53, 73 minutes after the schedule start. The workflow's 70-minute gate allowed this: spacing was about seven minutes shorter than usual, not overlapping collection. Dispatcher gating was updated to include collecting schedule runs. |
+| 2026-11-22, 22:11–22:35 | Schedule run 45076326967 was created at 22:11:38 while job 22 (45075390943, dispatched 22:02:08) collected. Workflow concurrency held it pending until 22:34:46; the 70-minute gate then skipped capture and commit in 13 seconds, producing no collection data or raw-data cap cost. Job 22 completed with zero errors. |
+| 2026-11-22, around 22:45 | The dispatcher initially misclassified that queued schedule skip as a collecting run because creation-to-update elapsed time exceeded 60 seconds. This would have deferred the next dispatch from about 23:22 to 23:31. Classification was changed to inspect whether the capture step actually ran, and the dispatch loop restarted around 22:45. No overlapping capture resulted. |
+| 2026-11-22, 23:31 | Parsing tab-separated active-run fields collapsed an empty conclusion and lost the creation time. Gates failed safe while a run was active: no extra or missed dispatch was recorded. Using an explicit pipe delimiter fixed the dispatcher parser. |
+| 2026-11-23, 11:16 schedule run 45163650508 | Gate-skipped with its capture step skipped; no collection data or raw-data cap cost. |
+| 2026-11-23, 11:28:56 early stop | Job 32, run 45165388253, dispatched on time at 11:27:32, captured for 27.5 seconds and stopped with `rule_fee_reward_change_over_20_percent`. Six conditions acquired new CLOB reward entries dated 2026-11-23 and reward-rate changes: 165→100, 805→245, 385→200 (new reward ID), 295→340, 190→40 and 75→50. Spread/minimum-size terms were unchanged. Exclusions rose from 7 to 13 of 60, exceeding 20%; the predeclared stop rule wrote the stop marker, with zero errors and 1,438,183,424 allocated bytes (71.91% of cap). The final 11:29–12:00 window was uncovered, approximately 31 minutes short. This was the intended stop rule, not a dispatcher/collector failure; these are observed reward-rate resets, not evidence of why rewards changed. |
+
+Post-pilot logger `pilot-0.5.0` adds forward-only connection, incident, timing
+and lifecycle evidence described in LOG_FORMAT.md. It does not authorize a new
+collection, extend the pilot window, backfill these gaps, or alter historical
+manifests, operational sampling, cadence, endpoints, or stop thresholds.
+
 ## Post-merge roster-status and backfill deviation
 
 The first job after this amendment merges adds immutable `roster_status`

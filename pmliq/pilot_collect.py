@@ -35,9 +35,10 @@ from .pilot_io import (
 from .provenance import provenance
 from .pilot_trigger import trigger_provenance
 from .pilot_roster_status import RosterStatus
+from .pilot_evidence import CLOCK_ID, Evidence, uid
 from .roster import decode_snapshot, digest
 
-VERSION = "pilot-0.4.2"
+VERSION = "pilot-0.5.0"
 
 
 def stamp(wall):
@@ -191,7 +192,17 @@ def contract_settings(gamma, clob):
 
 class Pilot:
     def __init__(
-        self, store, roster, config, run_id, client, clock, wall, sleep, socket_factory
+        self,
+        store,
+        roster,
+        config,
+        run_id,
+        client,
+        clock,
+        wall,
+        sleep,
+        socket_factory,
+        mono_ns=time.monotonic_ns,
     ):
         self.store, self.roster, self.config, self.run_id = (
             store,
@@ -237,6 +248,12 @@ class Pilot:
         self.ws_sample_gap_at = self.clock()
         self.initial_disk_bytes = store.state["raw_bytes"]
         self.global_stop_reason = None
+        self.mono_ns = mono_ns
+        self.evidence = Evidence(self)
+        self.event_context = {}
+        self.sampling_context = {}
+        self.loss_generation = 0
+        self.shutdown_reason = "capture_end"
 
     def write(self, table, rows, control=False):
         with self.write_lock:
@@ -257,7 +274,7 @@ class Pilot:
     def needs_resync(self, value):
         self.ws_resync_tokens = set(self.active_tokens()) if value else set()
 
-    def gap(self, kind, reason, token=None, start=None, end=None):
+    def gap(self, kind, reason, token=None, start=None, end=None, evidence=None):
         if kind in (
             "ws_drop",
             "ws_error",
@@ -286,12 +303,14 @@ class Pilot:
             [
                 dict(
                     **self.base(),
+                    gap_id=uid(),
                     gap_type=kind,
                     reason=reason,
                     token_id=token,
                     gap_start=start,
                     gap_end=end,
                     invalidates_sources=json.dumps(invalidates),
+                    **(evidence or {}),
                 )
             ],
             control=True,
@@ -301,6 +320,11 @@ class Pilot:
         sha = hashlib.sha256(content).hexdigest()
         with self.write_lock:
             at = stamp(self.wall())
+            timing = (
+                self.client.response_timing()
+                if isinstance(self.client, PublicClient)
+                else {}
+            )
             duplicate = sha in self.seen_http
             self.write(
                 "raw_http",
@@ -313,11 +337,51 @@ class Pilot:
                         if duplicate
                         else base64.b64encode(content).decode(),
                         payload_omitted_duplicate=duplicate,
+                        **self.http_context(timing),
                     )
                 ],
             )
             self.seen_http.add(sha)
-            self.raw_observations[source] = dict(at=at, sha=sha)
+            self.raw_observations[source] = dict(
+                at=timing.get("received_at") or at, sha=sha, **self.http_context(timing)
+            )
+
+    def http_context(self, timing):
+        return dict(
+            request_id=timing.get("request_id"),
+            request_id_unknown=timing.get("request_id") is None,
+            received_at=timing.get("received_at"),
+            received_at_unknown=timing.get("received_at") is None,
+            received_mono_ns=timing.get("received_mono_ns"),
+            received_mono_ns_unknown=timing.get("received_mono_ns") is None,
+            clock_id=timing.get("clock_id", CLOCK_ID),
+        )
+
+    def http_evidence(self, timing):
+        self.evidence.write(
+            "http_requests",
+            **timing,
+            incident_ids=json.dumps(self.evidence.ids())
+            if timing["endpoint"] == CLOB + "/books"
+            else "[]",
+        )
+
+    def start_socket(self):
+        self.socket = self.socket_factory(self.active_tokens())
+        self.evidence.connection_id = uid()
+        self.evidence.scope = list(self.active_tokens())
+        self.evidence.scopes[self.evidence.connection_id] = self.evidence.scope
+        if hasattr(self.socket, "ws_connection_id"):
+            self.socket.ws_connection_id = self.evidence.connection_id
+            self.socket.ws_session_id = self.evidence.session_id
+            self.socket.wall, self.socket.mono_ns = self.wall, self.mono_ns
+        self.socket.start()
+
+    def stop_socket(self, reason, intent):
+        if hasattr(self.socket, "close_request"):
+            self.socket.stop(reason=reason, intent=intent)
+        else:
+            self.socket.stop()
 
     def observation(self, source, previous):
         observation = self.raw_observations.get(source)
@@ -346,6 +410,10 @@ class Pilot:
         self.roster_status.load()
         for condition in ids:
             self.roster_status.gamma(condition, gamma_by_id.get(condition), observation)
+            if condition in gamma_by_id:
+                self.evidence.observe_lifecycle(
+                    condition, gamma_by_id[condition], observation
+                )
         for condition, market in self.markets.items():
             if condition in self.store.state["excluded"]:
                 continue
@@ -511,7 +579,7 @@ class Pilot:
             if m["condition_id"] not in self.store.state["excluded"]
         ]
 
-    def book(self, book, source, at=None):
+    def book(self, book, source, at=None, meta=None):
         token = str(book.get("asset_id", ""))
         if token not in self.active_tokens():
             return
@@ -548,6 +616,12 @@ class Pilot:
                         self.config["levels_per_side"],
                         self.config.get("depth_band_dollars"),
                     ),
+                    **(
+                        self.evidence.context(meta)
+                        if source == "ws_book"
+                        else self.http_context(meta or {})
+                    ),
+                    incident_ids=json.dumps(self.evidence.ids(token)),
                 )
             ],
         )
@@ -558,6 +632,8 @@ class Pilot:
         if not tokens:
             return
         connected = bool(self.socket and self.socket.connected)
+        socket = self.socket
+        generation = (self.loss_generation, getattr(socket, "loss_generation", None))
         if not connected:
             self.ws_resync_tokens.update(tokens)
         for offset in range(0, len(tokens), 60):
@@ -595,13 +671,56 @@ class Pilot:
                     if not connected or token in self.ws_resync_tokens
                     else "rest_checkpoint"
                 )
-                if self.safe(lambda: self.book(book, source), "parse_book") is not True:
+                timing = (
+                    self.client.response_timing()
+                    if isinstance(self.client, PublicClient)
+                    else {}
+                )
+                if (
+                    self.safe(
+                        lambda: self.book(book, source, meta=timing), "parse_book"
+                    )
+                    is not True
+                ):
                     if token in tokens:
                         self.ws_resync_tokens.add(token)
-                elif connected:
-                    self.ws_resync_tokens.discard(token)
                 else:
-                    self.ws_resync_tokens.add(token)
+                    self.evidence.recovery(
+                        token,
+                        "rest_snapshot_observed",
+                        timing,
+                        timing.get("request_id"),
+                        observation.get("sha"),
+                    )
+                    complete = (
+                        book.get("bids") is not None and book.get("asks") is not None
+                    )
+                    uncrossed = not (book.get("bids") and book.get("asks")) or max(
+                        float(v["price"]) for v in book["bids"]
+                    ) <= min(float(v["price"]) for v in book["asks"])
+                    if (
+                        complete
+                        and uncrossed
+                        and connected
+                        and self.socket is socket
+                        and socket.connected
+                        and generation
+                        == (
+                            self.loss_generation,
+                            getattr(socket, "loss_generation", None),
+                        )
+                    ):
+                        self.evidence.recovery(
+                            token,
+                            "collector_resync_cleared",
+                            timing,
+                            timing.get("request_id"),
+                            observation.get("sha"),
+                            clear=True,
+                        )
+                        self.ws_resync_tokens.discard(token)
+                    else:
+                        self.ws_resync_tokens.add(token)
         self.store.save()
 
     def stop_acquisition(self, error):
@@ -656,6 +775,7 @@ class Pilot:
         self.last_poll_started[condition] = started
         trades, page_hashes, times = [], set(), []
         pages, reached, exhausted, order_unknown = 0, False, False, False
+        trade_receipts, page_requests = {}, []
         previous_time = None
         page_error, failed_page = None, None
         cursor, cursors = None, set()
@@ -676,6 +796,11 @@ class Pilot:
                 data = self.client.get(
                     "https://data-api.polymarket.com/v2/trades",
                     **params,
+                )
+                timing = (
+                    self.client.response_timing()
+                    if isinstance(self.client, PublicClient)
+                    else {}
                 )
                 batch = data if isinstance(data, list) else data["data"]
                 if not isinstance(batch, list) or not all(
@@ -712,6 +837,9 @@ class Pilot:
                 )
                 break
             pages += 1
+            page_requests.append(timing.get("request_id"))
+            for trade in batch:
+                trade_receipts[id(trade)] = timing
             fingerprint = digest(batch)
             if batch and fingerprint in page_hashes:
                 self.gap("trade_pagination_stalled", condition, token, lower, started)
@@ -793,6 +921,7 @@ class Pilot:
                 fee_unknown=row["fee_rate_bps"] is None,
                 fee_paid_unknown=row["fee_paid"] is None,
                 rebate_unknown=row["rebate"] is None,
+                **self.http_context(trade_receipts.get(id(trade), {})),
             )
             rows.append(row)
             poll_keys.add(row["trade_key"])
@@ -825,6 +954,8 @@ class Pilot:
                     if page_error is not None
                     else None,
                     failed_page=failed_page,
+                    page_request_ids=json.dumps(page_requests),
+                    page_request_ids_unknown=any(r is None for r in page_requests),
                 )
             ],
         )
@@ -864,30 +995,106 @@ class Pilot:
                         by_condition=dict(self.ws_sample_skips),
                     )
                 ),
+                evidence=self.evidence.context(self.sampling_context),
             )
             self.ws_sample_skips.clear()
             self.ws_sample_frames_skipped = 0
         self.ws_sample_gap_at = self.clock()
 
     def process_events(self, batch):
-        for kind, payload, at in batch:
+        for entry in batch:
+            kind, payload, at = entry[:3]
+            meta = entry[3] if len(entry) > 3 else dict(received_at=at)
+            context = self.evidence.context(meta)
             if kind != "frame":
-                self.gap(kind, json.dumps(payload))
-                if kind in ("ws_drop", "ws_error", "ws_message_drop"):
+                event_id = meta.get("event_id") or uid()
+                planned_close = (
+                    kind == "ws_drop" and payload.get("close_intent") == "planned"
+                )
+                loss = (
+                    kind in ("ws_drop", "ws_error", "ws_message_drop")
+                    and not planned_close
+                )
+                if loss:
+                    self.loss_generation += 1
                     self.needs_resync = True
+                    self.evidence.incident(kind, meta)
+                linked = dict(
+                    context,
+                    event_id=event_id,
+                    incident_ids=json.dumps(self.evidence.ids()),
+                    callback_received_at=meta.get("received_at"),
+                    callback_received_at_unknown=meta.get("received_at") is None,
+                    callback_received_mono_ns=meta.get("received_mono_ns"),
+                    callback_received_mono_ns_unknown=meta.get("received_mono_ns")
+                    is None,
+                )
+                close = {
+                    k: payload.get(k)
+                    for k in (
+                        "close_initiator",
+                        "close_intent",
+                        "shutdown_reason",
+                        "close_reason",
+                        "shutdown_reason_unknown",
+                        "close_code_unknown",
+                        "close_reason_unknown",
+                    )
+                }
+                if kind in ("ws_drop", "ws_close_requested"):
+                    close.update(
+                        close_initiator=payload.get("close_initiator", "unknown"),
+                        close_intent=payload.get("close_intent", "unknown"),
+                        shutdown_reason_unknown=payload.get("shutdown_reason") is None,
+                        close_code_unknown=payload.get("code") is None,
+                        close_reason_unknown=payload.get("close_reason") is None,
+                    )
+                self.evidence.write(
+                    "ws_events",
+                    event_type=kind,
+                    details=json.dumps(payload),
+                    close_code=payload.get("code"),
+                    **close,
+                    **linked,
+                )
+                if kind == "ws_subscription":
+                    self.evidence.write("ws_subscriptions", **payload, **context)
+                    if payload["send_status"] == "sent":
+                        connection = context["ws_connection_id"]
+                        tokens = json.loads(payload["requested_token_ids"])
+                        previous = set(self.evidence.scopes.get(connection, []))
+                        self.evidence.scopes[connection] = (
+                            tokens
+                            if payload["action"] == "initial"
+                            else sorted(previous.union(tokens))
+                            if payload["action"] == "subscribe"
+                            else sorted(previous.difference(tokens))
+                        )
+                    continue
+                if kind in ("ws_attempt", "ws_close_requested"):
+                    continue
+                self.gap(kind, json.dumps(payload), evidence=linked)
                 if kind == "ws_error" and payload.get("status") in (401, 403):
                     raise StopPilot("websocket_requires_auth_or_forbidden")
                 if kind == "ws_error" and payload.get("status") in (429, 451):
                     self.ws_notices += 1
                     if self.ws_notices >= 2:
                         raise StopPilot("repeated_websocket_rate_limit_or_terms_notice")
-                if kind in ("ws_drop", "ws_error", "ws_message_drop"):
+                if loss:
                     self.gap(
-                        "fallback", "15_second_rest; WS states invalid until checkpoint"
+                        "fallback",
+                        "15_second_rest; WS states invalid until checkpoint",
+                        evidence=linked,
                     )
                 continue
             if payload.strip().upper() == "PONG":
                 continue
+            if (
+                self.sampling_context.get("ws_connection_id")
+                != context["ws_connection_id"]
+            ):
+                self.sampling_gap()
+            self.sampling_context = meta
             try:
                 decoded = json.loads(payload)
             except ValueError:
@@ -926,13 +1133,14 @@ class Pilot:
                         source="clob_market_ws",
                         payload=payload,
                         sha256=raw_sha,
+                        **context,
                     )
                 ],
             )
             try:
                 for index, event in selected:
                     if event.get("event_type") == "book":
-                        self.book(event, "ws_book", at)
+                        self.book(event, "ws_book", at, meta=meta)
                     elif event.get("event_type") in (
                         "price_change",
                         "last_trade_price",
@@ -946,6 +1154,7 @@ class Pilot:
                                     raw_ws_sha256=raw_sha,
                                     event_index=index,
                                     reconstruction_validated=False,
+                                    **context,
                                 )
                             ],
                         )
@@ -953,15 +1162,32 @@ class Pilot:
                             event.get("market"), str
                         ):
                             self.ws_sample_at[event["market"]] = utc_seconds(at)
+                    tokens = [event.get("asset_id")] + [
+                        v.get("asset_id")
+                        for v in (event.get("price_changes") or [])
+                        if isinstance(v, dict)
+                    ]
+                    for token in tokens:
+                        if token in self.tokens:
+                            self.evidence.recovery(
+                                token, "ws_frame_observed", meta, sha=raw_sha
+                            )
             except (ValueError, KeyError, TypeError, AttributeError):
-                self.gap("ws_message_drop", "malformed_event")
+                self.loss_generation += 1
+                self.evidence.incident("malformed_event", meta)
+                self.gap(
+                    "ws_message_drop",
+                    "malformed_event",
+                    evidence=dict(
+                        context, incident_ids=json.dumps(self.evidence.ids())
+                    ),
+                )
                 self.needs_resync = True
 
     def capture(self, deadline):
         if self.clock() >= deadline or not self.active_tokens():
             return
-        self.socket = self.socket_factory(self.active_tokens())
-        self.socket.start()
+        self.start_socket()
         self.capture_started_at = stamp(self.wall())
         next_book = self.clock()
         next_trade = {
@@ -995,6 +1221,7 @@ class Pilot:
                             "planned_storage_budget",
                             f"capture_output_target_bytes={capture_budget}; capture ends early; end metadata reserve remains",
                         )
+                        self.shutdown_reason = "planned_storage_budget"
                         break
                 was_resync = self.needs_resync
                 self.events()
@@ -1008,11 +1235,17 @@ class Pilot:
                     next_book = self.clock()
                 was_connected = connected
                 if not connected and self.clock() >= reconnect:
-                    self.socket.stop()
+                    self.stop_socket("reconnect_replacement", "planned")
                     self.events(full=True)
-                    self.gap("ws_reconnect", "public market channel")
-                    self.socket = self.socket_factory(self.active_tokens())
-                    self.socket.start()
+                    self.start_socket()
+                    self.gap(
+                        "ws_reconnect",
+                        "public market channel",
+                        evidence=dict(
+                            self.evidence.context(),
+                            incident_ids=json.dumps(self.evidence.ids()),
+                        ),
+                    )
                     reconnect = self.clock() + 15
                 if self.clock() >= next_book:
                     due = next_book
@@ -1069,7 +1302,14 @@ class Pilot:
                             )
                 self.sleep(max(0, min(0.25, deadline - self.clock())))
         except StopPilot as exc:
+            self.shutdown_reason = str(exc)
             self.stop_acquisition(exc)
+            raise
+        except Deadline:
+            self.shutdown_reason = "job_deadline"
+            raise
+        except Exception:
+            self.shutdown_reason = "capture_failure"
             raise
         finally:
             try:
@@ -1079,8 +1319,9 @@ class Pilot:
                         if not future.cancelled():
                             self.safe(future.result, "trades")
             finally:
-                self.socket.stop()
+                self.stop_socket(self.shutdown_reason, "planned")
                 self.events(full=True)
+                self.evidence.finish()
                 self.capture_finished_at = stamp(self.wall())
 
 
@@ -1095,6 +1336,7 @@ def pilot(
     sleep=time.sleep,
     budget_request=None,
     clock_sampler=None,
+    mono_ns=time.monotonic_ns,
 ):
     config = load_config(config_path)
     if not math.isfinite(minutes) or not 0 < minutes <= 30:
@@ -1137,7 +1379,16 @@ def pilot(
         coverage="Duty-cycled public snapshots/events; no sequence validation or reconstruction; trade completeness UNKNOWN",
     )
     runner = Pilot(
-        store, roster, config, run_id, client, clock, wall, sleep, socket_factory
+        store,
+        roster,
+        config,
+        run_id,
+        client,
+        clock,
+        wall,
+        sleep,
+        socket_factory,
+        mono_ns,
     )
     clock_sampler = clock_sampler or sample_clock
     http_dates = client.http_dates if isinstance(client, PublicClient) else HTTPDates()
@@ -1203,7 +1454,12 @@ def pilot(
                 sleep,
                 runner.raw,
                 http_dates=http_dates,
+                evidence=runner.http_evidence,
+                mono_ns=mono_ns,
             )
+        elif isinstance(client, PublicClient):
+            client.evidence = runner.http_evidence
+            client.mono_ns = mono_ns
         if socket_factory is None:
             from .pilot_ws import MarketSocket
 

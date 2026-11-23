@@ -1,6 +1,7 @@
 """Pilot controls: immutable gzip CSV parts, bounded transport and durable stop."""
 
 import csv
+import hashlib
 import gzip
 import io
 import json
@@ -10,12 +11,14 @@ import threading
 import uuid
 from collections import Counter
 from datetime import datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import requests
 
 from .collect import now
 from .pilot_clock import HTTPDates
+from .pilot_evidence import CLOCK_ID, uid, utc
 
 RAW_CAP = 2_000_000_000
 
@@ -204,10 +207,13 @@ class PublicClient:
         sleep=time.sleep,
         raw=None,
         http_dates=None,
+        evidence=None,
+        mono_ns=time.monotonic_ns,
     ):
         self.deadline, self.end = deadline, utc_seconds(end)
         self.clock, self.wall, self.sleep, self.gap = clock, wall, sleep, gap
         self.raw = raw
+        self.evidence, self.mono_ns = evidence, mono_ns
         self.http_dates = http_dates if http_dates is not None else HTTPDates()
         self.session = requests.Session()
         self.next_request = {}
@@ -263,10 +269,13 @@ class PublicClient:
             raise StopPilot("unapproved_endpoint")
         self.check_stop()
         notice_count = 0
+        operation_id = uid()
         for attempt in range(3):
             with self.rate_lock:
                 self.pause(max(0, self.next_request.get(host, 0) - self.clock()))
                 self.next_request[host] = self.clock() + 0.2
+            request_id = uid()
+            timing = None
             try:
                 session = self.session
                 if threading.current_thread() is not threading.main_thread():
@@ -275,17 +284,84 @@ class PublicClient:
                     session = self.local.session
                 self.check_stop()
                 sent, mono = self.wall(), self.clock()
-                r = session.request(
-                    method,
-                    url,
-                    timeout=min(5, self.remaining()),
-                    allow_redirects=False,
-                    **kwargs,
+                timing = dict(
+                    request_id=request_id,
+                    operation_id=operation_id,
+                    attempt=attempt + 1,
+                    method=method,
+                    endpoint=url,
+                    sent_at=utc(sent),
+                    sent_mono_ns=self.mono_ns(),
+                    clock_id=CLOCK_ID,
                 )
-                received, elapsed = self.wall(), self.clock() - mono
+                try:
+                    r = session.request(
+                        method,
+                        url,
+                        timeout=min(5, self.remaining()),
+                        allow_redirects=False,
+                        **kwargs,
+                    )
+                except requests.RequestException as exc:
+                    timing.update(
+                        received_at=None,
+                        received_mono_ns=None,
+                        received_at_unknown=True,
+                        received_mono_ns_unknown=True,
+                        finished_at=utc(self.wall()),
+                        finished_mono_ns=self.mono_ns(),
+                        status_code=None,
+                        status_code_unknown=True,
+                        error_type=type(exc).__name__,
+                        date_header_values=None,
+                        date_state="no_response",
+                        date_header_unknown=True,
+                        body_sha256=None,
+                        body_sha256_unknown=True,
+                    )
+                    self.record_timing(timing)
+                    raise
+                received, received_mono = self.wall(), self.mono_ns()
+                elapsed = self.clock() - mono
                 self.http_dates.observe(
                     url, getattr(r, "headers", {}), sent, received, elapsed
                 )
+                headers = getattr(r, "headers", {}) or {}
+                raw_headers = getattr(getattr(r, "raw", None), "headers", None)
+                dates = (
+                    list(raw_headers.getlist("Date"))
+                    if hasattr(raw_headers, "getlist")
+                    else [headers.get("Date", headers.get("date"))]
+                )
+                dates = [d for d in dates if d is not None]
+                date_state = "missing"
+                if dates:
+                    try:
+                        if any(parsedate_to_datetime(d).tzinfo is None for d in dates):
+                            raise ValueError("timezone_unknown")
+                        date_state = "valid"
+                    except (ValueError, TypeError, OverflowError):
+                        date_state = "invalid"
+                content = getattr(r, "content", None)
+                timing.update(
+                    received_at=utc(received),
+                    received_mono_ns=received_mono,
+                    received_at_unknown=False,
+                    received_mono_ns_unknown=False,
+                    finished_at=utc(received),
+                    finished_mono_ns=received_mono,
+                    status_code=r.status_code,
+                    status_code_unknown=False,
+                    error_type=None,
+                    date_header_values=json.dumps(dates),
+                    date_state=date_state,
+                    date_header_unknown=not dates,
+                    body_sha256=hashlib.sha256(content).hexdigest()
+                    if content is not None
+                    else None,
+                    body_sha256_unknown=content is None,
+                )
+                self.record_timing(timing)
                 if self.raw:
                     self.raw(url, r.content)
                 if r.status_code in (401, 403):
@@ -321,6 +397,14 @@ class PublicClient:
                     raise
                 self.pause(2**attempt)
         raise StopPilot("repeated_notice")
+
+    def record_timing(self, timing):
+        self.local.timing = timing
+        if self.evidence:
+            self.evidence(timing)
+
+    def response_timing(self):
+        return getattr(self.local, "timing", {})
 
     def get(self, url, **params):
         return self.request("GET", url, params=params)

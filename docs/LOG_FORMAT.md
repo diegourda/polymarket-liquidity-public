@@ -1,5 +1,66 @@
 # Research log contract (v1)
 
+## Forward-only post-pilot evidence (`pilot-0.5.0`)
+
+Applies only to new runs. No prior parts, state observations, or immutable run
+manifests are rewritten or backfilled. The acquisition endpoints, intervals,
+sampling rules and stop thresholds are unchanged. New evidence is buffered by
+the existing Store, charged to allocated per-job/global bytes and subject to
+the same caps; it has no unbounded side queue or exempt evidence files. A cap,
+crash or forced termination can prevent final evidence from being written.
+
+All new tables have `run_id`, `pilot_id`, `collected_at` (processing UTC).
+IDs are UUID strings; UTC fields are ISO-8601 strings. `received_mono_ns`,
+`sent_mono_ns`, `finished_mono_ns` and `loss_onset_mono_ns` are integer
+nanoseconds from an injected monotonic clock. `clock_id` identifies the process
+clock domain: do not subtract values across domains. Receipt wall and monotonic
+times are captured together, not corrected by NTP or HTTP offsets. Hardware
+packet timestamps are not available. Unknown nullable observations use empty CSV
+cells plus explicit unknown flags; valid zero counts/times are not unknown.
+
+| Table | Additive evidence fields and meaning |
+|---|---|
+| raw_ws, book_events, WS quotes | `ws_session_id` spans attempts in one job; `ws_connection_id` identifies one attempt, including failures; `ws_connection_id_unknown`. `received_at, received_mono_ns, clock_id` retain original frame receipt, with `received_at_unknown, received_mono_ns_unknown`; child array events inherit frame clocks. Existing raw payloads/exchange timestamps are unchanged. |
+| gaps | Unique `gap_id`. WS notices and sampling summaries add session/connection/receipt context. Notices add `event_id, incident_ids` (JSON array), `callback_received_at, callback_received_mono_ns` and unknown flags; processing `collected_at` does not replace callback time. Sampling counters are partitioned by connection, without changing sample selection. |
+| ws_events | One row per queued control/notice event: `event_id, event_type, details` (JSON), session/connection/receipt context and `incident_ids`. Close events additionally have `close_initiator` (`local/unknown`), `close_intent` (`planned/unplanned/unknown`), nullable `shutdown_reason, close_code, close_reason` with unknown flags. These fields are not applicable on non-close rows. `ws_close_requested` precedes local library close; callback rows remain separate evidence. |
+| ws_subscriptions | Session/connection/receipt context, `subscription_id, action` (`initial/subscribe/unsubscribe`), `requested_token_ids` JSON, `token_list_sha256`, exact `request_payload`, pre-send `sent_at, sent_mono_ns`, `send_status` (`sent/failed`), nullable `ack_received_at, ack_raw_event_id`, `ack_unknown=true`. Hash input is UTF-8 compact JSON of sorted unique token strings. Send success is not a venue acknowledgment. No supported explicit market-channel ACK has been established; arbitrary inbound messages remain raw frames, not inferred ACKs. Exclusion from polling is not an unsubscribe. |
+| ws_incident_events | Append-only `incident_id, event_id, state, kind`, connection/receipt context; opening/update rows include `origin_connection_id`, nullable `replacement_connection_id`, `affected_token_ids` JSON, `loss_onset_at, loss_onset_mono_ns, loss_onset_unknown, onset_basis`. States: `opened/updated/recovered/capture_ended_unrecovered`. Repeated notices on one still-open originating connection join its incident; new-connection losses create distinct potentially overlapping incidents. Later state rows do not revise earlier rows. |
+| ws_token_recovery | `incident_id, token_id`, connection/receipt context, `evidence_kind` (`rest_snapshot_observed/collector_resync_cleared/ws_frame_observed`), nullable `request_id, raw_sha256` with unknown flags; `recovery_unknown` remains true except on collector-clear evidence. Repeated observational evidence is bounded to first kind/token/connection per open incident. |
+| http_requests | One row per dispatched attempt: `request_id, operation_id` (shared across retries), integer `attempt`, `method, endpoint`, UTC `sent_at, received_at, finished_at`, corresponding monotonic ns and `clock_id`; nullable `status_code, error_type, body_sha256`; `date_header_values` (JSON list of library-exposed, unmodified Date strings), `date_state` (`valid/invalid/missing/no_response`), explicit receipt/status/body/header unknown flags, and `incident_ids` for books requests. Never contains response bodies or credentials. Missing headers are `[]`; no-response headers are null. Error HTTP responses retain actual status/body hash, even if no transport exception occurred. |
+| raw_http, REST quotes, fills | `request_id, received_at, received_mono_ns, clock_id` plus request/receipt unknown flags join the exact HTTP response. Body deduplication does not deduplicate request timing. REST rows do not claim a WS origin. Each fill inherits its own page's receipt rather than parser time; `timestamp, fill_ts` remain original exchange values, with no inferred precision. |
+| quotes, trade_polls | Quotes carry `incident_ids` for applicable pending token incidents. `trade_polls.page_request_ids` is an ordered JSON array with `page_request_ids_unknown`; an unknown request is null in the array, not a fabricated ID. |
+| market_lifecycle | `observation_id, condition_id, observed_at`, nullable `previous_observation_id, request_id, raw_sha256` plus unknown flags; `record_kind` (`initial/change`); nullable boolean `active, closed, accepting_orders`, string `uma_resolution_status, end_date`, each with unknown flag; `transition_fields` is JSON of changed fields and before/after values. First successful returned object per condition/run is initial; subsequent changed observations link it. Previous-run lifecycle values are not silently seeded from historical data. Absence and request failure emit no lifecycle transition. |
+
+Queue-overflow onset means the first observed local queue rejection, not the
+first missing exchange event. Its retained metadata/count uses constant space
+outside the bounded frame queue. A transport close/error retains callback
+detection time but remote loss onset remains null/unknown. Local malformed-frame
+detection similarly cannot establish when an exchange stream became incomplete.
+Planned sampling never opens an incident; a planned shutdown callback is not
+automatically an unplanned drop/fallback. A coincident remote close still cannot
+be causally ruled out from a local-close request alone.
+
+Reconnect gaps/events and REST requests/quotes link all relevant still-open
+incident IDs. Recovery is per token: a valid REST snapshot is distinct from WS
+traffic and from clearing the collector's operational resync flag. Clear requires
+the same still-connected socket and no newer callback/processed loss generation
+during the request. Missing, malformed and failed tokens remain pending. An
+incident becomes recovered only after all scoped tokens clear. Exclusion is not
+recovery, and capture end leaves pending incidents unrecovered. None of these
+records proves sequence continuity or lossless order-book reconstruction.
+
+`market_lifecycle.closed_time` and `uma_resolution_time` are nullable normalized
+UTC strings, populated only from literal Gamma `closedTime` and
+`umaResolutionTime`, respectively, when timezone-qualified ISO strings parse.
+Each has `*_raw` (original scalar encoded as JSON), `*_source_field`,
+`*_parse_error`, and `*_unknown`. Missing/null stays null; invalid values retain
+raw evidence with null normalized value and an error. Other source fields remain
+in `markets.gamma` and raw HTTP, not guessed into aliases. In particular
+`umaEndDate` is not treated as actual resolution time. A supplied source-labeled
+timestamp is not independent on-chain verification. Scheduled `end_date`,
+`closed_time`, actual resolution time and local observation time are distinct.
+Existing `roster_status` continues to describe source presence, not lifecycle.
+
 ## Per-job clock diagnostics (`pilot-0.4.2`)
 
 Effective from the first job after the clock-diagnostics amendment merges.
