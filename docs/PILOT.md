@@ -1,5 +1,72 @@
 # Bounded public pilot (implementation, not acquisition authorization)
 
+## Pilot deviations
+
+Operational chronology transcribed from the dispatcher's contemporaneous gap
+log after collection ended. These are scheduling/coverage observations, not
+causal claims or retrospective changes to raw data. Delayed or skipped jobs
+leave wider unobserved intervals; "no collected data lost" does not mean
+continuous coverage. Dispatcher repairs below did not change collector rules.
+The [contemporaneous dispatcher log](pilot_gaps_log.md) is preserved verbatim
+without redactions; its final entry's "Capture ran 27.5 s" is corrected below
+using the immutable data snapshot, not silently changed in the source log.
+
+| UTC window / event | Cause, intervention and effect on data |
+|---|---|
+| 2026-11-22, job due approximately 05:58; sent 06:22:03 | The dispatch session suspended around 05:06. On resume, background GitHub CLI authentication failed; dispatcher and watcher restarted at approximately 06:21. Job 15 was about 24 minutes late, widening dispatch spacing from about 80 to 104 minutes. Existing collected data were unaffected. |
+| 2026-11-22, 07:41:18 failed dispatch; manual dispatch 07:45:56 (run 44999706137) | A long-running dispatch process had stale authentication despite a fresh shell working. The job was about four minutes late. Failed-dispatch retries changed from a ten-minute sleep to one-minute retries; the overdue threshold changed from 90 to 85 minutes. Processes restarted around 07:50. |
+| 2026-11-22, authentication diagnosis around 08:01 | The background CLI used integration credentials refreshed on session wake; a failed call at 08:01:16 preceded credential refresh at 08:01:18. The wake-time recovery check was changed to dispatch when at least 80 minutes had elapsed and nothing was running; empty CLI results could no longer trigger normal loop handling. This explained why suspension alone did not explain every miss. |
+| 2026-11-22, approximately 08:55–13:36 | No session wake occurred between approximately 08:21 and 13:36: queued reminders did not execute, credentials stayed stale, and jobs due around 09:06, 10:26, 11:46 and 13:06 were not dispatched. Schedule run 45005068089 at 08:55:35 was gate-skipped in 14 seconds, with no capture. Manual dispatch resumed at 13:36:58 (45028415411). This was an approximately 4.5-hour coverage gap, not loss of already collected data. Reminders changed to ten minutes and authentication checks gained a 15-second retry. |
+| 2026-11-22, 15:51–17:58 | Another missed-wake interval left the job due around 16:17 undispatched. Schedule run 45045614611 collected from its 16:45:35 start (31m51s overall, zero errors), approximately 28 minutes late. A queued recovery check then dispatched 45052437796 at 17:58:53, 73 minutes after the schedule start. The workflow's 70-minute gate allowed this: spacing was about seven minutes shorter than usual, not overlapping collection. Dispatcher gating was updated to include collecting schedule runs. |
+| 2026-11-22, 22:11–22:35 | Schedule run 45076326967 was created at 22:11:38 while job 22 (45075390943, dispatched 22:02:08) collected. Workflow concurrency held it pending until 22:34:46; the 70-minute gate then skipped capture and commit in 13 seconds, producing no collection data or raw-data cap cost. Job 22 completed with zero errors. |
+| 2026-11-22, around 22:45 | The dispatcher initially misclassified that queued schedule skip as a collecting run because creation-to-update elapsed time exceeded 60 seconds. This would have deferred the next dispatch from about 23:22 to 23:31. Classification was changed to inspect whether the capture step actually ran, and the dispatch loop restarted around 22:45. No overlapping capture resulted. |
+| 2026-11-22, 23:31 | Parsing tab-separated active-run fields collapsed an empty conclusion and lost the creation time. Gates failed safe while a run was active: no extra or missed dispatch was recorded. Using an explicit pipe delimiter fixed the dispatcher parser. |
+| 2026-11-23, 11:16 schedule run 45163650508 | Gate-skipped with its capture step skipped; no collection data or raw-data cap cost. |
+| 2026-11-23, 11:28:56 early stop | Labeled job 32 in the dispatcher log, Actions run 45165388253 was dispatched at 11:27:32. Collector run `a95e3353c4f547bb8dbef3ba0f2e9afe` lasted 27.49691867828369 seconds (11:28:29.085523–11:28:56.574740) in its initial settings pass and stopped with `rule_fee_reward_change_over_20_percent`, zero errors, and null capture start/end. It wrote metadata, fee-regime, state, stop and run records, but no quote/fill or WS capture rows. Six conditions acquired new CLOB reward entries dated 2026-11-23 and reward-rate changes: 165→100, 805→245, 385→200 (new reward ID), 295→340, 190→40 and 75→50. Spread/minimum-size terms were unchanged. Exclusions rose from 7 to 13 of 60, exceeding 20%. Manifest `raw_bytes=1438183424` is cumulative allocated storage at that accounting point (71.91% of the global 2 GB cap), not bytes written by this run. The final 11:29–12:00 window was uncovered, approximately 31 minutes short. This was the intended stop rule, not a dispatcher/collector failure; these are observed reward-rate resets, not evidence of why rewards changed. |
+| 2026-11-22 04:51:48.279750 and 2026-11-23 07:56:30.908819 | Two **unclassified** `ws_drop` observations: collector runs `aa0fe1bf447a4d39805165f3c250b669` and `acb02d2b5d0948dc90a392f045d5861a`, respectively. Both logged `reason={"code": null}`, with empty token scope and gap start/end. They precede their respective capture ends by 951.019325 seconds and 0.052529 seconds (about 53 ms). Cause and exact loss/recovery interval are unknown; neither is attributed to a planned or unplanned close. |
+
+### Final snapshot reconciliation
+
+Read-only Git-object audit of `origin/data` at
+`7f926bf41ba95c566b5c196053b8b6a116b32c07` finds **33 manifests** in
+`data/run_manifests/`: 32 with non-null capture starts (31 completed, one
+deadline) and one stopped before capture. Thus the dispatcher's "job 32"
+label is not the total manifest count. The stopped manifest is
+`data/run_manifests/a95e3353c4f547bb8dbef3ba0f2e9afe.json`.
+Its `row_counts` agree with all 11 gzip CSV parts named for, and carrying,
+that run ID: `raw_http=123`, `fees=81`, `markets=81`, `crosswalk=81`,
+`pilot_fee_regimes=11`, `roster_status_state=1`, `gaps=3`, `runs=2`.
+No quote, fill, trade-poll, raw-WS or book-event parts carry this run ID;
+these tables are absent from its manifest's row-count map, not recorded as
+explicit zero fields. The 11 fee-regime rows concern six conditions.
+`discarded_row_counts={}` and `errors=0` do not mean no rows were written.
+
+`data/STOP.json` records this stop at `2026-11-23T11:28:56.388750+00:00`.
+`data/pilot_state/public-20261121.json` retains 13 exclusions,
+`last_job_end=2026-11-23T11:28:56.574740+00:00` and
+`raw_bytes=1438199808`. In collector commit `d11f5d15` (the manifest's code
+commit), `Store.__init__` counts allocated files across the entire data root;
+`pilot()` copies this cumulative counter to the manifest before writing its
+final boundary/run records. The later state counter is therefore distinct
+from the manifest's earlier cumulative figure; neither is a per-run byte total.
+The final boundary row's generic `capture_ended; next_start_UNKNOWN` text
+does not establish capture when both capture timestamps are null.
+
+The two unclassified drop rows are in `data/gaps/date=2026-11-22/` part
+`aa0fe1bf447a4d39805165f3c250b669-00000267-f7084a51.csv.gz` and
+`data/gaps/date=2026-11-23/` part
+`acb02d2b5d0948dc90a392f045d5861a-00000811-137f6a24.csv.gz`.
+Their `collected_at` values are observation/processing timestamps, not proven
+loss onset. Corresponding manifest capture ends are
+`2026-11-22T05:07:39.299075+00:00` and
+`2026-11-23T07:56:30.961348+00:00`. The offsets above are simple timestamp
+differences, not outage-duration estimates.
+
+Post-pilot logger `pilot-0.5.0` adds forward-only connection, incident, timing
+and lifecycle evidence described in LOG_FORMAT.md. It does not authorize a new
+collection, extend the pilot window, backfill these gaps, or alter historical
+manifests, operational sampling, cadence, endpoints, or stop thresholds.
+
 Gamma refresh keeps the exact single `limit=100` request for the 60-market
 pilot (no request, config, schedule or storage change). Larger rosters paginate
 `/markets` with `offset` through the first short page, deduplicating conditions.

@@ -1118,9 +1118,9 @@ def test_socket_queue_and_frame_preservation():
     socket.message(None, frame)
     socket.message(None, frame)
     events = socket.drain()
-    assert events[0][0:2] == ("frame", frame)
-    assert events[-1][0] == "ws_message_drop"
-    assert hashlib.sha256(events[0][1].encode()).hexdigest()
+    assert events[0][0] == "ws_message_drop"
+    assert events[-1][0:2] == ("frame", frame)
+    assert hashlib.sha256(events[-1][1].encode()).hexdigest()
 
 
 def test_config_does_not_allow_extending_window(monkeypatch):
