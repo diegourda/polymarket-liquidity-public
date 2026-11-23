@@ -27,7 +27,12 @@ polls have completed. New trade submissions briefly wait for those polls;
 WS/book acquisition continues. At B, old capture end equals new capture start;
 new polls use B as `previous_capture_end`. A pass that cannot complete in time
 ends the session with deadline evidence rather than silently extending the
-capture span. Near the configured capture-byte target, preparation starts early;
+capture span. At 80% of the configured capture-byte target, preparation starts early;
+queued/pending size estimates request off-path compressed flushes at that watermark.
+Further flushes require at least 5% of the target in new queued/pending evidence,
+avoiding repeated tiny parts while preparation runs. Admission uses persisted
+allocated bytes, never the uncompressed estimates. Byte pressure can promote a
+terminal END wait to a successor START while approved time remains;
 reaching that target without a ready boundary ends storage-limited. Per-run total
 caps (including the existing 64 KiB control reserve), the global cap and window
 remain authoritative.

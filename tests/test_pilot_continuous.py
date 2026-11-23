@@ -531,6 +531,39 @@ def test_byte_boundary_can_start_successor_within_final_time_span(
     assert saved[1]["capture_finished_at"] == config["end_utc"]
 
 
+@pytest.mark.parametrize("queued", [False, True])
+def test_capture_usage_flushes_at_preparation_watermark(tmp_path, queued):
+    store = ContinuousStore(tmp_path, "p", 2_000_000, None)
+    gate = threading.Event()
+    payload = "".join(hashlib.sha256(str(i).encode()).hexdigest() for i in range(450))
+    try:
+        if queued:
+            store.submit(lambda: gate.wait())
+        store.write(
+            "raw_ws", [dict(collected_at="2026-11-23T00:00:00Z", payload=payload)], "a"
+        )
+        if not queued:
+            store.queue.join()
+        store.capture_usage("a", 32768)
+        gate.set()
+        store.queue.join()
+        assert store.disk.run_counts["a"]["raw_ws"] == 1
+        assert store.usage["a"] < 32768
+        store.write(
+            "raw_ws",
+            [dict(collected_at="2026-11-23T00:00:00Z", payload="x" * 2000)],
+            "a",
+        )
+        store.queue.join()
+        store.capture_usage("a", 32768)
+        store.queue.join()
+        assert store.disk.run_counts["a"]["raw_ws"] == 2
+        assert 32768 * 0.8 <= store.usage["a"] < 32768
+    finally:
+        gate.set()
+        store.close()
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,

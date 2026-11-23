@@ -202,16 +202,17 @@ class ContinuousStore:
 
     def capture_usage(self, run_id, limit):
         with self.lock:
-            estimated = (
-                self.usage[run_id]
-                + self.run_queued[run_id]
-                + sum(
-                    size
-                    for key, size in list(self.disk.pending_sizes.items())
-                    if key[2] == run_id
-                )
+            pending = self.run_queued[run_id] + sum(
+                size
+                for key, size in list(self.disk.pending_sizes.items())
+                if key[2] == run_id
             )
-            if estimated >= limit and not self.flush_scheduled:
+            estimated = self.usage[run_id] + pending
+            if (
+                pending >= limit * 0.05
+                and estimated >= limit * 0.8
+                and not self.flush_scheduled
+            ):
                 self.flush_scheduled = True
 
                 def persist():
