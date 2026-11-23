@@ -1039,6 +1039,8 @@ class Pilot:
                 self.stop_acquisition(stop_error)
                 break
         try:
+            if stop_error is not None:
+                self.store.flush()
             self._process_events(batch)
         finally:
             if stop_error is not None:

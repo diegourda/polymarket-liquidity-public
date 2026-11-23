@@ -148,6 +148,40 @@ def test_ws_stop_preserves_drained_frames_and_trigger_when_storage_available(
     assert trigger["callback_received_mono_ns"] == "7"
 
 
+def test_ws_stop_flushes_buffered_quotes_before_terminal_frames(runner):
+    runner.store.flush_seconds = 120
+    runner.book(dict(asset_id="t0", bids=[], asks=[]), "rest_checkpoint")
+    assert any(key[0] == "quotes" for key in runner.store.pending)
+    runner.store.cap = runner.store.state["raw_bytes"] + 12288
+    payload = json.dumps(
+        dict(
+            event_type="book",
+            asset_id="t0",
+            bids=[],
+            asks=[],
+            extra=hashlib.shake_256(b"terminal").hexdigest(12000),
+        )
+    )
+    reason = "websocket_requires_auth_or_forbidden"
+    with pytest.raises(StopPilot, match=reason):
+        runner.process_events(
+            [
+                ("frame", payload, "2026-11-21T12:00:00Z"),
+                ("ws_error", {"status": 403}, "2026-11-21T12:00:01Z"),
+            ]
+        )
+    quotes = records(runner, "quotes")
+    assert len(quotes) == 1
+    assert quotes[0]["source"] == "rest_checkpoint"
+    with pytest.raises(StopPilot, match="raw_size_cap_2GB"):
+        runner.store.flush()
+    assert not records(runner, "raw_ws")
+    assert runner.store.discarded_counts["raw_ws"] == 1
+    assert runner.store.counts["quotes"] == 1
+    assert runner.store.discarded_counts["quotes"] == 1
+    assert json.loads((runner.store.root / "STOP.json").read_text())["reason"] == reason
+
+
 def test_callback_identity_clock_and_bounded_overflow():
     wall, mono = iter([10, 9, 8]), iter([1, 2, 3])
     socket = MarketSocket(
