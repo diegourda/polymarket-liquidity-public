@@ -203,6 +203,17 @@ def test_capture_budget_measures_compressed_parts_not_pending_estimates(tmp_path
         store.close()
 
 
+def test_short_approved_window_still_observes_terminal_end_settings(tmp_path):
+    config, clock, client = fixture(tmp_path, exit_at=None)
+    config["end_utc"] = stamp(clock.wall() + 30)
+    path = tmp_path / "short-config.json"
+    path.write_text(json.dumps(config))
+    result = collect(tmp_path, clock, client, config_path=path)
+    assert result["status"] == "deadline"
+    assert {row["phase"] for row in previous_rows(tmp_path, "fees")} == {"start", "end"}
+    assert len(manifests(tmp_path)) == 1
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,

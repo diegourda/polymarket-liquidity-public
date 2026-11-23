@@ -588,10 +588,15 @@ class Session:
         self.results.append(manifest)
 
     def start_boundary(self):
-        self.preparing = self.new_run(self.current["run_id"])
+        self.preparing = (
+            None
+            if self.window <= self.current["_capture_mono"] + self.span
+            else self.new_run(self.current["run_id"])
+        )
         self.phase, self.pair_started = "end", self.clock()
         self.prepared_start = None
-        self.contexts[self.preparing["run_id"]] = self.active_context
+        if self.preparing is not None:
+            self.contexts[self.preparing["run_id"]] = self.active_context
         self.pass_future = self.settings_pool.submit(self.runner.fetch_pass)
 
     def prepare_start(self):
@@ -778,6 +783,8 @@ class Session:
         )
 
     def boundary(self):
+        if self.phase == "terminal_wait":
+            return
         if not self.pass_future.done():
             return
         # Let already-running trade polls finish; no poll is split or relabelled.
@@ -799,6 +806,9 @@ class Session:
                 return
         self.apply_pass()
         if self.phase == "end":
+            if self.preparing is None:
+                self.phase, self.pass_future = "terminal_wait", None
+                return
             self.phase = "start"
             self.pass_future = self.settings_pool.submit(self.prepare_start)
             return
@@ -1007,9 +1017,9 @@ class Session:
                     )
                 if self.phase:
                     self.boundary()
-                elif usage >= capture_cap * 0.8 or self.clock() >= self.current[
-                    "_capture_mono"
-                ] + max(0, self.span - max(60, 1.5 * self.last_pair_duration)):
+                elif usage >= capture_cap * 0.8 or self.clock() >= min(
+                    self.window, self.current["_capture_mono"] + self.span
+                ) - max(60, 1.5 * self.last_pair_duration):
                     self.start_boundary()
                 if not self.ending:
                     self.schedule()
