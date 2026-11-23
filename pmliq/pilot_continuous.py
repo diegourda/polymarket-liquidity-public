@@ -1223,6 +1223,9 @@ class Session:
                 self.runner.evidence.finish()
             except StopPilot as exc:
                 self.runner.stop_acquisition(exc)
+            except Exception as exc:
+                self.current.update(status="failed", error_type=type(exc).__name__)
+                self.cleanup_error = self.cleanup_error or exc
         self.diagnostics["ntp"].extend(self.clock_sampler("end", wall=self.wall))
         self.current["clock_diagnostics"]["ntp"] = self.diagnostics["ntp"]
         self.store.state["last_job_end"] = stamp(self.wall())

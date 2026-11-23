@@ -95,6 +95,14 @@ class RunStore(Store):
         if table == "quotes":
             self.run_covered[run_id].update(row["token_id"] for row in part)
 
+    def discard_pending(self):
+        for key in list(self.pending):
+            if not key[-1]:
+                count = len(self.pending.pop(key))
+                self.discarded_counts[key[0]] += count
+                self.run_discarded[key[2]][key[0]] += count
+                self.pending_bytes -= self.pending_sizes.pop(key)
+
 
 class ContinuousStore:
     """The collector owns metadata; the writer owns files and byte reservations."""
@@ -230,6 +238,13 @@ class ContinuousStore:
 
             def persist():
                 try:
+                    if (
+                        not control
+                        and self.error is not None
+                        and not isinstance(self.error, StopPilot)
+                    ):
+                        self.rejected[run_id][table] += len(rows)
+                        return
                     self.disk.write(table, rows, run_id, control)
                 finally:
                     with self.lock:
@@ -306,6 +321,8 @@ class ContinuousStore:
                 self.disk.flush()
             except Exception as exc:
                 self.record_error(exc)
+                if not isinstance(exc, StopPilot):
+                    self.disk.discard_pending()
             if self.error is not None:
                 marker = self.root / "STOP.json"
                 if marker.exists() and self.disk.failed_run == run_id:

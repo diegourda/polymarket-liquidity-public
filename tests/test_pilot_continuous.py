@@ -291,6 +291,26 @@ def test_pre_boundary_ws_receipt_blocks_retirement_fence_until_enqueued(tmp_path
         store.close()
 
 
+def test_writer_failure_with_open_incident_still_seals_manifest(tmp_path, monkeypatch):
+    _, clock, client = fixture(tmp_path, exit_at=None)
+    original = ContinuousPilot.start_socket
+
+    def start(runner):
+        original(runner)
+        runner.evidence.incident(
+            "fixture_loss",
+            dict(received_at=stamp(clock.wall()), received_mono_ns=clock.ns()),
+        )
+        runner.store.record_error(OSError("fixture persistent writer failure"))
+
+    monkeypatch.setattr(ContinuousPilot, "start_socket", start)
+    with pytest.raises(OSError, match="fixture persistent writer failure"):
+        collect(tmp_path, clock, client)
+    assert len(manifests(tmp_path)) == 1
+    assert manifests(tmp_path)[0]["status"] == "failed"
+    assert manifests(tmp_path)[0]["error_type"] == "OSError"
+
+
 def collect(tmp_path, clock, client, **kwargs):
     return continuous(
         tmp_path,
