@@ -42,8 +42,9 @@ REST = {"rest_checkpoint", "rest_fallback"}
 FIELDS = {
     "runs": "run_id logger_version git_commit capture_started_at capture_finished_at",
     "quotes": "run_id collected_at condition_id token_id source book_incomplete "
-    "levels_unknown book_crossed",
-    "fills": "run_id collected_at condition_id token_id trade_key fill_ts",
+    "levels_unknown book_crossed received_at received_at_unknown",
+    "fills": "run_id collected_at condition_id token_id trade_key fill_ts "
+    "received_at received_at_unknown",
     "trade_polls": "run_id collected_at condition_id possibly_truncated error_type",
     "gaps": "run_id collected_at condition_id token_id gap_type reason gap_start "
     "gap_end invalidates_sources",
@@ -333,6 +334,15 @@ def summarize_clocks(by_clock):
     return result
 
 
+def row_receipt(table, row):
+    if table == "fills" or (table == "quotes" and row["source"] in REST):
+        if row.get("received_at_unknown") == "True":
+            return None
+        if row.get("received_at"):
+            return utc(row["received_at"])
+    return utc(row["collected_at"])
+
+
 def assess(rows, roster, origins, groups):
     versions, spans = runs_and_capture(rows["runs"])
     tokens = {
@@ -362,8 +372,8 @@ def assess(rows, roster, origins, groups):
     by_condition = defaultdict(lambda: defaultdict(list))
     for table in ("quotes", "fills", "trade_polls"):
         for row in rows[table]:
-            at = utc(row["collected_at"])
-            if not START <= at < END or row["condition_id"] not in groups:
+            at = row_receipt(table, row)
+            if at is None or not START <= at < END or row["condition_id"] not in groups:
                 continue
             version = versions[row["run_id"]][0]
             if version != ("pilot-0.4.2" if at < SWITCH else "pilot-0.5.0"):
@@ -508,6 +518,7 @@ def main():
                 "Version fill counts require both clocks in segment. In-window earlier exchange events are shown separately under the version that received them.",
                 "Capture spans reflect completed run metadata (first to last capture), not continuous per-market presence.",
                 "Fill events count only rows received in the first-read capture window; late arrivals are not evaluated.",
+                "REST quotes and fills use recorded HTTP receipt where available, omit explicitly unknown receipts, and use collected_at for legacy rows without receipt fields.",
                 "The event-time bins include catch-up fills where the exchange time is in-bin; those rows do not restore earlier capture. Observed-window counts restrict both clocks to the reported capture window.",
                 "A within-window fill-count pass is not fill-horizon eligibility; baseline, matched-clock and horizon support, interior attrition and treatment/comparison eligibility were not evaluated under open Gate 0.",
                 "Gap rows can indicate overlapping incidents or have unknown bounds; their counts are not durations.",

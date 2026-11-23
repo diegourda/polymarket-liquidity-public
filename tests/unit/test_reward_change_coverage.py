@@ -4,7 +4,9 @@ from scripts.reward_change_coverage import (
     END,
     START,
     SWITCH,
+    assess,
     market_rows,
+    row_receipt,
     scheduled,
     summarize_clocks,
     thresholds,
@@ -116,3 +118,58 @@ def test_post_switch_catch_up_is_not_attributed_to_the_old_logger():
     assert new_logger["deduplicated_fills_by_event_time"] == 1
     assert new_logger["deduplicated_pre_segment_fills_by_receipt"] == 1
     assert counts(START, END)["deduplicated_fills_by_event_time"] == 2
+
+
+def test_http_receipts_determine_rest_slots_and_cutoff_inclusion():
+    rows = defaultdict(list)
+    rows["runs"] = [
+        {
+            "run_id": "new",
+            "logger_version": "pilot-0.5.0",
+            "git_commit": "commit",
+            "capture_started_at": "2026-11-23T13:24:28Z",
+            "capture_finished_at": "2026-11-23T13:53:17Z",
+        }
+    ]
+    base = {
+        "run_id": "new",
+        "condition_id": "market",
+        "received_at_unknown": "False",
+        "source": "rest_checkpoint",
+        "book_incomplete": "False",
+        "levels_unknown": "False",
+        "book_crossed": "False",
+    }
+    for receipt, processed, token in (
+        ("13:29:44.900", "13:29:45.100", "Y"),
+        ("13:29:44.900", "13:29:44.950", "N"),
+        ("13:29:59.900", "13:30:00.100", "Y"),
+        ("13:29:59.900", "13:30:00.100", "N"),
+    ):
+        rows["quotes"].append(
+            base
+            | {
+                "token_id": token,
+                "collected_at": f"2026-11-23T{processed}Z",
+                "received_at": f"2026-11-23T{receipt}Z",
+            }
+        )
+    rows["fills"] = [
+        base
+        | {
+            "trade_key": "on-time",
+            "fill_ts": "2026-11-23T13:29:55Z",
+            "received_at": "2026-11-23T13:29:59.900Z",
+            "collected_at": "2026-11-23T13:30:00.100Z",
+        }
+    ]
+    roster = {"market": {"stratum": "fee", "gamma": {"clobTokenIds": '["Y", "N"]'}}}
+    origins = {"market": utc("2026-11-23T11:28:50.955412Z")}
+    result = assess(rows, roster, origins, {"market": "changed"})
+    counts = result["markets"][0]["bins"]["primary"]
+    assert counts["supported_book_slots"] == 2
+    assert counts["deduplicated_fills_by_event_time"] == 1
+
+    legacy = {"collected_at": "2026-11-23T13:00:00Z"}
+    assert row_receipt("fills", legacy) == utc(legacy["collected_at"])
+    assert row_receipt("fills", legacy | {"received_at_unknown": "True"}) is None
