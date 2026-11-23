@@ -5,7 +5,7 @@
 `python -m pmliq pilot --continuous` keeps one HTTP transport, one state owner,
 and (unless recovery or token membership requires replacement) one WS connection.
 Without this flag the one-shot code path is unchanged. This mode does not start
-collection automatically, extend the approved window, rotate data directories,
+collection automatically, extend the approved window,
 or change any data-table fields, endpoints, sampling intervals or stop thresholds.
 
 The first run performs the existing cold-start admission/settings pass and
@@ -65,6 +65,93 @@ Only immutable JSON manifests gain these fields (not columns in `runs`):
 | boundary_pair_duration_seconds | Measured END/START preparation duration when completed. |
 | clock_diagnostics_scope | `continuous_session_cold_start_and_cumulative_http`: cold-start NTP reused, HTTP summary cumulative through retirement; final process run also retains end NTP. No interpolated clock measurements. |
 | exit_at_boundary | Present/true when the control-file request ends the session. |
+| rotated_from, rotated_to | Present on the successor/incumbent of an executed directory handoff; other side's absolute data_dir, pilot_id and run_id. |
+| settings_evidence_data_dir | On a prepared rotation successor (including a stopped one), the source directory containing its pre-B START HTTP/raw evidence. Settings rows themselves belong to the successor. No raw parts are copied or rewritten. |
+
+### Legacy manifest audit
+
+The writer finalizes counts and coverage after draining buffered parts, before
+writing either the final `runs` row or immutable JSON. There are no published
+placeholder values. `row_counts` counts persisted rows for that `run_id`,
+including its final `runs` row, not the session total. Coverage is the set of
+tokens with persisted quotes attributed to that run's capture span; the without
+set is the frozen token universe minus that set (including excluded tokens, as
+in legacy). Discarded counts are per run, not per session. `raw_bytes` retains
+legacy's **directory-cumulative allocated-byte counter**, not a per-run size or
+session sum. It is sampled after buffered evidence is flushed, before the final
+`runs` row and this manifest; unlike legacy, a terminal closing gap may already
+be included. Manifest allocation is charged afterward to that directory's cap.
+This timing difference is conservative and explicit, not a claim of exact final
+on-disk directory size. Per-run cap usage is separate from `raw_bytes`.
+
+All other legacy keys were audited against `pilot()`:
+
+- `run_id`, `pilot_id`, roster/snapshot hashes, subscribed counts, logger version,
+  coverage caveat, config/hash, dependency lock fields and trigger provenance
+  retain their meanings. Requested minutes are included in config/hash.
+- `created_at_utc` and `git_commit`/unknown are process provenance reused for
+  logical runs, refreshed off-path when preparing a new directory. No Git call
+  occurs at B; they are not claimed as new per-boundary measurements.
+- `started_at` is logical preparation start, `finished_at` logical retirement;
+  `actual_duration_seconds` is their elapsed UTC difference, including settings
+  and finalization scheduling, not process lifetime or capture duration.
+  Capture bounds describe contiguous admission, rather than separate sockets.
+- `errors`, exclusions and status/reason/error type are run-specific snapshots;
+  an exclusion list, like legacy, is cumulative pilot state as of retirement,
+  not merely the changes first observed within that run.
+- Budget reservation is unchanged per logical admission. Used/source are the
+  cold-start usage plus session reservations, not fresh billing measurements at
+  each boundary. Rotation conservatively takes the maximum of that reservation
+  estimate and destination cold-start usage before reserving the successor.
+- `clock_diagnostics` retains uncorrected observations; its session-cumulative
+  HTTP/cold-start NTP scope differs from one-shot endpoint sampling as described
+  by `clock_diagnostics_scope`. Final shutdown also samples end NTP.
+
+The legacy key set is retained in normal completed manifests; continuous-only
+keys are additive and excluded from the `runs` table's columns. Optional stop,
+error and budget keys remain conditional just as they are in legacy.
+
+### In-process directory rotation
+
+Write `<current data-dir>/ROTATE_TO.json` as
+`{"data_dir": "/absolute/new/data", "config": "/absolute/new/config.json"}`.
+Relative paths resolve against the current data directory. The directory must
+already contain its valid frozen roster/snapshot. Write the request atomically
+and leave it unchanged until consumed. Preparation reads it after END, before
+fetching START. A request appearing during a provisional old-directory START
+fetch triggers a fresh destination START fetch before B; `rotation_reprepare`
+records that the unused provisional fetch remains raw-only evidence. The span
+deadline still applies: late requests can end deadline-limited rather than
+silently extending capture. `EXIT_AT_BOUNDARY` present then takes precedence.
+The validated effective config must match exactly except for a different
+`pilot_id`; paths must be disjoint, and a destination STOP marker refuses entry.
+No date or planned split time is hardcoded or treated as a policy fact.
+
+Config/roster validation, scanning, state/history restoration and provenance
+run on the settings worker while the incumbent captures. A fresh Store loads
+only destination persistent state, with its own scan/cap/accounting. START
+replays on the collector against that fresh runner: a new directory establishes
+its baseline from START, whereas existing destination baselines/exclusions keep
+the cold-start stop semantics. A destination settings stop writes STOP there,
+not in the incumbent directory; no acquisition is admitted there.
+
+At healthy B, acquisition transfers to that prepared context without replacing
+the HTTP transport/throttle or WS evidence session/connection. In-flight polls
+and the current book batch finish before application; scheduling resumes at B.
+WS acquisition continues while they finish. Receipt routing carries original
+pilot/run IDs to the correct store. Session fill dedupe is retained in addition
+to restored destination keys. Fresh persistent baselines, exclusions, fee and
+roster histories are not copied from the incumbent.
+
+Both manifests record the other side; a zero-length `data_dir_rotation` control
+row in `gaps` has `invalidates_sources=[]` (it is not an outage). The request is
+consumed. Invalid requests are consumed with `rotation_refused`, also with no
+source invalidation, and normal old-directory boundaries continue. A changed
+active token set still invokes the documented real reconnect/gap fallback.
+Post-B acquisition never charges or saves incumbent state: only queued pre-B
+evidence, its final state/checkpoint and immutable manifest drain there. That
+writer then closes off-path; after retirement the old directory is untouched.
+The successor's cap and persistent state are independent.
 
 Provenance and billing/history queries are performed at cold start only; each
 successor reserves the unchanged configured Actions allowance against that

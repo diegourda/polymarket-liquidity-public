@@ -1,6 +1,7 @@
 import copy
 import hashlib
 import json
+import shutil
 import threading
 import time
 from types import SimpleNamespace
@@ -10,12 +11,13 @@ import requests
 
 from pmliq.history import previous_rows
 from pmliq.pilot_archive import manifests
-from pmliq.pilot_collect import frozen_roster, stamp
+from pmliq.pilot_collect import frozen_roster, outcome_tokens, pilot, stamp
 from pmliq.pilot_continuous import ContinuousPilot, MANIFEST_ONLY, continuous
 from pmliq.pilot_continuous_store import ContinuousStore, RunStore
 from pmliq.pilot_evidence import CLOCK_ID, uid
 from pmliq.pilot_io import JobStorageLimit, PublicClient, StopPilot, utc_seconds
 from pmliq.pilot_ws import MarketSocket
+from pmliq.roster import roster
 from test_pilot import Clock, Client, prepare
 
 
@@ -85,6 +87,8 @@ class Transport(PublicClient):
             body_sha256=hashlib.sha256(content).hexdigest(),
         )
         self.record_timing(timing)
+        if self.evidence:
+            self.evidence(timing)
         if self.raw:
             self.raw(url, content)
         return body
@@ -181,6 +185,440 @@ def collect(tmp_path, clock, client, **kwargs):
         mono_ns=clock.ns,
         **kwargs,
     )
+
+
+def test_continuous_manifest_legacy_key_set_and_per_run_meanings(tmp_path):
+    legacy_root, continuous_root = tmp_path / "legacy", tmp_path / "continuous"
+    legacy_root.mkdir()
+    continuous_root.mkdir()
+    config, clock, client = fixture(legacy_root, exit_at=None)
+    legacy = pilot(
+        legacy_root,
+        minutes=2,
+        client=client,
+        socket_factory=Socket,
+        clock=clock.mono,
+        wall=clock.wall,
+        sleep=clock.sleep,
+        clock_sampler=lambda *a, **kw: [],
+        mono_ns=clock.ns,
+    )
+    shutil.copytree(legacy_root / "roster", continuous_root / "roster")
+    clock = YieldingClock(continuous_root, exit_at=1)
+    client = Transport(clock, config)
+    Socket.instances = []
+    collect(continuous_root, clock, client)
+    current = next(
+        row for row in manifests(continuous_root) if row["capture_started_at"]
+    )
+    assert set(current) - MANIFEST_ONLY == set(legacy)
+    for key in (
+        "logger_version",
+        "coverage",
+        "config",
+        "config_hash",
+        "dependency_lock_path",
+        "dependency_lock_hash",
+        "roster_sha256",
+        "upstream_hash",
+        "raw_snapshot_sha256",
+        "markets_subscribed",
+        "tokens_subscribed",
+        "budget_reserved_minutes",
+        "budget_used_minutes",
+        "budget_source",
+        "errors",
+        "excluded_markets",
+        "status",
+    ):
+        assert current[key] == legacy[key]
+    for root, manifest in ((legacy_root, legacy), (continuous_root, current)):
+        tokens = set(
+            outcome_tokens(frozen_roster(root, config["pilot_id"])[0]["selected"])
+        )
+        quotes = [
+            row
+            for row in previous_rows(root, "quotes")
+            if row["run_id"] == manifest["run_id"]
+        ]
+        assert quotes
+        covered = {row["token_id"] for row in quotes}
+        assert manifest["coverage_tokens_with_quotes"] == sorted(covered)
+        assert manifest["coverage_tokens_without_quotes"] == sorted(tokens - covered)
+        for table, count in manifest["row_counts"].items():
+            assert (
+                sum(
+                    row["run_id"] == manifest["run_id"]
+                    for row in previous_rows(root, table)
+                )
+                == count
+            )
+        assert manifest["discarded_row_counts"] == {}
+        assert (
+            0
+            < manifest["raw_bytes"]
+            <= sum(
+                max(path.stat().st_size, path.stat().st_blocks * 512)
+                for path in root.rglob("*")
+                if path.is_file()
+            )
+        )
+        assert manifest["actual_duration_seconds"] == pytest.approx(
+            utc_seconds(manifest["finished_at"]) - utc_seconds(manifest["started_at"]),
+            abs=0.001,
+        )
+
+
+def rotation_fixture(tmp_path, changed_tokens=False, mismatch=False, stop=False):
+    old_root, new_root = tmp_path / "old", tmp_path / "new"
+    old_root.mkdir()
+    new_root.mkdir()
+    config, clock, client = fixture(
+        old_root,
+        count=6 if changed_tokens else 1,
+        exit_at=140,
+        change_at=None if mismatch else 3,
+    )
+    next_config = dict(config, pilot_id="rotation-successor")
+    if mismatch:
+        next_config["checkpoint_seconds"] += 1
+    roster(new_root, next_config["pilot_id"], client=Client(6 if changed_tokens else 1))
+    path = new_root / "rotation-config.json"
+    path.write_text(json.dumps(next_config))
+    (old_root / "ROTATE_TO.json").write_text(
+        json.dumps(dict(data_dir=str(new_root), config=str(path)))
+    )
+    if changed_tokens or stop:
+        state_dir = new_root / "pilot_state"
+        state_dir.mkdir()
+        state = dict(
+            baseline={},
+            excluded={"c0": stamp(clock.wall())} if changed_tokens else {},
+            rule_changes=[],
+            last_quotes={},
+            raw_bytes=0,
+        )
+        if stop:
+            state["baseline"] = {
+                "t0": dict(fees={}, contract={}),
+                "n0": dict(fees={}, contract={}),
+            }
+        (state_dir / f"{next_config['pilot_id']}.json").write_text(json.dumps(state))
+    snapshots = []
+
+    def observe():
+        if not mismatch and not (old_root / "ROTATE_TO.json").exists():
+            clock.root = new_root
+
+    clock.hooks.append(observe)
+    return old_root, new_root, config, next_config, clock, client, snapshots
+
+
+@pytest.mark.parametrize("changed_tokens", [False, True])
+def test_rotation_keeps_receipt_boundary_connection_and_fresh_state(
+    tmp_path, changed_tokens, monkeypatch
+):
+    old_root, new_root, config, next_config, clock, client, snapshots = (
+        rotation_fixture(tmp_path, changed_tokens)
+    )
+    stores = []
+    original = ContinuousStore.__init__
+
+    def initialize(self, *args, **kwargs):
+        original(self, *args, **kwargs)
+        stores.append(self)
+
+    monkeypatch.setattr(ContinuousStore, "__init__", initialize)
+
+    def freeze_retired_directory():
+        if stores and stores[0].closed and not snapshots:
+            snapshots.append(
+                {
+                    str(path.relative_to(old_root)): path.read_bytes()
+                    for path in old_root.rglob("*")
+                    if path.is_file()
+                }
+            )
+
+    clock.hooks.append(freeze_retired_directory)
+    result = collect(old_root, clock, client)
+    old = next(row for row in manifests(old_root) if "rotated_to" in row)
+    new = next(row for row in manifests(new_root) if "rotated_from" in row)
+    assert result["exit_at_boundary"]
+    assert old["capture_finished_at"] == new["capture_started_at"]
+    assert old["capture_finished_mono_ns"] == new["capture_started_mono_ns"]
+    boundary = new["capture_started_mono_ns"]
+    assert new["previous_run_id"] == old["run_id"]
+    assert new["pilot_id"] == next_config["pilot_id"]
+    assert new["config"] == dict(next_config, requested_minutes=2)
+    assert old["rotated_to"]["data_dir"] == str(new_root)
+    assert new["rotated_from"]["data_dir"] == str(old_root)
+    for root, before, pilot_id in (
+        (old_root, True, config["pilot_id"]),
+        (new_root, False, next_config["pilot_id"]),
+    ):
+        for table in (
+            "quotes",
+            "raw_ws",
+            "http_requests",
+            "book_events",
+            "ws_events",
+            "ws_incident_events",
+        ):
+            for row in previous_rows(root, table):
+                assert row["pilot_id"] == pilot_id
+                if row.get("received_mono_ns"):
+                    assert (int(row["received_mono_ns"]) < boundary) == before
+    assert len(Socket.instances) == (2 if changed_tokens else 1)
+    assert len(
+        {
+            row["ws_connection_id"]
+            for root in (old_root, new_root)
+            for row in previous_rows(root, "raw_ws")
+        }
+    ) == (2 if changed_tokens else 1)
+    assert len(stores) == 2 and stores[0] is not stores[1]
+    assert stores[0].disk.pilot_id != stores[1].disk.pilot_id
+    assert set(stores[0].disk.run_bytes).isdisjoint(stores[1].disk.run_bytes)
+    assert all(store.closed and not store.thread.is_alive() for store in stores)
+    assert snapshots and snapshots[0] == {
+        str(path.relative_to(old_root)): path.read_bytes()
+        for path in old_root.rglob("*")
+        if path.is_file()
+    }
+    old_state = json.loads(
+        (old_root / "pilot_state" / f"{config['pilot_id']}.json").read_text()
+    )
+    new_state = json.loads(
+        (new_root / "pilot_state" / f"{next_config['pilot_id']}.json").read_text()
+    )
+    assert old_state["baseline"]["t0"] != new_state["baseline"]["t0"]
+    assert new_state["baseline"]["t0"]["fees"]["token_base_bps"] == 1
+    assert new_state["excluded"] == (
+        {"c0": stamp(clock.epoch)} if changed_tokens else {}
+    )
+    assert not (old_root / "ROTATE_TO.json").exists()
+    assert (
+        not (old_root / "STOP.json").exists() and not (new_root / "STOP.json").exists()
+    )
+    gap = next(
+        row
+        for row in previous_rows(new_root, "gaps")
+        if row["gap_type"] == "data_dir_rotation"
+    )
+    assert (
+        json.loads(gap["invalidates_sources"]) == []
+        and gap["gap_start"] == gap["gap_end"]
+    )
+    if changed_tokens:
+        assert any(
+            row["reason"] == "active_token_set_changed"
+            for row in previous_rows(new_root, "gaps")
+        )
+
+
+@pytest.mark.parametrize("malformed", [False, True])
+def test_rotation_refusal_keeps_old_directory_and_configuration(tmp_path, malformed):
+    old_root, new_root, config, _, clock, client, _ = rotation_fixture(
+        tmp_path, mismatch=True
+    )
+    if malformed:
+        (old_root / "ROTATE_TO.json").write_text("{")
+    untouched = {
+        str(path.relative_to(new_root)): path.read_bytes()
+        for path in new_root.rglob("*")
+        if path.is_file()
+    }
+    collect(old_root, clock, client)
+    assert manifests(new_root) == []
+    assert untouched == {
+        str(path.relative_to(new_root)): path.read_bytes()
+        for path in new_root.rglob("*")
+        if path.is_file()
+    }
+    assert all(
+        row["pilot_id"] == config["pilot_id"] and "rotated_to" not in row
+        for row in manifests(old_root)
+    )
+    assert any(
+        row["gap_type"] == "rotation_refused" for row in previous_rows(old_root, "gaps")
+    )
+    assert len(Socket.instances) == 1
+    assert not (old_root / "ROTATE_TO.json").exists()
+    assert sum(bool(row["capture_started_at"]) for row in manifests(old_root)) >= 2
+    assert not (old_root / "STOP.json").exists()
+
+
+def test_rotation_start_stop_only_marks_destination_and_completes_pass(tmp_path):
+    old_root, new_root, _, _, clock, client, _ = rotation_fixture(tmp_path, stop=True)
+    collect(old_root, clock, client)
+    old = next(row for row in manifests(old_root) if row["capture_started_at"])
+    new = manifests(new_root)[0]
+    assert old["status"] == "completed"
+    assert new["status"] == "stopped" and new["capture_started_at"] is None
+    assert new["stop_reason"] == "rule_fee_reward_change_over_20_percent"
+    assert new["settings_evidence_data_dir"] == str(old_root)
+    assert len(previous_rows(new_root, "fees")) == 2
+    assert not (old_root / "STOP.json").exists()
+    assert (new_root / "STOP.json").exists()
+
+
+def test_rotation_requested_during_provisional_start_refetches_before_handoff(tmp_path):
+    old_root, new_root, _, _, clock, client, _ = rotation_fixture(tmp_path)
+    control = old_root / "ROTATE_TO.json"
+    request = control.read_text()
+    control.unlink()
+    client.delay = 8
+    requested = []
+
+    def request_late():
+        if not requested and client.gamma_calls == 3:
+            control.write_text(request)
+            requested.append(True)
+
+    clock.hooks.append(request_late)
+    collect(old_root, clock, client)
+    old = next(row for row in manifests(old_root) if "rotated_to" in row)
+    new = next(row for row in manifests(new_root) if "rotated_from" in row)
+    assert old["capture_finished_at"] == new["capture_started_at"]
+    assert old["capture_duration_seconds"] <= 120
+    assert len(Socket.instances) == 1
+    assert any(
+        row["gap_type"] == "rotation_reprepare"
+        for row in previous_rows(old_root, "gaps")
+    )
+    assert len(previous_rows(old_root, "fees")) == 4
+
+
+def test_aborted_rotation_closes_unadmitted_destination_store(tmp_path, monkeypatch):
+    old_root, new_root, _, _, clock, client, _ = rotation_fixture(tmp_path)
+    client.delay = 8
+    stores = []
+    original = ContinuousStore.__init__
+
+    def initialize(self, *args, **kwargs):
+        original(self, *args, **kwargs)
+        stores.append(self)
+
+    monkeypatch.setattr(ContinuousStore, "__init__", initialize)
+
+    def exhaust_incumbent():
+        if len(stores) == 2 and client.gamma_calls == 3 and stores[0].error is None:
+            stores[0].record_error(JobStorageLimit("fixture_incumbent_limit"))
+
+    clock.hooks.append(exhaust_incumbent)
+    result = collect(old_root, clock, client)
+    assert result["status"] == "storage_limited"
+    assert len(stores) == 2 and all(store.closed for store in stores)
+    assert manifests(new_root) == []
+    assert not (new_root / "STOP.json").exists()
+
+
+def test_rotation_control_io_failure_never_seals_successor_twice(tmp_path, monkeypatch):
+    old_root, new_root, _, _, clock, client, _ = rotation_fixture(tmp_path)
+    original = type(old_root).unlink
+
+    def fail_consumption(path, *args, **kwargs):
+        if path.name == "ROTATE_TO.json":
+            raise OSError("fixture control consumption failure")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(type(old_root), "unlink", fail_consumption)
+    with pytest.raises(OSError, match="fixture control consumption failure"):
+        collect(old_root, clock, client)
+    assert len(manifests(old_root)) == len(manifests(new_root)) == 1
+    for root in (old_root, new_root):
+        manifest = manifests(root)[0]
+        assert manifest["row_counts"]["runs"] == len(previous_rows(root, "runs")) == 2
+    assert manifests(new_root)[0]["status"] == "failed"
+
+
+def test_rotation_routes_exact_boundary_receipt_to_destination_store(tmp_path):
+    old_root = tmp_path / "old"
+    old_root.mkdir()
+    config, clock, client = fixture(old_root)
+    next_root = tmp_path / "destination"
+    next_root.mkdir()
+    stores = [
+        ContinuousStore(root, pilot_id, config["raw_cap_bytes"], None)
+        for root, pilot_id in ((old_root, config["pilot_id"]), (next_root, "successor"))
+    ]
+    frozen, _ = frozen_roster(old_root, config["pilot_id"])
+    runner = ContinuousPilot(
+        stores[0],
+        frozen,
+        config,
+        "old",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+        clock.ns,
+    )
+    runner.destinations = dict(old=stores[0], new=stores[1])
+    runner.boundaries = [(0, clock.epoch, "old"), (10, clock.epoch + 1, "new")]
+    successor = ContinuousPilot(
+        stores[1],
+        frozen,
+        dict(config, pilot_id="successor"),
+        "new",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+        clock.ns,
+    )
+    successor.store.state["excluded"]["c0"] = stamp(clock.wall())
+    successor.destinations, successor.boundaries = (
+        runner.destinations,
+        runner.boundaries,
+    )
+    successor.receipt_owners = dict(old=runner, new=successor)
+    try:
+        for ns in (9, 10, 11):
+            runner.write("raw_ws", [dict(runner.base(), received_mono_ns=ns)])
+            client.record_timing(dict(received_mono_ns=ns))
+            runner.raw("https://clob.polymarket.com/books", b"same raw bytes")
+        for ns in (9, 10):
+            successor.book(
+                client.fixture.books(["t0"])[0],
+                "ws_book",
+                meta=dict(received_mono_ns=ns),
+            )
+        for store in stores:
+            store.flush()
+        assert [
+            int(row["received_mono_ns"]) for row in previous_rows(old_root, "raw_ws")
+        ] == [9]
+        assert {
+            int(row["received_mono_ns"]) for row in previous_rows(next_root, "raw_ws")
+        } == {10, 11}
+        assert {row["pilot_id"] for row in previous_rows(next_root, "raw_ws")} == {
+            "successor"
+        }
+        assert [
+            int(row["received_mono_ns"]) for row in previous_rows(old_root, "quotes")
+        ] == [9]
+        assert previous_rows(next_root, "quotes") == []
+        raw = sorted(
+            previous_rows(next_root, "raw_http"),
+            key=lambda row: int(row["received_mono_ns"]),
+        )
+        assert (
+            raw[0]["payload_base64"] and raw[0]["payload_omitted_duplicate"] == "False"
+        )
+        assert (
+            not raw[1]["payload_base64"]
+            and raw[1]["payload_omitted_duplicate"] == "True"
+        )
+        assert set(stores[0].disk.run_counts) == {"old"} and set(
+            stores[1].disk.run_counts
+        ) == {"new"}
+    finally:
+        for store in stores:
+            store.close()
 
 
 def test_three_runs_keep_connection_capture_and_complete_boundary_settings(tmp_path):

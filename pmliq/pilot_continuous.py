@@ -47,6 +47,9 @@ MANIFEST_ONLY = {
     "capture_monotonic_unknown",
     "capture_clock_id",
     "post_capture_rows_not_emitted",
+    "rotated_from",
+    "rotated_to",
+    "settings_evidence_data_dir",
 }
 
 
@@ -69,8 +72,9 @@ class Recording:
                 if isinstance(self.runner.transport, PublicClient)
                 else {}
             )
-            observation = self.runner.raw_observations.get(
-                url, dict(at=stamp(self.runner.wall()), sha=None)
+            observation = dict(
+                at=timing.get("received_at") or stamp(self.runner.wall()),
+                sha=timing.get("body_sha256"),
             )
             self.items.append(
                 (url, params, value, error, dict(timing), dict(observation))
@@ -78,8 +82,9 @@ class Recording:
 
 
 class Replay(PublicClient):
-    def __init__(self, recording):
+    def __init__(self, recording, receiver):
         self.recording = recording
+        self.receiver = receiver
         self.items = iter(recording.items)
         self.timing = {}
         self.error = None
@@ -88,7 +93,7 @@ class Replay(PublicClient):
         source, expected, value, error, self.timing, observation = next(self.items)
         if source != url or params != expected:
             raise RuntimeError("settings replay diverged from frozen-roster fetch")
-        self.recording.runner.raw_observations[url] = dict(observation)
+        self.receiver.raw_observations[url] = dict(observation)
         if error is not None:
             if (
                 isinstance(error, JobStorageLimit)
@@ -124,6 +129,9 @@ class ContinuousPilot(Pilot):
         self.callback_error = None
         self.capture_cutoff = None
         self.post_capture_rows = Counter()
+        self.destinations = {}
+        self.raw_seen_by_run = {}
+        self.receipt_owners = {}
         super().__init__(*args, **kwargs)
 
     @property
@@ -147,7 +155,7 @@ class ContinuousPilot(Pilot):
 
     @contextmanager
     def applying(self, recording, run_id):
-        self.local.client, self.local.settings_run = Replay(recording), run_id
+        self.local.client, self.local.settings_run = Replay(recording, self), run_id
         self.evidence.lifecycle = self.lifecycle_by_run.setdefault(run_id, {})
         try:
             yield
@@ -181,44 +189,50 @@ class ContinuousPilot(Pilot):
                     if after:
                         self.post_capture_rows[table] += 1
                         continue
-                forced = getattr(self.local, "settings_run", None)
-                if forced is not None:
-                    run_id = forced
-                elif self.boundaries:
-                    mono = row.get(
-                        "received_mono_ns", row.get("callback_received_mono_ns")
-                    )
-                    at = row.get("received_at") or row.get("callback_received_at")
-                    if table == "trade_polls" and isinstance(self.client, PublicClient):
-                        timing = self.client.response_timing()
-                        mono, at = (
-                            timing.get("received_mono_ns"),
-                            timing.get("received_at"),
-                        )
-                    if mono is not None:
-                        index = (
-                            bisect.bisect_right(
-                                [b[0] for b in self.boundaries], int(mono)
-                            )
-                            - 1
-                        )
-                    else:
-                        index = (
-                            bisect.bisect_right(
-                                [b[1] for b in self.boundaries],
-                                utc_seconds(at or row["collected_at"]),
-                            )
-                            - 1
-                        )
-                    run_id = self.boundaries[max(0, index)][2]
-                else:
-                    run_id = self.run_id
+                run_id = self.receipt_run(row, table)
                 row["run_id"] = run_id
-                self.store.write(table, [row], run_id, control)
+                store = self.destinations.get(run_id, self.store)
+                row["pilot_id"] = store.disk.pilot_id
+                store.write(table, [row], run_id, control)
+
+    def receipt_run(self, row, table=None):
+        forced = getattr(self.local, "settings_run", None)
+        if forced is not None:
+            return forced
+        if not self.boundaries:
+            return self.run_id
+        mono = row.get("received_mono_ns", row.get("callback_received_mono_ns"))
+        at = row.get("received_at") or row.get("callback_received_at")
+        if table == "trade_polls" and isinstance(self.client, PublicClient):
+            timing = self.client.response_timing()
+            mono, at = timing.get("received_mono_ns"), timing.get("received_at")
+        index = (
+            bisect.bisect_right([b[0] for b in self.boundaries], int(mono)) - 1
+            if mono is not None
+            else bisect.bisect_right(
+                [b[1] for b in self.boundaries], utc_seconds(at or row["collected_at"])
+            )
+            - 1
+        )
+        return self.boundaries[max(0, index)][2]
 
     def raw(self, source, content):
         try:
-            super().raw(source, content)
+            with self.write_lock:
+                timing = (
+                    self.client.response_timing()
+                    if isinstance(self.client, PublicClient)
+                    else {}
+                )
+                run_id = self.receipt_run(
+                    dict(self.base(), **self.http_context(timing))
+                )
+                previous = self.seen_http
+                self.seen_http = self.raw_seen_by_run.setdefault(run_id, set())
+                try:
+                    super().raw(source, content)
+                finally:
+                    self.seen_http = previous
         except Exception as exc:
             self.callback_error = self.callback_error or exc
 
@@ -227,6 +241,11 @@ class ContinuousPilot(Pilot):
             super().http_evidence(timing)
         except Exception as exc:
             self.callback_error = self.callback_error or exc
+
+    def book(self, book, source, at=None, meta=None):
+        row = dict(self.base(at), **(meta or {}))
+        owner = self.receipt_owners.get(self.receipt_run(row), self)
+        return Pilot.book(owner, book, source, at, meta)
 
     def fetch_pass(self):
         recording = Recording(self)
@@ -409,8 +428,8 @@ class Session:
             socket_factory,
             mono_ns,
         )
-        self.store.owner = lambda: getattr(
-            self.runner.local, "settings_run", self.runner.run_id
+        self.store.owner = lambda runner=self.runner: getattr(
+            runner.local, "settings_run", runner.run_id
         )
         if client is None:
             self.runner.client = PublicClient(
@@ -444,20 +463,38 @@ class Session:
         self.boundary_stop = False
         self.applied_future = None
         self.cleanup_error = None
+        self.active_context = dict(
+            root=self.root,
+            config=self.config,
+            store=self.store,
+            runner=self.runner,
+            roster=self.roster,
+            roster_hash=self.roster_hash,
+            template=self.template,
+        )
+        self.contexts = {self.current["run_id"]: self.active_context}
+        self.runner.destinations[self.current["run_id"]] = self.store
+        self.runner.receipt_owners[self.current["run_id"]] = self.runner
+        self.prepared_start = None
+        self.stop_runner = None
+        self.closing_stores = []
+        self.created_stores = []
 
-    def new_run(self, previous):
+    def new_run(self, previous, context=None, run_id=None):
+        config = context["config"] if context else self.config
+        roster = context["roster"] if context else self.roster
         return dict(
-            **self.template,
-            run_id=uid(),
-            pilot_id=self.config["pilot_id"],
+            **(context["template"] if context else self.template),
+            run_id=run_id or uid(),
+            pilot_id=config["pilot_id"],
             logger_version=VERSION,
             started_at=stamp(self.wall()),
             finished_at=None,
-            roster_sha256=self.roster_hash,
-            upstream_hash=self.roster["sha256"],
-            raw_snapshot_sha256=self.roster["raw_snapshot_sha256"],
-            markets_subscribed=len(self.roster["selected"]),
-            tokens_subscribed=len(outcome_tokens(self.roster["selected"])),
+            roster_sha256=context["roster_hash"] if context else self.roster_hash,
+            upstream_hash=roster["sha256"],
+            raw_snapshot_sha256=roster["raw_snapshot_sha256"],
+            markets_subscribed=len(roster["selected"]),
+            tokens_subscribed=len(outcome_tokens(roster["selected"])),
             budget_reserved_minutes=0,
             status="started",
             errors=0,
@@ -477,7 +514,11 @@ class Session:
         )
         return result
 
-    def admit(self, manifest):
+    def admit(self, manifest, context=None):
+        context = context or self.active_context
+        self.contexts[manifest["run_id"]] = context
+        self.runner.destinations[manifest["run_id"]] = context["store"]
+        self.runner.receipt_owners[manifest["run_id"]] = context["runner"]
         manifest.update(budget_used_minutes=self.used, budget_source=self.budget_source)
         if not allowed(
             self.used,
@@ -487,7 +528,9 @@ class Session:
             raise StopPilot("projected_Actions_use_exceeds_1800_minutes")
         manifest["budget_reserved_minutes"] = self.config["budget_reserve_minutes"]
         self.used += self.config["budget_reserve_minutes"]
-        self.store.write("runs", [self.row(manifest)], manifest["run_id"], control=True)
+        context["store"].write(
+            "runs", [self.row(manifest)], manifest["run_id"], control=True
+        )
 
     def mark_capture(self, manifest, boundary, mono, ns):
         manifest["capture_started_at"] = boundary
@@ -501,23 +544,23 @@ class Session:
             manifest["capture_duration_seconds"] = mono - manifest["_capture_mono"]
 
     def seal(self, manifest):
-        if self.runner.roster_status.loaded and self.store.error is None:
+        context = self.contexts[manifest["run_id"]]
+        runner, store = context["runner"], context["store"]
+        if runner.roster_status.loaded and store.error is None:
             try:
-                self.store.write(
+                store.write(
                     "roster_status_state",
                     [
                         dict(
-                            self.runner.base(),
+                            runner.base(),
                             run_id=manifest["run_id"],
-                            state=self.runner.roster_status.checkpoint(
-                                manifest["run_id"]
-                            ),
+                            state=runner.roster_status.checkpoint(manifest["run_id"]),
                         )
                     ],
                     manifest["run_id"],
                 )
             except StopPilot as exc:
-                self.runner.stop_acquisition(exc)
+                runner.stop_acquisition(exc)
         manifest.pop("_capture_mono", None)
         manifest.setdefault("capture_started_at", None)
         manifest.setdefault("capture_finished_at", None)
@@ -530,52 +573,236 @@ class Session:
         )
         manifest["capture_clock_id"] = CLOCK_ID
         manifest["post_capture_rows_not_emitted"] = (
-            dict(self.runner.post_capture_rows)
-            if manifest["run_id"] == self.runner.run_id
+            dict(runner.post_capture_rows)
+            if manifest["run_id"] == runner.run_id
             else {}
         )
         manifest.update(
             finished_at=stamp(self.wall()),
             actual_duration_seconds=self.wall() - utc_seconds(manifest["started_at"]),
-            errors=self.runner.error_counts[manifest["run_id"]],
-            discarded_row_counts=dict(self.store.discarded_counts),
-            excluded_markets=copy.deepcopy(self.store.state["excluded"]),
-            row_counts={},
-            raw_bytes=self.store.state["raw_bytes"],
-            coverage_tokens_with_quotes=[],
-            coverage_tokens_without_quotes=[],
+            errors=runner.error_counts[manifest["run_id"]],
+            excluded_markets=copy.deepcopy(store.state["excluded"]),
         )
         manifest["clock_diagnostics"]["http_dates"] = self.dates.summary()
-        self.store.finish(manifest, self.row(manifest), self.runner.tokens)
+        store.finish(manifest, self.row(manifest), runner.tokens)
         self.results.append(manifest)
 
     def start_boundary(self):
         self.preparing = self.new_run(self.current["run_id"])
         self.phase, self.pair_started = "end", self.clock()
-        self.admit(self.preparing)
+        self.prepared_start = None
+        self.contexts[self.preparing["run_id"]] = self.active_context
         self.pass_future = self.settings_pool.submit(self.runner.fetch_pass)
+
+    def prepare_start(self):
+        context, refusal = self.active_context, None
+        control = self.root / "ROTATE_TO.json"
+        store = None
+        if control.exists() and not (self.root / "EXIT_AT_BOUNDARY").exists():
+            try:
+                request = json.loads(control.read_text())
+                if set(request) != {"data_dir", "config"}:
+                    raise ValueError("rotation requires data_dir and config")
+                root, config_path = (
+                    Path(request[key]) for key in ("data_dir", "config")
+                )
+                root = (root if root.is_absolute() else self.root / root).resolve(
+                    strict=True
+                )
+                config_path = (
+                    config_path
+                    if config_path.is_absolute()
+                    else self.root / config_path
+                )
+                config = load_config(config_path)
+                if {k: v for k, v in config.items() if k != "pilot_id"} != {
+                    k: v for k, v in self.config.items() if k != "pilot_id"
+                }:
+                    raise ValueError("rotation config differs beyond pilot_id")
+                current = self.root.resolve()
+                if (
+                    root == current
+                    or root in current.parents
+                    or current in root.parents
+                ):
+                    raise ValueError("rotation directories must be disjoint")
+                if config["pilot_id"] == self.config["pilot_id"]:
+                    raise ValueError("rotation requires a new pilot_id")
+                if (root / "STOP.json").exists():
+                    raise ValueError("rotation destination has STOP.json")
+                roster, roster_hash = frozen_roster(root, config["pilot_id"])
+                store = ContinuousStore(
+                    root,
+                    config["pilot_id"],
+                    config["raw_cap_bytes"],
+                    config.get("job_total_storage_bytes"),
+                )
+                self.created_stores.append(store)
+                runner = ContinuousPilot(
+                    store,
+                    roster,
+                    config,
+                    self.preparing["run_id"],
+                    self.runner.transport,
+                    self.clock,
+                    self.wall,
+                    self.sleep,
+                    self.runner.socket_factory,
+                    self.mono_ns,
+                )
+                runner.destinations = self.runner.destinations
+                runner.raw_seen_by_run = self.runner.raw_seen_by_run
+                runner.receipt_owners = self.runner.receipt_owners
+                runner.boundaries = self.runner.boundaries
+                runner.write_lock = self.runner.write_lock
+                store.owner = lambda: getattr(
+                    runner.local, "settings_run", runner.run_id
+                )
+                store.state["last_quotes"] = {}
+                context = dict(
+                    root=root,
+                    config=config,
+                    store=store,
+                    runner=runner,
+                    roster=roster,
+                    roster_hash=roster_hash,
+                    template=dict(
+                        **provenance(dict(config, requested_minutes=self.minutes)),
+                        **trigger_provenance(),
+                    ),
+                    control=control,
+                    budget=budget_usage(
+                        previous_rows(root, "runs"), stamp(self.wall())
+                    ),
+                )
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                if store is not None:
+                    store.close()
+                refusal = f"{type(exc).__name__}:{exc}"
+        return context, context["runner"].fetch_pass(), refusal
+
+    def start_result(self):
+        if self.prepared_start is None:
+            context, recording, refusal = self.pass_future.result()
+            self.prepared_start = context, recording
+            if refusal is not None:
+                self.runner.gap("rotation_refused", refusal)
+                (self.root / "ROTATE_TO.json").unlink(missing_ok=True)
+            started = self.preparing["started_at"]
+            self.preparing.update(
+                self.new_run(self.current["run_id"], context, self.preparing["run_id"])
+            )
+            self.preparing["started_at"] = started
+            if context is not self.active_context:
+                self.preparing["settings_evidence_data_dir"] = str(self.root.resolve())
+                used, source = context["budget"]
+                self.used = max(self.used, used)
+                self.budget_source = "rotation_max_session_reserved_and_" + source
+            try:
+                self.admit(self.preparing, context)
+            except StopPilot:
+                self.boundary_stop, self.stop_runner = True, context["runner"]
+                self.applied_future = self.pass_future
+                raise
+        return self.prepared_start
+
+    def apply_pass(self):
+        context, recording = (
+            self.start_result()
+            if self.phase == "start"
+            else (self.active_context, self.pass_future.result())
+        )
+        target = context["runner"]
+        manifest = self.current if self.phase == "end" else self.preparing
+        with target.applying(recording, manifest["run_id"]):
+            try:
+                if context is not self.active_context:
+                    target.check_market_changes()
+                    if context["store"].state["raw_bytes"] >= context["store"].cap:
+                        raise StopPilot("raw_size_cap_2GB")
+                target.safe(
+                    lambda: target.refresh(self.phase), "metadata_" + self.phase
+                )
+            except StopPilot:
+                self.boundary_stop, self.stop_runner = True, target
+                raise
+            finally:
+                self.applied_future = self.pass_future
+
+    def activate_rotation(self, context, boundary):
+        old, new = self.runner, context["runner"]
+        old_store = self.store
+        old_store.state["last_job_end"] = boundary
+        old_store.save()
+        new.error_counts.update(old.error_counts)
+        new._errors += old._errors
+        new.lifecycle_by_run.update(old.lifecycle_by_run)
+        old.seen.update(new.seen)
+        new.seen = old.seen
+        for name in (
+            "socket",
+            "evidence",
+            "ws_resync_tokens",
+            "ws_notices",
+            "ws_sample_at",
+            "ws_sample_skips",
+            "ws_sample_frames_skipped",
+            "ws_sample_gap_at",
+            "event_context",
+            "sampling_context",
+            "loss_generation",
+        ):
+            setattr(new, name, getattr(old, name))
+        new.evidence.runner = new
+        new.evidence.lifecycle = new.lifecycle_by_run.get(self.preparing["run_id"], {})
+        self.runner, self.store = new, context["store"]
+        self.root, self.config = context["root"], context["config"]
+        self.roster, self.roster_hash = context["roster"], context["roster_hash"]
+        self.template, self.active_context = context["template"], context
+        if isinstance(new.transport, PublicClient):
+            new.transport.raw, new.transport.evidence, new.transport.gap = (
+                new.raw,
+                new.http_evidence,
+                new.gap,
+            )
+        self.current["rotated_to"] = dict(
+            data_dir=str(self.root),
+            pilot_id=self.config["pilot_id"],
+            run_id=self.preparing["run_id"],
+        )
+        previous = self.contexts[self.current["run_id"]]
+        self.preparing["rotated_from"] = dict(
+            data_dir=str(previous["root"].resolve()),
+            pilot_id=previous["config"]["pilot_id"],
+            run_id=self.current["run_id"],
+        )
 
     def boundary(self):
         if not self.pass_future.done():
             return
         # Let already-running trade polls finish; no poll is split or relabelled.
-        if self.phase == "start" and self.pending:
+        if self.phase == "start" and (self.pending or self.book_future is not None):
             return
-        manifest = self.current if self.phase == "end" else self.preparing
-        with self.runner.applying(self.pass_future.result(), manifest["run_id"]):
-            try:
-                self.runner.safe(
-                    lambda: self.runner.refresh(self.phase), "metadata_" + self.phase
+        if self.phase == "start" and self.prepared_start is None:
+            context, _, refusal = self.pass_future.result()
+            if (
+                context is self.active_context
+                and refusal is None
+                and (self.root / "ROTATE_TO.json").exists()
+                and not (self.root / "EXIT_AT_BOUNDARY").exists()
+            ):
+                self.runner.gap(
+                    "rotation_reprepare",
+                    "late_ROTATE_TO; provisional_START_fetch_retained_as_raw_only",
                 )
-            except StopPilot:
-                self.boundary_stop = True
-                raise
-            finally:
-                self.applied_future = self.pass_future
+                self.pass_future = self.settings_pool.submit(self.prepare_start)
+                return
+        self.apply_pass()
         if self.phase == "end":
             self.phase = "start"
-            self.pass_future = self.settings_pool.submit(self.runner.fetch_pass)
+            self.pass_future = self.settings_pool.submit(self.prepare_start)
             return
+        self.runner.events(full=True)
         self.last_pair_duration = self.clock() - self.pair_started
         with self.runner.write_lock:
             boundary_wall, boundary_ns, mono = self.wall(), self.mono_ns(), self.clock()
@@ -594,6 +821,9 @@ class Session:
             self.ending = True
             return
         previous = self.current
+        context = self.contexts[self.preparing["run_id"]]
+        if context is not self.active_context:
+            self.activate_rotation(context, boundary)
         self.current = self.preparing
         with self.runner.write_lock:
             self.runner.run_id = self.current["run_id"]
@@ -610,6 +840,14 @@ class Session:
         wait = [self.book_future] if self.book_future else []
         self.retiring.append((previous, wait))
         self.preparing, self.phase, self.pass_future = None, None, None
+        if "rotated_from" in self.current:
+            self.runner.gap(
+                "data_dir_rotation",
+                "gap_free_boundary; ROTATE_TO.json_consumed",
+                start=boundary,
+                end=boundary,
+            )
+            context["control"].unlink(missing_ok=True)
         if set(self.runner.active_tokens()) != self.socket_tokens:
             meta = receipt(self.wall, self.mono_ns)
             self.runner.evidence.incident(
@@ -631,6 +869,10 @@ class Session:
             self.next_book = mono
 
     def service(self):
+        for context in list(self.contexts.values()):
+            context["store"].check()
+            if context["runner"].callback_error is not None:
+                raise context["runner"].callback_error
         self.store.check()
         if self.runner.callback_error is not None:
             raise self.runner.callback_error
@@ -658,7 +900,11 @@ class Session:
             if all(future.done() for future in futures):
                 self.runner.events(full=True)
                 self.seal(manifest)
+                self.runner.raw_seen_by_run.pop(manifest["run_id"], None)
                 self.retiring.remove((manifest, futures))
+                retired = self.contexts[manifest["run_id"]]["store"]
+                if retired is not self.store:
+                    self.closing_stores.append(self.pool.submit(retired.close))
         if self.clock() >= self.heartbeat:
             self.runner.socket.ping()
             self.heartbeat = self.clock() + 10
@@ -782,9 +1028,10 @@ class Session:
                     )
         except StopPilot as exc:
             failure = exc
-            self.runner.stop_acquisition(exc)
-            reason = self.runner.global_stop_reason or str(exc)
-            status = "stopped" if self.runner.global_stop_reason else "storage_limited"
+            owner = self.stop_runner or self.runner
+            owner.stop_acquisition(exc)
+            reason = owner.global_stop_reason or str(exc)
+            status = "stopped" if owner.global_stop_reason else "storage_limited"
             if (
                 self.preparing is not None
                 and self.boundary_stop
@@ -795,12 +1042,20 @@ class Session:
                 self.preparing.update(status=status, stop_reason=reason)
             else:
                 self.current.update(status=status, stop_reason=reason)
-            self.runner.gap(
-                "planned_storage_budget"
-                if isinstance(exc, JobStorageLimit)
-                else "stop",
-                str(exc),
+            owner.local.settings_run = (
+                self.preparing["run_id"]
+                if self.boundary_stop and self.preparing is not None
+                else self.current["run_id"]
             )
+            try:
+                owner.gap(
+                    "planned_storage_budget"
+                    if isinstance(exc, JobStorageLimit)
+                    else "stop",
+                    str(exc),
+                )
+            finally:
+                del owner.local.settings_run
         except Deadline:
             self.current["status"] = "deadline"
             self.runner.gap(
@@ -835,25 +1090,19 @@ class Session:
             and not self.pass_future.cancelled()
             and self.store.error is None
         ):
-            manifest = self.current if self.phase == "end" else self.preparing
             try:
-                with self.runner.applying(
-                    self.pass_future.result(), manifest["run_id"]
-                ):
-                    self.runner.safe(
-                        lambda: self.runner.refresh(self.phase),
-                        "metadata_" + self.phase,
-                    )
+                self.apply_pass()
             except Deadline:
                 pass
             except StopPilot as exc:
-                self.runner.stop_acquisition(exc)
+                owner = self.stop_runner or self.runner
+                owner.stop_acquisition(exc)
                 if not isinstance(exc, JobStorageLimit):
                     if self.current["status"] != "failed":
                         self.current["status"] = "completed"
                     self.preparing.update(
                         status="stopped",
-                        stop_reason=self.runner.global_stop_reason or str(exc),
+                        stop_reason=owner.global_stop_reason or str(exc),
                     )
             except Exception as exc:
                 self.current.update(status="failed", error_type=type(exc).__name__)
@@ -861,7 +1110,7 @@ class Session:
         if isinstance(self.runner.transport, PublicClient):
             error = self.runner.transport.stop_error
             if error is not None and not isinstance(error, JobStorageLimit):
-                self.runner.stop_acquisition(error)
+                (self.stop_runner or self.runner).stop_acquisition(error)
                 target = self.preparing if self.preparing is not None else self.current
                 target.update(status="stopped", stop_reason=str(error))
         for future, _ in self.pending.values():
@@ -925,9 +1174,15 @@ class Session:
                 self.preparing["status"] = self.current["status"]
             self.seal(self.preparing)
         self.seal(self.current)
-        self.store.close()
-        if self.store.error is not None and not isinstance(self.store.error, StopPilot):
-            raise self.store.error
+        stores = {
+            id(context["store"]): context["store"] for context in self.contexts.values()
+        }
+        stores.update({id(store): store for store in self.created_stores})
+        for store in stores.values():
+            store.close()
+        for store in stores.values():
+            if store.error is not None and not isinstance(store.error, StopPilot):
+                raise store.error
         if self.cleanup_error is not None:
             raise self.cleanup_error
         if self.exit_requested:

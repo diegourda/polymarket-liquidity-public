@@ -119,6 +119,8 @@ class ContinuousStore:
         self.state_scheduled = False
         self.owner = lambda: None
         self.rejected = defaultdict(Counter)
+        self.close_lock = threading.Lock()
+        self.closed = False
         self.thread = threading.Thread(target=self._work, daemon=True)
         self.thread.start()
 
@@ -278,6 +280,14 @@ class ContinuousStore:
             row = dict(
                 final_row, **{k: v for k, v in manifest.items() if k in final_row}
             )
+            for key in (
+                "row_counts",
+                "discarded_row_counts",
+                "raw_bytes",
+                "coverage_tokens_with_quotes",
+                "coverage_tokens_without_quotes",
+            ):
+                row[key] = manifest[key]
             row["clock_diagnostics"] = json.dumps(
                 manifest["clock_diagnostics"], sort_keys=True
             )
@@ -295,7 +305,11 @@ class ContinuousStore:
         self.submit(persist)
 
     def close(self):
-        self.submit(self.disk.flush)
-        self.queue.join()
-        self.submit(None)
-        self.thread.join()
+        with self.close_lock:
+            if self.closed:
+                return
+            self.submit(self.disk.flush)
+            self.queue.join()
+            self.submit(None)
+            self.thread.join()
+            self.closed = True
