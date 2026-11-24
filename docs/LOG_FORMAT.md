@@ -381,6 +381,16 @@ storage allocation, HTTP-budget and retry rules are unchanged. The supported
 maximum page size is not the configured size; see the cited rate-limit and
 storage arithmetic in `PILOT.md` and `trade_backfill_limit_basis` in config.
 
+Optional `trade_polling_enabled` defaults to true. Explicit false is echoed in
+each run's manifest config/hash and intentionally omits Data API requests,
+`fills` and `trade_polls`; missing rows are not evidence of zero trades. Neither
+poll watermarks nor same-directory continuous trade-history bounds advance while
+disabled. A later enabled run uses prior actual poll participation, not deferred
+run ends, for the first-poll backfill target. Existing page-cap/truncation limits
+still apply. CLOB books, WS, settings, stop rules and rotation config equality
+are unchanged. The passive `data_trades` HTTP-date summary has zero observations
+when no trade request has been made in that process.
+
 Recovery chronologically replays complete persisted transitions, including their
 episode-start provenance and last Gamma observation, even when normalized rows
 and checkpoints were not persisted. Historical book observations tied to one
