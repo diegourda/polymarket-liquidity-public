@@ -508,6 +508,16 @@ class Pilot:
             set(self.store.state["rule_changes"]) | set(self.store.state["excluded"])
         ) & self.markets.keys()
         if len(changed) * 5 > len(self.markets):
+            if self.config.get("global_change_stop_enabled", True) is False:
+                self.gap(
+                    "stop_suppressed",
+                    "rule_fee_reward_change_over_20_percent; "
+                    "global_change_stop_enabled=false; "
+                    f"changed_conditions={len(changed)}; roster_conditions={len(self.markets)}",
+                )
+                if len(changed) == len(self.markets):
+                    raise StopPilot("no_eligible_markets")
+                return
             raise StopPilot("rule_fee_reward_change_over_20_percent")
 
     def token_settings(self, market, gamma, clob, phase):

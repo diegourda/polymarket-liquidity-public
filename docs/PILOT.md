@@ -348,7 +348,27 @@ at least per job, no job spans an hour). Any observed fee/reward/config change
 excludes that market from that observation onward; previous rows are not deleted.
 Rule/contract fields include Gamma description, outcome/token IDs and CLOB
 exchange/version/address when present. More than 20% changed conditions triggers
-a global stop. Unexposed rule/contract changes cannot be detected. There is no
+a global stop by default. The optional JSON pilot config key
+`"global_change_stop_enabled": false` disables only this global threshold stop,
+including checks against persisted changes at job start and new observations in
+legacy and continuous mode. Omitted or `true` preserves the existing stop. The
+value must be a JSON boolean. Per-market fee/reward exclusions still begin with
+the first new-terms observation; fee regimes, `excluded_from` and excluded flags
+are unchanged. A `gaps` control marker with `gap_type=stop_suppressed` records
+each above-threshold check, its reason and changed/roster condition counts;
+`invalidates_sources=[]` because suppression itself is not an outage. The run
+manifest echoes the explicit config flag. No other stop is disabled, and an
+existing `STOP.json` still prevents restart: an operator must separately handle
+that durable marker after reviewing its cause. Continuous rotation requires the
+same explicit flag in both source and destination configs (only `pilot_id` may
+differ); e.g. set it in both postchange config files before requesting rotation.
+This opt-out does not restore excluded markets or imply unaffected coverage.
+When it is false and no roster conditions remain outside the union of fee/reward
+exclusions and contract changes, collection still stops with the distinct reason
+`no_eligible_markets`. This guard applies at startup and after complete settings
+passes in both modes; it prevents an empty capture or zero-token WS connection.
+At a continuous boundary, the prepared stopped successor has null capture bounds.
+Unexposed rule/contract changes cannot be detected. There is no
 account-authenticated path, Subgraph, S1 book walk, spread comparison or diagnostic
 analysis in pilot mode. These belong to QR under its separate scope.
 
@@ -368,7 +388,8 @@ does not establish taker-program coverage.
 Every global stop writes durable `data/STOP.json` plus a run/gap entry. Later jobs
 honor it before constructing any client or opening WS. Stops include repeated
 429/terms notices after backoff, forbidden/auth endpoints, conservative raw-byte
-accounting exceeding 2 GB, and rule/contract changes affecting >20% of roster.
+accounting exceeding 2 GB, and, by default, rule/contract changes affecting >20%
+of roster (the narrowly scoped opt-out is documented above).
 Cap accounting sums every existing file under the data root, including job 1 and
 annotations: max(apparent bytes, allocated filesystem blocks). New gzip chunks
 are charged compressed bytes rounded to 4 KiB, not uncompressed CSV. Buffered
