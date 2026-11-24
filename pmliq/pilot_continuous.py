@@ -1084,6 +1084,7 @@ class Session:
             self.runner.stop_socket("active_token_set_changed", "planned")
             self.runner.events(full=True)
             self.runner.start_socket()
+            self.reconnect = self.clock() + 15
             self.socket_tokens = set(self.runner.active_tokens())
             self.runner.needs_resync = True
             self.next_book = mono

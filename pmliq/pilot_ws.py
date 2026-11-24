@@ -130,7 +130,14 @@ class MarketSocket:
     def error(self, app, error):
         self.connected = False
         status = getattr(error, "status_code", None)
-        self.emit("ws_error", {"type": type(error).__name__, "status": status})
+        self.emit(
+            "ws_error",
+            {
+                "type": type(error).__name__,
+                "status": status,
+                "message": str(error)[:200],
+            },
+        )
 
     def start(self):
         self.emit("ws_attempt", {})

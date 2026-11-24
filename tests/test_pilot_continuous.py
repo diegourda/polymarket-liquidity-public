@@ -1637,6 +1637,54 @@ def test_rotation_compares_global_change_stop_setting(tmp_path, destination_flag
     assert not (old_root / "ROTATE_TO.json").exists()
 
 
+@pytest.mark.parametrize("handshake_seconds", [1, None])
+def test_boundary_reconnect_allows_fresh_handshake(
+    tmp_path, monkeypatch, handshake_seconds
+):
+    _, clock, client = fixture(
+        tmp_path, count=6, change_at=3, one_change=True, exit_at=90
+    )
+    attempts, cancelled = [], []
+
+    class DelayedSocket(Socket):
+        pending = False
+
+        def start(self):
+            attempts.append(clock.mono())
+            if len(attempts) == 2:
+                self.pending = True
+                self.app = SimpleNamespace(send=lambda payload: None)
+            else:
+                super().start()
+
+        def drain(self, limit=1000):
+            if (
+                self.pending
+                and handshake_seconds is not None
+                and clock.mono() >= attempts[1] + handshake_seconds
+            ):
+                self.pending = False
+                self.open(self.app)
+            return super().drain(limit)
+
+        def stop(self, reason="unspecified", intent="unknown"):
+            if self.pending:
+                cancelled.append((clock.mono(), reason))
+            super().stop(reason, intent)
+
+    monkeypatch.setitem(globals(), "Socket", DelayedSocket)
+    collect(tmp_path, clock, client)
+    if handshake_seconds is not None:
+        assert len(attempts) == 2
+        assert not cancelled
+        assert DelayedSocket.instances[1].subscription_id
+    else:
+        assert len(attempts) == 3
+        assert attempts[2] - attempts[1] >= 15
+        assert cancelled[0][1] == "reconnect_replacement"
+    assert not (tmp_path / "STOP.json").exists()
+
+
 def test_exclusion_at_boundary_reconnects_with_honest_gap(tmp_path):
     _, clock, client = fixture(
         tmp_path, count=6, change_at=3, one_change=True, exit_at=90
