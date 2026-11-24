@@ -1058,6 +1058,137 @@ def test_market_exclusion_and_contract_stop(tmp_path):
     assert settings({}, {}, {})["token_base_bps"] is None
 
 
+@pytest.mark.parametrize("value", [None, 0, 1, "false", [], {}])
+def test_global_change_stop_config_requires_boolean(tmp_path, value):
+    config = dict(load_config(), global_change_stop_enabled=value)
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config))
+    with pytest.raises(
+        ValueError, match="global_change_stop_enabled must be a boolean"
+    ):
+        load_config(path)
+
+
+@pytest.mark.parametrize("enabled", [None, True, False])
+def test_global_change_stop_config_preserves_absent_default(tmp_path, enabled):
+    config = load_config()
+    if enabled is not None:
+        config["global_change_stop_enabled"] = enabled
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config))
+    assert load_config(path) == config
+    assert ("global_change_stop_enabled" in load_config(path)) == (enabled is not None)
+
+
+@pytest.mark.parametrize("enabled", [None, True, False])
+@pytest.mark.parametrize("change", ["fee", "reward", "contract"])
+def test_global_change_stop_opt_out_preserves_market_terms(tmp_path, enabled, change):
+    client, config = prepare(tmp_path)
+    if enabled is not None:
+        config["global_change_stop_enabled"] = enabled
+    frozen, _ = frozen_roster(tmp_path, config["pilot_id"])
+    clock = Clock()
+    runner = Pilot(
+        Store(tmp_path, config["pilot_id"]),
+        frozen,
+        config,
+        "r",
+        client,
+        clock.mono,
+        clock.wall,
+        clock.sleep,
+        Socket,
+    )
+    runner.refresh("start")
+    assert not previous_rows(tmp_path, "gaps")
+    if change == "fee":
+        client.rate = 5
+    elif change == "reward":
+        client.markets[0]["clobRewards"] = [{"rewardsDailyRate": 5}]
+    else:
+        client.markets[0]["description"] = "changed contract"
+    if enabled is False:
+        runner.refresh("end")
+    else:
+        with pytest.raises(StopPilot, match="rule_fee_reward_change_over_20_percent"):
+            runner.refresh("end")
+    runner.store.flush()
+    fees = [row for row in previous_rows(tmp_path, "fees") if row["phase"] == "end"]
+    assert len(fees) == 2
+    if change != "contract":
+        assert set(runner.store.state["excluded"]) == {"c0"}
+        assert all(row["excluded"] == "True" for row in fees)
+        changes = [
+            row
+            for row in previous_rows(tmp_path, "pilot_fee_regimes")
+            if row["reason"] == "fee_or_reward_change"
+        ]
+        assert len(changes) == 2
+        assert all(
+            row["excluded_from"] == runner.store.state["excluded"]["c0"]
+            for row in changes
+        )
+    else:
+        assert runner.store.state["rule_changes"] == ["c0"]
+    suppressed = [
+        row
+        for row in previous_rows(tmp_path, "gaps")
+        if row["gap_type"] == "stop_suppressed"
+    ]
+    assert bool(suppressed) == (enabled is False)
+    if suppressed:
+        assert "changed_conditions=1; roster_conditions=1" in suppressed[0]["reason"]
+        assert json.loads(suppressed[0]["invalidates_sources"]) == []
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+@pytest.mark.parametrize("existing_stop", [False, True])
+def test_global_change_stop_on_restart_preserves_durable_stop(
+    tmp_path, enabled, existing_stop
+):
+    client, config = prepare(tmp_path, count=6)
+    config["global_change_stop_enabled"] = enabled
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(config))
+    clock = Clock()
+    store = Store(tmp_path, config["pilot_id"])
+    store.state["excluded"] = {
+        condition: "2026-11-21T00:00:00Z" for condition in ("c0", "c1")
+    }
+    store.save()
+    if existing_stop:
+        (tmp_path / "STOP.json").write_text(json.dumps(dict(reason="operator_stop")))
+    calls_before = list(client.calls)
+    result = pilot(
+        tmp_path,
+        config_path=path,
+        minutes=2.2,
+        client=client,
+        socket_factory=Socket,
+        clock=clock.mono,
+        wall=clock.wall,
+        sleep=clock.sleep,
+    )
+    if existing_stop or enabled:
+        assert result["status"] == "stopped"
+        assert (tmp_path / "STOP.json").exists()
+        if existing_stop:
+            assert result["reason"] == "existing_STOP_marker"
+            assert client.calls == calls_before
+        else:
+            assert result["stop_reason"] == "rule_fee_reward_change_over_20_percent"
+    else:
+        assert result["status"] == "completed" and result["capture_started_at"]
+        assert result["config"]["global_change_stop_enabled"] is False
+        assert set(result["excluded_markets"]) == {"c0", "c1"}
+        assert previous_rows(tmp_path, "quotes")
+        assert not (tmp_path / "STOP.json").exists()
+        assert any(
+            row["gap_type"] == "stop_suppressed"
+            for row in previous_rows(tmp_path, "gaps")
+        )
+
+
 @pytest.mark.parametrize(
     "statuses,expected",
     [([401], "auth"), ([429, 429], "repeated"), ([451, 451], "repeated")],

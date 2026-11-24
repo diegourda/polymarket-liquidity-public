@@ -1525,6 +1525,84 @@ def test_boundary_pass_stop_is_complete_and_successor_has_no_capture(
     )
 
 
+@pytest.mark.parametrize("change_at", [None, 2, 3])
+def test_global_change_stop_disabled_continues_across_boundaries(tmp_path, change_at):
+    config, clock, client = fixture(tmp_path, count=6, change_at=change_at)
+    config["global_change_stop_enabled"] = False
+    path = tmp_path / "optout.json"
+    path.write_text(json.dumps(config))
+    if change_at is None:
+        state = RunStore(tmp_path, config["pilot_id"], config["raw_cap_bytes"], None)
+        state.state["excluded"] = {c: stamp(clock.wall()) for c in ("c0", "c1")}
+        state.save()
+    original = client.get
+
+    def get(url, **params):
+        if "/fee-rate" in url and params["token_id"] not in {"t0", "n0", "t1", "n1"}:
+            return client.respond(url, {"base_fee": 0})
+        return original(url, **params)
+
+    client.get = get
+    result = collect(tmp_path, clock, client, config_path=path)
+    captured = [run for run in manifests(tmp_path) if run["capture_started_at"]]
+    assert result["status"] == "completed" and len(captured) >= 2
+    assert all(
+        run["status"] == "completed"
+        and run["config"]["global_change_stop_enabled"] is False
+        for run in captured
+    )
+    assert all(
+        a["capture_finished_at"] == b["capture_started_at"]
+        for a, b in zip(captured, captured[1:])
+    )
+    assert set(captured[-1]["excluded_markets"]) == {"c0", "c1"}
+    assert any(
+        row["run_id"] == captured[-1]["run_id"]
+        for row in previous_rows(tmp_path, "quotes")
+    )
+    assert not (tmp_path / "STOP.json").exists()
+    assert any(
+        row["gap_type"] == "stop_suppressed"
+        and "changed_conditions=2; roster_conditions=6" in row["reason"]
+        for row in previous_rows(tmp_path, "gaps")
+    )
+    if change_at is not None:
+        changed = [
+            row
+            for row in previous_rows(tmp_path, "pilot_fee_regimes")
+            if row["reason"] == "fee_or_reward_change"
+        ]
+        assert {row["condition_id"] for row in changed} == {"c0", "c1"}
+        assert all(row["excluded_from"] for row in changed)
+
+
+@pytest.mark.parametrize("destination_flag", [False, True])
+def test_rotation_compares_global_change_stop_setting(tmp_path, destination_flag):
+    old_root, new_root, config, next_config, clock, client, _ = rotation_fixture(
+        tmp_path
+    )
+    config["global_change_stop_enabled"] = False
+    next_config["global_change_stop_enabled"] = destination_flag
+    path = old_root / "optout.json"
+    path.write_text(json.dumps(config))
+    (new_root / "rotation-config.json").write_text(json.dumps(next_config))
+    collect(old_root, clock, client, config_path=path)
+    if destination_flag:
+        assert not manifests(new_root)
+        assert any(
+            row["gap_type"] == "rotation_refused"
+            and "rotation config differs beyond pilot_id" in row["reason"]
+            for row in previous_rows(old_root, "gaps")
+        )
+    else:
+        assert any(
+            run["config"]["global_change_stop_enabled"] is False
+            and "rotated_from" in run
+            for run in manifests(new_root)
+        )
+    assert not (old_root / "ROTATE_TO.json").exists()
+
+
 def test_exclusion_at_boundary_reconnects_with_honest_gap(tmp_path):
     _, clock, client = fixture(
         tmp_path, count=6, change_at=3, one_change=True, exit_at=90

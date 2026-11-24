@@ -11,6 +11,10 @@ def load_config(path=DEFAULT_CONFIG):
     from .pilot_io import utc_seconds
 
     config = json.loads(Path(path).read_text())
+    if "global_change_stop_enabled" in config and not isinstance(
+        config["global_change_stop_enabled"], bool
+    ):
+        raise ValueError("global_change_stop_enabled must be a boolean")
     start, end = config["start_utc"], config["end_utc"]
     config["start_utc"] = os.getenv("PILOT_START_UTC", start)
     config["end_utc"] = os.getenv("PILOT_END_UTC", end)

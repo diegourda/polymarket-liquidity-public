@@ -616,7 +616,23 @@ Baseline/first-seen settings are tracked per token; any token's fee/reward chang
 excludes its entire market. The global stop counts the union of contract-changed
 and fee/reward-excluded markets, once per condition, against all frozen roster
 markets (including excluded ones). More than 20%, not exactly 20%, stops the
-job. Persisted changes are checked before acquisition at job start as well as
+job by default. The optional pilot config boolean `global_change_stop_enabled`
+defaults to true without inserting a key into configs that omit it. Explicit
+false suppresses only `rule_fee_reward_change_over_20_percent`, in both legacy
+and continuous mode, without changing per-market exclusions, baseline comparison,
+first new-terms flags, `pilot_fee_regimes` or `excluded_from`. It applies to the
+same union of contract-changed and fee/reward-excluded conditions. Every check
+that exceeds the threshold while disabled writes a `gaps` control marker:
+`gap_type=stop_suppressed`, reason containing the stop-rule name,
+`global_change_stop_enabled=false`, `changed_conditions=N` and
+`roster_conditions=M`; `invalidates_sources=[]` (not a coverage outage).
+No marker is emitted at or below 20%. The existing manifest config echo records
+the explicit flag. No table schema changes are involved. Continuous rotation's
+existing config-equality check requires the same explicit flag on both sides;
+an omitted key and explicit true remain different configs for rotation purposes.
+Other stop rules, including an existing durable `STOP.json`, are unchanged;
+the opt-out does not clear or ignore that marker or restore excluded markets.
+Persisted changes are checked before acquisition at job start as well as
 on new observations. This revised rule applies to jobs using the updated code;
 prior logs/exclusions are not rewritten. `trade_polls.filtered_non_roster_token` is the integer
 count of omitted rows outside both frozen tokens (including missing IDs); raw
