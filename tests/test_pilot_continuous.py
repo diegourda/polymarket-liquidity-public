@@ -1526,6 +1526,40 @@ def test_boundary_pass_stop_is_complete_and_successor_has_no_capture(
 
 
 @pytest.mark.parametrize("change_at", [None, 2, 3])
+def test_opt_out_stops_continuous_when_no_eligible_markets(tmp_path, change_at):
+    config, clock, client = fixture(tmp_path, count=6, change_at=change_at)
+    config["global_change_stop_enabled"] = False
+    path = tmp_path / "optout.json"
+    path.write_text(json.dumps(config))
+    if change_at is None:
+        state = RunStore(tmp_path, config["pilot_id"], config["raw_cap_bytes"], None)
+        state.state["excluded"] = {f"c{i}": stamp(clock.wall()) for i in range(6)}
+        state.save()
+    collect(tmp_path, clock, client, config_path=path)
+    saved = manifests(tmp_path)
+    stopped = next(run for run in saved if run["status"] == "stopped")
+    assert stopped["stop_reason"] == "no_eligible_markets"
+    assert stopped["capture_started_at"] is stopped["capture_finished_at"] is None
+    assert (
+        json.loads((tmp_path / "STOP.json").read_text())["reason"]
+        == "no_eligible_markets"
+    )
+    assert len(Socket.instances) == (0 if change_at is None else 1)
+    assert all(socket.tokens for socket in Socket.instances)
+    if change_at is not None:
+        captured = next(run for run in saved if run["capture_started_at"])
+        assert captured["status"] == "completed" and captured["capture_finished_at"]
+        phase = "end" if change_at == 2 else "start"
+        owner = captured if change_at == 2 else stopped
+        fees = [
+            row
+            for row in previous_rows(tmp_path, "fees")
+            if row["run_id"] == owner["run_id"] and row["phase"] == phase
+        ]
+        assert len(fees) == 12 and all(row["excluded"] == "True" for row in fees)
+
+
+@pytest.mark.parametrize("change_at", [None, 2, 3])
 def test_global_change_stop_disabled_continues_across_boundaries(tmp_path, change_at):
     config, clock, client = fixture(tmp_path, count=6, change_at=change_at)
     config["global_change_stop_enabled"] = False

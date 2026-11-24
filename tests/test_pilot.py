@@ -1058,6 +1058,61 @@ def test_market_exclusion_and_contract_stop(tmp_path):
     assert settings({}, {}, {})["token_base_bps"] is None
 
 
+@pytest.mark.parametrize("history", ["excluded", "contract", "observed"])
+def test_opt_out_stops_legacy_when_no_eligible_markets(tmp_path, history):
+    client, config = prepare(tmp_path)
+    config["global_change_stop_enabled"] = False
+    path = tmp_path / "optout.json"
+    path.write_text(json.dumps(config))
+    clock = Clock()
+    state = Store(tmp_path, config["pilot_id"])
+    if history == "observed":
+        frozen, _ = frozen_roster(tmp_path, config["pilot_id"])
+        runner = Pilot(
+            state,
+            frozen,
+            config,
+            "seed",
+            client,
+            clock.mono,
+            clock.wall,
+            clock.sleep,
+            Socket,
+        )
+        runner.refresh("start")
+        state.flush()
+        client.rate = 5
+    elif history == "excluded":
+        state.state["excluded"]["c0"] = "2026-11-21T00:00:00Z"
+    else:
+        state.state["rule_changes"] = ["c0"]
+    state.save()
+    opened = []
+
+    def socket(tokens):
+        opened.append(tokens)
+        return Socket(tokens)
+
+    result = pilot(
+        tmp_path,
+        config_path=path,
+        minutes=2.2,
+        client=client,
+        socket_factory=socket,
+        clock=clock.mono,
+        wall=clock.wall,
+        sleep=clock.sleep,
+    )
+    assert result["status"] == "stopped"
+    assert result["stop_reason"] == "no_eligible_markets"
+    assert result["capture_started_at"] is result["capture_finished_at"] is None
+    assert (
+        json.loads((tmp_path / "STOP.json").read_text())["reason"]
+        == "no_eligible_markets"
+    )
+    assert not opened
+
+
 @pytest.mark.parametrize("value", [None, 0, 1, "false", [], {}])
 def test_global_change_stop_config_requires_boolean(tmp_path, value):
     config = dict(load_config(), global_change_stop_enabled=value)
@@ -1083,7 +1138,15 @@ def test_global_change_stop_config_preserves_absent_default(tmp_path, enabled):
 @pytest.mark.parametrize("enabled", [None, True, False])
 @pytest.mark.parametrize("change", ["fee", "reward", "contract"])
 def test_global_change_stop_opt_out_preserves_market_terms(tmp_path, enabled, change):
-    client, config = prepare(tmp_path)
+    client, config = prepare(tmp_path, count=2)
+    original = client.get
+
+    def get(url, **params):
+        if "/fee-rate" in url and params["token_id"] in {"t1", "n1"}:
+            return {"base_fee": 0}
+        return original(url, **params)
+
+    client.get = get
     if enabled is not None:
         config["global_change_stop_enabled"] = enabled
     frozen, _ = frozen_roster(tmp_path, config["pilot_id"])
@@ -1114,10 +1177,15 @@ def test_global_change_stop_opt_out_preserves_market_terms(tmp_path, enabled, ch
             runner.refresh("end")
     runner.store.flush()
     fees = [row for row in previous_rows(tmp_path, "fees") if row["phase"] == "end"]
-    assert len(fees) == 2
+    assert len(fees) == 4
     if change != "contract":
         assert set(runner.store.state["excluded"]) == {"c0"}
-        assert all(row["excluded"] == "True" for row in fees)
+        assert all(
+            row["excluded"] == "True" for row in fees if row["condition_id"] == "c0"
+        )
+        assert all(
+            row["excluded"] == "False" for row in fees if row["condition_id"] == "c1"
+        )
         changes = [
             row
             for row in previous_rows(tmp_path, "pilot_fee_regimes")
@@ -1137,7 +1205,7 @@ def test_global_change_stop_opt_out_preserves_market_terms(tmp_path, enabled, ch
     ]
     assert bool(suppressed) == (enabled is False)
     if suppressed:
-        assert "changed_conditions=1; roster_conditions=1" in suppressed[0]["reason"]
+        assert "changed_conditions=1; roster_conditions=2" in suppressed[0]["reason"]
         assert json.loads(suppressed[0]["invalidates_sources"]) == []
 
 

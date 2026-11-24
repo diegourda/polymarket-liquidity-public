@@ -363,6 +363,11 @@ that durable marker after reviewing its cause. Continuous rotation requires the
 same explicit flag in both source and destination configs (only `pilot_id` may
 differ); e.g. set it in both postchange config files before requesting rotation.
 This opt-out does not restore excluded markets or imply unaffected coverage.
+When it is false and no roster conditions remain outside the union of fee/reward
+exclusions and contract changes, collection still stops with the distinct reason
+`no_eligible_markets`. This guard applies at startup and after complete settings
+passes in both modes; it prevents an empty capture or zero-token WS connection.
+At a continuous boundary, the prepared stopped successor has null capture bounds.
 Unexposed rule/contract changes cannot be detected. There is no
 account-authenticated path, Subgraph, S1 book walk, spread comparison or diagnostic
 analysis in pilot mode. These belong to QR under its separate scope.

@@ -515,6 +515,8 @@ class Pilot:
                     "global_change_stop_enabled=false; "
                     f"changed_conditions={len(changed)}; roster_conditions={len(self.markets)}",
                 )
+                if len(changed) == len(self.markets):
+                    raise StopPilot("no_eligible_markets")
                 return
             raise StopPilot("rule_fee_reward_change_over_20_percent")
 

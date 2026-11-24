@@ -632,6 +632,12 @@ existing config-equality check requires the same explicit flag on both sides;
 an omitted key and explicit true remain different configs for rotation purposes.
 Other stop rules, including an existing durable `STOP.json`, are unchanged;
 the opt-out does not clear or ignore that marker or restore excluded markets.
+When disabled and every roster condition belongs to the changed/excluded union,
+the collector still raises `StopPilot("no_eligible_markets")`: a distinct durable
+stop with no empty capture or zero-token WS. This applies to restored state at
+job start and to complete settings passes, including continuous END/START. A
+stopped continuous successor retains null capture bounds. Default/true retains
+the original threshold reason even when all markets have changed.
 Persisted changes are checked before acquisition at job start as well as
 on new observations. This revised rule applies to jobs using the updated code;
 prior logs/exclusions are not rewritten. `trade_polls.filtered_non_roster_token` is the integer
