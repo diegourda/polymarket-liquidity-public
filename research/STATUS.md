@@ -2,7 +2,7 @@
 
 ## 24 November 2026 UTC — second reward change, conditional registration
 
-The [24 November deviation and amendment](decisions/2026-11-23-reward-change-event-study.md#24-november-2026-utc--second-reward-change-and-collection-deviation) record six further changes, the Event 1 cutoff and the logger halt (`RESTART_TIME: pending from logger`). Event 2 is secondary only, never pooled with Event 1, and the 50 → 350 raise is an unpooled single-market descriptive case. No outcomes were opened; Gate 0 remains **OPEN** and work is limited to coverage.
+The [24 November deviation and amendment](decisions/2026-11-23-reward-change-event-study.md#24-november-2026-utc--second-reward-change-and-collection-deviation) record six further changes, the Event 1 cutoff and the logger halt (resumed capture from `2026-11-24T11:22:00.388Z`, logger-reported). Event 2 is secondary only, never pooled with Event 1, and the 50 → 350 raise is an unpooled single-market descriptive case. No outcomes were opened; Gate 0 remains **OPEN** and work is limited to coverage.
 
 ## 23 November 2026 UTC — reward-rate event-study pre-registration
 
