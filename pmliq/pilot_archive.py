@@ -28,14 +28,21 @@ def manifests(root, pilot_id=None):
     return sorted(result, key=lambda r: utc_seconds(r["started_at"]))
 
 
-def successful_poll_end(row):
+def advance_trade_watermark(watermark, row, discarded_at=None):
     if (
         row.get("error_type")
         or row.get("failed_page") not in (None, "")
         or row.get("possibly_truncated") not in (False, "False", "false")
+        or row.get("window_start_reached") not in (True, "True", "true")
+        or not row.get("poll_window_start")
+        or not row.get("poll_window_end")
+        or (discarded_at is not None and utc_seconds(row["collected_at"]) >= utc_seconds(discarded_at))
     ):
-        return None
-    return row.get("poll_window_end") or None
+        return watermark
+    if watermark is not None and utc_seconds(row["poll_window_start"]) > utc_seconds(watermark):
+        return watermark
+    end = row["poll_window_end"]
+    return end if watermark is None or utc_seconds(end) > utc_seconds(watermark) else watermark
 
 
 def previous_trade_bounds(root, pilot_id, conditions=()):
@@ -46,7 +53,8 @@ def previous_trade_bounds(root, pilot_id, conditions=()):
     fallback = max(capture_ends, key=utc_seconds) if capture_ends else None
     result, reasons = {}, {}
     conditions = set(conditions)
-    for row, _ in records(root, "trade_polls"):
+    polls = sorted(records(root, "trade_polls"), key=lambda item: utc_seconds(item[0]["collected_at"]))
+    for row, _ in polls:
         if row.get("pilot_id") != pilot_id and not (
             not row.get("pilot_id") and row.get("run_id") in runs
         ):
@@ -55,10 +63,8 @@ def previous_trade_bounds(root, pilot_id, conditions=()):
         if not condition:
             continue
         conditions.add(condition)
-        end = successful_poll_end(row)
-        if end and (
-            condition not in result or utc_seconds(end) > utc_seconds(result[condition])
-        ):
+        end = advance_trade_watermark(result.get(condition), row)
+        if end is not None:
             result[condition] = end
             reasons[condition] = "previous_market_poll_end"
     if fallback is not None:

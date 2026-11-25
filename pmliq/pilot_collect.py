@@ -22,7 +22,7 @@ import requests
 from .collect import CLOB, GAMMA, market_category, parse_trade
 from .history import previous_rows
 from .pilot_budget import allowed, budget_usage
-from .pilot_archive import previous_trade_bounds, successful_poll_end
+from .pilot_archive import advance_trade_watermark, previous_trade_bounds
 from .pilot_config import DEFAULT_CONFIG, load_config
 from .pilot_clock import HTTPDates, sample_clock
 from .pilot_io import (
@@ -315,12 +315,12 @@ class Pilot:
                     self.record_trade_poll(row)
 
     def record_trade_poll(self, row):
-        end = successful_poll_end(row)
         condition = row.get("condition_id")
-        if not end or not condition:
+        if not condition:
             return
         previous = self.last_successful_poll.get(condition)
-        if previous is None or utc_seconds(end) > utc_seconds(previous):
+        end = advance_trade_watermark(previous, row)
+        if end is not None:
             self.last_successful_poll[condition] = end
 
     def base(self, at=None):
