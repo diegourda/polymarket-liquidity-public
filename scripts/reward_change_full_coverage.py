@@ -38,18 +38,9 @@ DECISION = "research/decisions/2026-11-23-reward-change-event-study.md"
 STOP1 = utc("2026-11-24T10:20:45.24Z")
 RESTART = utc("2026-11-24T11:22:00.388Z")
 CLOSE = utc("2026-11-25T12:50:59.9Z")
-PENDING = "PENDING: logger late-fetch export"
-ORDINARY_AUDIT = (
-    ("16:14:23", "16:29:40.440"),
-    ("17:18:03", "17:18:28.652"),
-)
-SPECIAL_AUDIT = {
-    "0xd9fb1184": (("16:14:46.977", "16:46:13.103"), ORDINARY_AUDIT[1]),
-    **{
-        c: (("16:14:49", "17:18:28.652"),)
-        for c in ("0x5c79dfde", "0xa7ba4563", "0xbf4501d2")
-    },
-}
+LATE_SHARD_SHA256 = "e72ced92d056a97be9d467cffede0927f2d7ca652292bb16b85762fc7ae862c8"
+LATE_RUN = "992fa93d8a1549e88451cc656c6fcca6"
+START_ONLY = "60495c30029a446bbe6fa8de799b278e"
 # Source: logger gaps.md, clock bounds as reported or rounded outwards.
 BOOK_OUTAGES = (
     ("2026-11-23T12:51:21Z", "2026-11-23T12:54:01Z", "startup"),
@@ -154,10 +145,106 @@ def windows(event, t):
     return result
 
 
-def pending_intervals(cid):
-    return tuple(
-        (utc(f"2026-11-24T{a}Z"), utc(f"2026-11-24T{b}Z"))
-        for a, b in SPECIAL_AUDIT.get(cid[:10], ORDINARY_AUDIT)
+def audit_key(row):
+    return (
+        row["condition_id"],
+        utc(row["gap_window_start"]),
+        utc(row["gap_window_end"]),
+    )
+
+
+def late_fetch(path, export, pilot_keys):
+    payload = path.read_bytes()
+    manifest = json.loads(payload)
+    shard = path.with_name(manifest["shard"])
+    with shard.open("rb") as fh:
+        actual = hashlib.file_digest(fh, "sha256").hexdigest()
+    if (
+        actual != LATE_SHARD_SHA256
+        or actual != manifest["shard_sha256"]
+        or shard.stat().st_size != manifest["shard_bytes"]
+    ):
+        raise ValueError("Late-fetch shard digest or size mismatch")
+    files = {}
+    with tarfile.open(shard) as archive:
+        for f in manifest["files"]:
+            with archive.extractfile(f["path"]) as fh:
+                raw = fh.read()
+            if len(raw) != f["bytes"] or digest(raw) != f["sha256"]:
+                raise ValueError(f"Late-fetch member mismatch: {f['path']}")
+            files[f["path"]] = raw
+    data = export.read_bytes()
+    if data != files[export.name]:
+        raise ValueError("Attached coverage export differs from the shipped export")
+    windows = {
+        audit_key(r): r for r in csv_rows(files["latefetch-20261124/windows.csv.gz"])
+    }
+    audited = defaultdict(list)
+    mismatches = []
+    for r in csv_rows(files["latefetch-20261124/fills.csv.gz"]):
+        key = audit_key(r)
+        duplicate = (r["condition_id"], r["trade_key"]) in pilot_keys
+        event_at = utc(r["fill_ts"])
+        if (
+            key not in windows
+            or not key[1] <= event_at < key[2]
+            or r["late_fetch"] != "True"
+            or r["late_fetch_run_id"] != LATE_RUN
+            or duplicate != (r["already_in_pilot"] == "True")
+        ):
+            mismatches.append(
+                {
+                    "condition_id": key[0],
+                    "window_start": time_text(key[1]),
+                    "reason": "late-fetch fill metadata or duplicate status differs",
+                }
+            )
+        audited[key].append(duplicate)
+    ledger, by_market, reported_keys = [], defaultdict(list), set()
+    for r in csv.DictReader(data.decode().splitlines()):
+        cid, a, b = key = audit_key(r)
+        verified = windows.get(key, {})
+        count = len(audited[key])
+        duplicates = sum(audited[key])
+        if (
+            key in reported_keys
+            or r["late_fetch_run_id"] != LATE_RUN
+            or any(
+                r[k] != verified.get(k)
+                for k in ("pages", "covered", "short_reason", "fills_in_window")
+            )
+            or (count, duplicates, count - duplicates)
+            != tuple(
+                int(r[k])
+                for k in ("fills_in_window", "duplicates_already_in_pilot", "new_fills")
+            )
+        ):
+            mismatches.append(
+                {
+                    "condition_id": cid,
+                    "window_start": time_text(a),
+                    "reason": "export, windows CSV, or independently counted fills differ",
+                }
+            )
+        reported_keys.add(key)
+        ledger.append(r)
+        by_market[cid].append((a, b, len(ledger)))
+    if reported_keys != windows.keys():
+        mismatches.append(
+            {"reason": "export and windows CSV have different window keys"}
+        )
+    return (
+        ledger,
+        by_market,
+        mismatches,
+        {
+            "release_tag": manifest["release_tag"],
+            "manifest": path.name,
+            "manifest_sha256": digest(payload),
+            "shard_sha256": actual,
+            "files": len(files),
+            "attached_export_sha256": digest(data),
+        },
     )
 
 
@@ -170,13 +257,13 @@ def assess_window(
     *,
     event,
     t,
-    cid,
     excluded,
     books,
     receipts,
     fills,
     capture,
     outages,
+    audits=(),
     rollout_mask=(),
 ):
     a, b, percent, floor = spec
@@ -194,11 +281,6 @@ def assess_window(
         for at, key in fills
         if fill_start <= at < cutoff and at > t and not within(at, rollout_mask)
     }
-    possibly_affected = {
-        key
-        for at, key in fills
-        if key in eligible_fills and within(at, pending_intervals(cid))
-    }
     book = (
         bool(grid)
         and len(slots) * 100 >= len(grid) * percent
@@ -209,8 +291,6 @@ def assess_window(
         verdict = "unavailable"
     elif excluded and excluded < b and excluded >= a:
         verdict = "insufficient_exclusion"
-    elif excluded and excluded < a:
-        verdict = "unavailable_exclusion"
     else:
         verdict = "met" if book and floor_met else "insufficient"
     return {
@@ -242,16 +322,7 @@ def assess_window(
         "enumerated_book_gap_ids": [
             i for i, (x, y, _) in enumerate(outages, 1) if x < b and a < y
         ],
-        "late_fetch_flags": PENDING
-        if any(x < b and a < y for x, y in pending_intervals(cid))
-        else "not_applicable",
-        "max_fills_in_pending_audit_envelope": len(possibly_affected),
-        "fill_floor_depends_if_audit_fills_rejected": (
-            len(eligible_fills) - len(possibly_affected) < floor <= len(eligible_fills)
-        ),
-        "joint_count_verdict_depends_if_audit_fills_rejected": (
-            verdict == "met" and len(eligible_fills) - len(possibly_affected) < floor
-        ),
+        "late_fetch_window_ids": [i for x, y, i in audits if x < b and a < y],
     }
 
 
@@ -274,7 +345,7 @@ def summarize(markets):
     }
 
 
-def build(paths, gap_log, end_summary):
+def build(paths, gap_log, end_summary, late_manifest, late_export):
     roster, origin1, groups, hashes = frozen_roster()
     tokens = {
         cid: set(json.loads(roster[cid]["gamma"]["clobTokenIds"])) for cid in roster
@@ -284,6 +355,7 @@ def build(paths, gap_log, end_summary):
     checkpoints = defaultdict(list)
     fills = defaultdict(list)
     keys = defaultdict(set)
+    pilot_b_keys = set()
     metrics = defaultdict(Counter)
     runs = defaultdict(dict)
     run_ids = defaultdict(set)
@@ -292,12 +364,15 @@ def build(paths, gap_log, end_summary):
     applicable_gap_types = defaultdict(Counter)
     exclusions = defaultdict(dict)
     origin2 = {}
+    start_only_rows = Counter()
 
     def consume(table, row):
         pilot = row["pilot_id"]
         if pilot not in {PILOT, PILOT + "b"}:
             raise ValueError(f"Unexpected pilot {pilot}")
         run = row["run_id"]
+        if run == START_ONLY:
+            start_only_rows[table] += 1
         metrics[pilot][table] += 1
         cid = row.get("condition_id") or token_owner.get(row.get("token_id"))
         if table == "runs":
@@ -311,7 +386,7 @@ def build(paths, gap_log, end_summary):
         elif table == "pilot_fee_regimes":
             if row["token_role"] != "yes" or not row.get("excluded_from"):
                 return
-            at = utc(row["excluded_from"])
+            at = utc(row["collected_at"])
             exclusions[pilot][cid] = min(at, exclusions[pilot].get(cid, at))
             if pilot == PILOT and cid in origin1 and at >= STOP1:
                 origin2[cid] = min(at, origin2.get(cid, at))
@@ -345,6 +420,8 @@ def build(paths, gap_log, end_summary):
                 at = row_receipt(table, row)
             if table == "fills":
                 keys[pilot].add(row["trade_key"])
+                if pilot == PILOT + "b":
+                    pilot_b_keys.add((cid, row["trade_key"]))
                 ft = utc(row["fill_ts"])
                 if (
                     cid in groups
@@ -374,6 +451,10 @@ def build(paths, gap_log, end_summary):
                     checkpoints[cid].append((at, row["token_id"]))
 
     inputs, file_count = shard_rows(paths, consume)
+    ledger, audits, mismatches, late_input = late_fetch(
+        late_manifest, late_export, pilot_b_keys
+    )
+    inputs.append(late_input)
     carry = reported_exclusions()
     if (
         any(exclusions[PILOT].get(cid) != at for cid, at in carry.items())
@@ -454,13 +535,13 @@ def build(paths, gap_log, end_summary):
                     opts = {
                         "event": event,
                         "t": t,
-                        "cid": cid,
                         "excluded": excluded,
                         "books": book,
                         "receipts": counts,
                         "fills": fills[cid],
                         "capture": capture,
                         "outages": outages,
+                        "audits": audits[cid],
                     }
                     bins[label][clock_cid] = assess_window(spec, **opts)
                     if event == 1:
@@ -494,6 +575,7 @@ def build(paths, gap_log, end_summary):
             "row_counts": metrics[pilot],
             "distinct_trade_keys": len(keys[pilot] - {""}),
             "distinct_run_csv_ids": len(run_ids[pilot]),
+            "counted_runs": len(run_ids[pilot] - {START_ONLY}),
             "complete_capture_bounds": len(runs[pilot]),
             "run_ids_without_capture_bounds": sorted(
                 run_ids[pilot] - runs[pilot].keys()
@@ -506,7 +588,9 @@ def build(paths, gap_log, end_summary):
         {
             "collection": [time_text(START), time_text(CLOSE)],
             "gate_0": "OPEN",
-            "late_fetch_flags": PENDING,
+            "late_fetch_windows": ledger,
+            "late_fetch_mismatches": mismatches,
+            "start_only_successor_rows_by_scanned_table": start_only_rows,
             "manifested_files": file_count,
             "event_2_yes_clocks": {c: time_text(t) for c, t in origin2.items()},
             "carry_forward_exclusions": {c: time_text(t) for c, t in carry.items()},
@@ -549,7 +633,14 @@ def build(paths, gap_log, end_summary):
 def main():
     csv.field_size_limit(16 * 1024 * 1024)
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("output", "manifest-output", "gap-log", "end-summary"):
+    for name in (
+        "output",
+        "manifest-output",
+        "gap-log",
+        "end-summary",
+        "late-manifest",
+        "late-export",
+    ):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("shards", nargs="+", type=Path)
     args = parser.parse_args()
@@ -559,7 +650,13 @@ def main():
         or args.output == args.manifest_output
     ):
         parser.error("Choose distinct new immutable output paths")
-    result, inputs, hashes = build(args.shards, args.gap_log, args.end_summary)
+    result, inputs, hashes = build(
+        args.shards,
+        args.gap_log,
+        args.end_summary,
+        args.late_manifest,
+        args.late_export,
+    )
     write_json(args.output, result)
     manifest = {
         "run_id": args.manifest_output.stem,
@@ -585,7 +682,7 @@ def main():
             {"path": str(args.output), "sha256": digest(args.output.read_bytes())}
         ],
         "known_limitations": [
-            PENDING,
+            "Late-fetch audit is a separate receipt stream, never added to original fill counts.",
             "Post-count gates only, not matched-clock baseline, fill horizons or contrast eligibility.",
             "Global book-event silences do not invalidate independently observed valid REST receipts.",
         ],

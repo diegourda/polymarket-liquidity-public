@@ -1,6 +1,5 @@
 from scripts.reward_change_full_coverage import (
     CLOSE,
-    PENDING,
     RESTART,
     STOP1,
     assess_window,
@@ -9,14 +8,13 @@ from scripts.reward_change_full_coverage import (
 )
 
 
-def test_event_two_keeps_restart_gap_in_denominator_and_flags_pending_fills():
+def test_event_two_keeps_restart_gap_in_denominator_and_links_late_fetch_flags():
     t = utc("2026-11-24T10:50:24.365479Z")
     at = utc("2026-11-24T16:14:25Z")
     result = assess_window(
         windows(2, t)["0-6h"],
         event=2,
         t=t,
-        cid="ordinary",
         excluded=None,
         books={},
         receipts={},
@@ -24,12 +22,13 @@ def test_event_two_keeps_restart_gap_in_denominator_and_flags_pending_fills():
         + [(RESTART, f"fill_{i}") for i in range(9)],
         capture=[(RESTART, CLOSE)],
         outages=[],
+        audits=[(at, utc("2026-11-24T16:29:40Z"), 11), (CLOSE, CLOSE, 12)],
     )
     assert result["scheduled_book_slots"] == 1440
     assert result["deduplicated_event_fills"] == 10
-    assert result["late_fetch_flags"] == PENDING
-    assert result["fill_floor_depends_if_audit_fills_rejected"]
-    assert not result["joint_count_verdict_depends_if_audit_fills_rejected"]
+    assert result["late_fetch_window_ids"] == [11]
+    assert result["fill_floor_met"]
+    assert result["post_count_gates"] == "insufficient"
 
 
 def test_event_one_does_not_extend_past_second_change():
@@ -38,7 +37,6 @@ def test_event_one_does_not_extend_past_second_change():
         windows(1, t)["6-24h"],
         event=1,
         t=t,
-        cid="ordinary",
         excluded=None,
         books={},
         receipts={},
