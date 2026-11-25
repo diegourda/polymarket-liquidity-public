@@ -1660,14 +1660,14 @@ def test_self_healing_cron_and_gate_match_pilot_documentation():
     root = Path(__file__).resolve().parent.parent
     workflow = (root / ".github/workflows/collect.yml").read_text()
     docs = (root / "docs/PILOT.md").read_text()
-    assert "    - cron: '*/15 * * * *'" in workflow
+    # Window closed; the schedule was removed so idle gate ticks stop billing.
+    assert "schedule:" not in workflow
     assert "`*/15 * * * *`" in docs
     assert workflow.index("id: gate") < workflow.index("actions/setup-python")
     assert "steps.window.outputs" not in workflow
     assert "group: liquidity-data" in workflow
     assert "PILOT_TRIGGER_SCHEDULE: ${{ github.event.schedule }}" in workflow
     assert "PILOT_GATE_FUTURE_TICK_MINUTES:" in workflow
-    assert "  schedule:" in workflow and "  # schedule:" not in workflow
     assert "timeout-minutes: 35" in workflow
 
 

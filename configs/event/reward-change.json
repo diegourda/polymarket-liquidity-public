@@ -1,0 +1,41 @@
+{
+  "pilot_id_prefix": "rwc",
+  "max_window_minutes": 120,
+  "monthly_capture_minutes": 1200,
+  "capture_band_utc": [
+    "08:00",
+    "12:30"
+  ],
+  "capture_band_source": "Dispatcher observation relayed 2026-11-25: reward changes so far landed about 08:20-11:30 UTC. Operational scheduling default, not a research finding.",
+  "watch_minutes_per_month_estimate": 480,
+  "purpose": "Template for watcher-triggered capture windows after a material liquidity-reward change. pilot_id, start_utc and end_utc are generated per window by pmliq/event_capture.py and embedded in every run manifest.",
+  "budget_ceiling_minutes": 1800,
+  "capture_minutes": 30,
+  "budget_reserve_minutes": 35,
+  "raw_cap_bytes": 2000000000,
+  "checkpoint_seconds": 15,
+  "fallback_seconds": 15,
+  "trade_seconds": 30,
+  "trade_page_size": 20,
+  "ws_price_change_seconds": 10,
+  "job_capture_storage_bytes": 25000000,
+  "job_total_storage_bytes": 28000000,
+  "trade_page_cap": 5,
+  "trade_backfill_page_cap": 6,
+  "trade_backfill_limit_basis": {
+    "source": "https://docs.polymarket.com/quickstart/introduction/rate-limits",
+    "endpoint": "/v2/trades",
+    "documented_requests_per_10_seconds": 300,
+    "client_host_spacing_seconds": 0.2,
+    "trade_workers": 4,
+    "note": "First attempt per condition/job: 6 x 20; later polls: 5 x 20. Shared host pacing includes retries: about 50 requests/10s, below 50% of 300. Existing backoff, deadlines and storage caps remain authoritative."
+  },
+  "levels_per_side": 20,
+  "depth_band_dollars": "0.10",
+  "taker_rebate_program": {
+    "source": "research/policy_ledger.csv#OTH-004",
+    "published_launch_date": "2026-05-28",
+    "market_coverage_unknown": true,
+    "note": "No explicit coverage field in saved pilot metadata; never infer coverage from feesEnabled."
+  }
+}

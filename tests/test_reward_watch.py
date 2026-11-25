@@ -1,0 +1,231 @@
+import gzip
+import json
+
+import pytest
+
+from pmliq import actions_minutes, reward_watch
+
+
+def row(condition, rate=10.0, spread=3.5, size=50, config_id=1, start="2026-11-25"):
+    return dict(
+        condition_id=condition,
+        rewards_max_spread=spread,
+        rewards_min_size=size,
+        total_daily_rate=rate,
+        rewards_config=[dict(id=config_id, rate_per_day=rate, start_date=start)],
+    )
+
+
+def test_daily_reissue_with_same_terms_is_not_a_change():
+    old = reward_watch.snapshot([row("a")], "t0")
+    new = reward_watch.snapshot([row("a", config_id=2, start="2026-11-26")], "t1")
+    assert reward_watch.diff(old, new)["changed"] == []
+
+
+def test_rate_spread_and_size_changes_are_reported_with_before_and_after():
+    old = reward_watch.snapshot([row("a"), row("b"), row("gone")], "t0")
+    new = reward_watch.snapshot(
+        [row("a", rate=5.0), row("b", spread=2, size=100), row("new")], "t1"
+    )
+    report = reward_watch.diff(old, new, watchlist={"b"})
+    by_id = {c["condition_id"]: c for c in report["changed"]}
+    assert by_id["a"]["fields"] == ["rate_per_day", "total_daily_rate"]
+    assert by_id["a"]["before"]["rate_per_day"] == 10.0
+    assert by_id["a"]["after"]["rate_per_day"] == 5.0
+    assert by_id["b"]["fields"] == ["rewards_max_spread", "rewards_min_size"]
+    assert by_id["b"]["watched"] and not by_id["a"]["watched"]
+    assert (report["added"], report["removed"], report["watched_changed"]) == (1, 1, 1)
+    assert (
+        "| `b` | yes | yes | rewards_max_spread | 3.5 | 2 |"
+        in reward_watch.markdown(report)
+    )
+
+
+def test_alert_threshold_but_watched_material_changes_always_alert():
+    change = dict(material_changed=3, watched_material_changed=0)
+    assert not reward_watch.should_alert(change, 25)
+    assert reward_watch.should_alert(dict(change, watched_material_changed=1), 25)
+    assert reward_watch.should_alert(dict(change, material_changed=25), 25)
+
+
+def test_fetch_all_follows_cursor_to_end_marker_and_rejects_loops():
+    bodies = {
+        "": dict(data=[row("a")], next_cursor="Mg=="),
+        "Mg==": dict(data=[row("b")], next_cursor="LTE="),
+    }
+    rows = reward_watch.fetch_all(lambda url: bodies[url.split("=", 1)[1]], spacing=0)
+    assert [r["condition_id"] for r in rows] == ["a", "b"]
+    with pytest.raises(ValueError, match="Repeating"):
+        reward_watch.fetch_all(lambda url: dict(data=[], next_cursor="Mg=="), spacing=0)
+
+
+def test_main_first_run_seeds_snapshot_then_alerts(tmp_path, monkeypatch):
+    state, out = tmp_path / "state" / "s.json.gz", tmp_path / "out"
+    args = [
+        "--state",
+        str(state),
+        "--out",
+        str(out),
+        "--min-changed",
+        "1",
+        "--watchlist",
+        str(tmp_path / "missing.json"),
+    ]
+    monkeypatch.setattr(reward_watch, "fetch_all", lambda: [row("a")])
+    assert reward_watch.main(args) == dict(
+        alert=False, reason="first_snapshot", markets=1
+    )
+    monkeypatch.setattr(reward_watch, "fetch_all", lambda: [row("a", rate=30.0)])
+    assert reward_watch.main(args)["alert"] is True
+    assert (
+        json.loads((out / "report.json").read_text())["changed"][0]["condition_id"]
+        == "a"
+    )
+    with gzip.open(state, "rt") as f:
+        assert json.load(f)["markets"]["a"]["rate_per_day"] == 30.0
+
+
+def test_job_minutes_rounds_up_per_job_and_reserves_running_jobs():
+    jobs = [
+        dict(
+            run_id=1,
+            started_at="2026-11-01T00:00:00Z",
+            completed_at="2026-11-01T00:00:05Z",
+        ),
+        dict(
+            run_id=1,
+            started_at="2026-11-01T00:00:00Z",
+            completed_at="2026-11-01T00:30:01Z",
+        ),
+        dict(run_id=2, started_at="2026-11-01T01:00:00Z", completed_at=None),
+        dict(run_id=3, started_at=None, completed_at=None),
+        dict(run_id=9, started_at="2026-11-01T01:00:00Z", completed_at=None),
+    ]
+    assert (
+        actions_minutes.job_minutes(jobs, current_run_id=9, running_job_minutes=360)
+        == 1 + 31 + 360
+    )
+
+
+def test_minutes_gate_blocks_when_segment_would_cross_ceiling():
+    assert actions_minutes.decide(1400, 350, 1800)["allowed"] is True
+    assert actions_minutes.decide(1451, 350, 1800)["allowed"] is False
+
+
+def test_material_ignores_drift_but_keeps_small_real_rate_changes():
+    t = lambda rate, **kw: reward_watch.terms(row("a", rate=rate, **kw))  # noqa: E731
+    for a, b in ((28, 27), (64, 66), (2, 5)):
+        assert not reward_watch.material(t(a), t(b))
+    for a, b in ((100, 90), (245, 200), (340, 385), (40, 30), (385, 365)):
+        assert reward_watch.material(t(a), t(b))
+    assert reward_watch.material(t(20.0), t(20.0, spread=2))
+
+
+def test_alert_counts_material_changes_only():
+    old = reward_watch.snapshot([row(str(i)) for i in range(3)], "t0")
+    drift = reward_watch.snapshot([row(str(i), rate=12.0) for i in range(3)], "t1")
+    report = reward_watch.diff(old, drift)
+    assert len(report["changed"]) == 3 and report["material_changed"] == 0
+    assert not reward_watch.should_alert(report, 1)
+
+
+def test_event_config_window_starts_at_dispatch_and_is_bounded():
+    from datetime import datetime, timezone
+
+    from pmliq import event_capture
+
+    template = json.loads(open("configs/event/reward-change.json").read())
+    now = datetime(2026, 12, 3, 14, 7, 42, tzinfo=timezone.utc)
+    config = event_capture.derive(template, now, 120, "issue-url")
+    assert config["pilot_id"] == "rwc-20261203T1407Z"
+    assert (config["start_utc"], config["end_utc"]) == (
+        "2026-12-03T14:07:00Z",
+        "2026-12-03T16:07:00Z",
+    )
+    assert (
+        "max_window_minutes" not in config and config["window_trigger"] == "issue-url"
+    )
+    for bad in (29, 121):
+        with pytest.raises(ValueError):
+            event_capture.derive(template, now, bad, "manual")
+
+
+def test_event_config_passes_collector_validation(tmp_path):
+    from datetime import datetime, timezone
+
+    from pmliq import event_capture
+    from pmliq.pilot_config import load_config
+
+    template = json.loads(open("configs/event/reward-change.json").read())
+    path = tmp_path / "c.json"
+    path.write_text(
+        json.dumps(event_capture.derive(template, datetime.now(timezone.utc), 60, "m"))
+    )
+    assert load_config(path)["budget_ceiling_minutes"] <= 1800
+
+
+def test_band_window_runs_to_band_end_capped_and_zero_outside():
+    from datetime import datetime, timezone
+
+    from pmliq import event_capture
+
+    template = json.loads(open("configs/event/reward-change.json").read())
+    at = lambda h, m: datetime(2026, 12, 3, h, m, 30, tzinfo=timezone.utc)  # noqa: E731
+    assert event_capture.band_window(template, at(8, 15)) == 120
+    assert event_capture.band_window(template, at(11, 15)) == 75
+    assert event_capture.band_window(template, at(12, 10)) == 0
+    assert event_capture.band_window(template, at(7, 59)) == 0
+    assert event_capture.band_window(template, at(14, 15)) == 0
+
+
+def test_trim_keeps_touch_levels_and_records_totals():
+    book = dict(
+        asset_id="t",
+        bids=[dict(price=str(p / 100)) for p in range(1, 6)],
+        asks=[dict(price=str(p / 100)) for p in range(99, 94, -1)],
+    )
+    kept = reward_watch.trim(book, 2)
+    assert [b["price"] for b in kept["bids"]] == ["0.04", "0.05"]
+    assert [a["price"] for a in kept["asks"]] == ["0.96", "0.95"]
+    assert (kept["bids_levels_total"], kept["asks_levels_total"]) == (5, 5)
+
+
+def test_books_snapshot_batches_tokens_and_reports_gaps(monkeypatch):
+    monkeypatch.setattr(reward_watch, "BOOK_BATCH", 2)
+    markets = dict(
+        data=[
+            dict(condition_id="a", tokens=[dict(token_id="a1"), dict(token_id="a2")]),
+            dict(condition_id="b", tokens=[dict(token_id="b1"), dict(token_id="b2")]),
+            dict(condition_id="unrewarded", tokens=[dict(token_id="x")]),
+        ],
+        next_cursor="LTE=",
+    )
+    calls = []
+
+    def post(url, body):
+        calls.append([t["token_id"] for t in body])
+        return [
+            dict(asset_id=t["token_id"], bids=[], asks=[])
+            for t in body
+            if t["token_id"] != "b2"
+        ]
+
+    snap = reward_watch.books_snapshot(
+        {"a", "b", "c"}, get=lambda url: markets, post=post, spacing=0
+    )
+    assert calls == [["a1", "a2"], ["b1", "b2"]]
+    assert snap["conditions_without_tokens"] == ["c"]
+    assert snap["tokens_without_book"] == ["b2"]
+    assert len(snap["books"]) == 3
+
+
+def test_paced_ceiling_spreads_capture_budget_over_the_month():
+    from datetime import datetime, timezone
+
+    at = lambda d: datetime(2026, 12, d, tzinfo=timezone.utc).timestamp()  # noqa: E731
+    assert actions_minutes.paced_ceiling(1240, at(1), 140) == 140
+    assert actions_minutes.paced_ceiling(1240, at(16), 140) == 600 + 140
+    assert actions_minutes.paced_ceiling(1240, at(31), 140) == 1240
+    assert not actions_minutes.decide(
+        141, 140, actions_minutes.paced_ceiling(1240, at(1), 140)
+    )["allowed"]

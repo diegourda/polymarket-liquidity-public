@@ -1,0 +1,117 @@
+name: Capture reward-change window
+# One continuous-mode capture window, normally dispatched by reward-watch.yml
+# after a material reward change. Two minute gates run before any setup:
+# month-to-date repo minutes stay under the free-allowance ceiling, and this
+# workflow's own minutes stay under the template's monthly capture budget.
+# Raw shards go to a private release with a SHA-256 manifest, never to git.
+on:
+  workflow_dispatch:
+    inputs:
+      window_minutes:
+        description: Capture window length, 30-120
+        default: '120'
+      trigger:
+        description: What dispatched this window (issue URL or 'manual')
+        default: manual
+permissions:
+  actions: read
+  contents: write
+  issues: write
+concurrency:
+  group: liquidity-capture
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+  GITHUB_TOKEN: ${{ github.token }}
+  TEMPLATE: configs/event/reward-change.json
+  WINDOW: ${{ inputs.window_minutes }}
+  TRIGGER: ${{ inputs.trigger }}
+  RELEASE_TAG: reward-change-captures-raw
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Check Actions minutes before setup
+        run: |
+          if ! [[ "$WINDOW" =~ ^[0-9]{2,3}$ ]] || [ "$WINDOW" -lt 30 ] || [ "$WINDOW" -gt 120 ]; then
+            echo "::error::window_minutes must be an integer in 30..120"; exit 1
+          fi
+          read -r ceiling monthly <<<"$(python -c 'import json,os;t=json.load(open(os.environ["TEMPLATE"]));print(t["budget_ceiling_minutes"],t["monthly_capture_minutes"])')"
+          need=$((WINDOW + 20))
+          repo=$(python pmliq/actions_minutes.py --needed "$need" --ceiling "$ceiling")
+          mine=$(python pmliq/actions_minutes.py --needed "$need" --ceiling "$monthly" --workflow capture.yml --pace)
+          echo "$repo"; echo "$mine"
+          if ! grep -q '"allowed": true' <<<"$repo" || ! grep -q '"allowed": true' <<<"$mine"; then
+            echo "::notice::Skipped: monthly minutes budget would be exceeded"
+            echo "skip=true" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/setup-python@v5
+        if: env.skip != 'true'
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+        if: env.skip != 'true'
+      - name: Freeze roster and derive window config
+        id: meta
+        if: env.skip != 'true'
+        run: |
+          python pmliq/event_capture.py --window-minutes "$WINDOW" \
+            --trigger "$TRIGGER" --out "$RUNNER_TEMP/config.json"
+          pilot_id=$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["pilot_id"])' "$RUNNER_TEMP/config.json")
+          echo "pilot_id=$pilot_id" >> "$GITHUB_OUTPUT"
+          python -m pmliq roster --data-dir data --pilot-id "$pilot_id"
+          mkdir -p data/configs && cp "$RUNNER_TEMP/config.json" "data/configs/$pilot_id.json"
+      - name: Capture window
+        if: env.skip != 'true'
+        run: |
+          set -o pipefail
+          python -m pmliq pilot --continuous --data-dir data \
+            --config "data/configs/${{ steps.meta.outputs.pilot_id }}.json" --minutes 30 \
+            | tee capture-result.json
+          if [ -e data/STOP.json ]; then echo "::error::STOP.json written"; exit 1; fi
+      - name: Upload shard with SHA-256 manifest
+        if: always() && env.skip != 'true' && steps.meta.outputs.pilot_id != ''
+        run: |
+          shard="${{ steps.meta.outputs.pilot_id }}"
+          tar -cf "$shard.tar" data
+          python - "$shard" <<'PY'
+          import hashlib, json, os, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+          shard = sys.argv[1]
+          def sha(path):
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for block in iter(lambda: f.read(1 << 20), b""):
+                      h.update(block)
+              return h.hexdigest()
+          files = [
+              dict(path=str(p), bytes=p.stat().st_size, sha256=sha(p))
+              for p in sorted(Path("data").rglob("*")) if p.is_file()
+          ]
+          run = "/".join([os.environ["GITHUB_SERVER_URL"], os.environ["GITHUB_REPOSITORY"],
+                          "actions/runs", os.environ["GITHUB_RUN_ID"]])
+          Path(shard + ".json").write_text(json.dumps(dict(
+              pilot_id=shard, shard=shard + ".tar", shard_sha256=sha(shard + ".tar"),
+              shard_bytes=os.path.getsize(shard + ".tar"),
+              created_at=datetime.now(timezone.utc).isoformat(),
+              release_tag=os.environ["RELEASE_TAG"], actions_run=run,
+              storage_decision="research/decisions/2026-11-21-post-pilot-raw-data-storage.md",
+              files=files), indent=1))
+          PY
+          gh release view "$RELEASE_TAG" >/dev/null 2>&1 ||
+            gh release create "$RELEASE_TAG" --prerelease --title "Reward-change capture shards (private)" \
+              --notes "One tar per watcher-triggered window, each with a per-file SHA-256 manifest. Not for redistribution."
+          gh release upload "$RELEASE_TAG" "$shard.tar" "$shard.json" --clobber
+      - name: Open a devin-wake issue on failure
+        if: failure()
+        run: |
+          gh label create devin-wake --color B60205 --description "Wakes Devin" 2>/dev/null || true
+          url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          gh issue create --label devin-wake \
+            --title "Capture ${{ steps.meta.outputs.pilot_id || 'window' }} failed" \
+            --body "Capture window failed or stopped (trigger: $TRIGGER). Run: $url"

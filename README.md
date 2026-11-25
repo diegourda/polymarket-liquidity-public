@@ -20,8 +20,10 @@ To regenerate the current PDF with Python and ReportLab (tested with 5.0.1), run
 ## pmliq collector
 
 The self-contained public read-only pilot is documented in [docs/PILOT.md](docs/PILOT.md),
-with table contracts in [docs/LOG_FORMAT.md](docs/LOG_FORMAT.md). Its four rotating
-hourly crons are enabled, with a fixed acquisition window and minutes-budget guard.
+with table contracts in [docs/LOG_FORMAT.md](docs/LOG_FORMAT.md). Its window has
+closed and its schedule is removed. Unattended reward watching and
+watcher-triggered capture windows on GitHub Actions are documented in
+[docs/ACTIONS.md](docs/ACTIONS.md).
 Collection files belong only on the separate data branch,
 never main. The research record above remains authoritative for scientific claims.
 Acquisition bounds and cited, explicitly uncertain regime boundaries live in

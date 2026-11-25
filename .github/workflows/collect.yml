@@ -1,8 +1,7 @@
 name: Collect public liquidity data
 on:
-  # Authorized pilot: config window and minutes budget remain enforced.
-  schedule:
-    - cron: '*/15 * * * *'
+  # Pilot window closed 2026-11-23; the 15-minute schedule is removed because
+  # each gate tick is still a billed minute. New captures use capture.yml.
   workflow_dispatch:
 permissions:
   contents: write
