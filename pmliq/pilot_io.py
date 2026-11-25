@@ -119,7 +119,7 @@ class Store:
     @property
     def first_discard_at(self):
         with self.lock:
-            return min(self.discard_started_at.values(), key=utc_seconds, default=None)
+            return min(list(self.discard_started_at.values()), key=utc_seconds, default=None)
 
     def note_discard(self, rows, run_id):
         with self.lock:

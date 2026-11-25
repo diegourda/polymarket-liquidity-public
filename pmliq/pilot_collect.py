@@ -22,7 +22,7 @@ import requests
 from .collect import CLOB, GAMMA, market_category, parse_trade
 from .history import previous_rows
 from .pilot_budget import allowed, budget_usage
-from .pilot_archive import advance_trade_watermark, previous_trade_bounds
+from .pilot_archive import advance_trade_watermark, trade_history
 from .pilot_config import DEFAULT_CONFIG, load_config
 from .pilot_clock import HTTPDates, sample_clock
 from .pilot_io import (
@@ -225,15 +225,9 @@ class Pilot:
         self.last_fee_settings = {}
         self.unknown_fee_settings = set()
         self.last_poll = {}
-        self.previous_capture_ends, self.previous_capture_end_reasons = (
-            previous_trade_bounds(store.root, config["pilot_id"], self.markets)
+        self.previous_capture_ends, self.previous_capture_end_reasons, self.watermark_initial = (
+            trade_history(store.root, config["pilot_id"], self.markets)
         )
-        self.watermark_initial = {
-            condition: end
-            for condition, end in self.previous_capture_ends.items()
-            if self.previous_capture_end_reasons[condition]
-            == "previous_market_poll_end"
-        }
         self.watermark_polls = []
         self.poll_window_unknown = {}
         self.poll_window_reason = {}

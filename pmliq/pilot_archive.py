@@ -45,7 +45,7 @@ def advance_trade_watermark(watermark, row, discarded_at=None):
     return end if watermark is None or utc_seconds(end) > utc_seconds(watermark) else watermark
 
 
-def previous_trade_bounds(root, pilot_id, conditions=()):
+def trade_history(root, pilot_id, conditions=()):
     runs = {r["run_id"]: r for r in manifests(root, pilot_id)}
     capture_ends = [
         r["capture_finished_at"] for r in runs.values() if r.get("capture_finished_at")
@@ -53,8 +53,10 @@ def previous_trade_bounds(root, pilot_id, conditions=()):
     fallback = max(capture_ends, key=utc_seconds) if capture_ends else None
     result, reasons = {}, {}
     conditions = set(conditions)
-    polls = sorted(records(root, "trade_polls"), key=lambda item: utc_seconds(item[0]["collected_at"]))
-    for row, _ in polls:
+    events = [(row, False) for row, _ in records(root, "trade_polls")]
+    events.extend((row, True) for row, _ in records(root, "trade_watermarks"))
+    events.sort(key=lambda item: (utc_seconds(item[0]["collected_at"]), not item[1]))
+    for row, seed in events:
         if row.get("pilot_id") != pilot_id and not (
             not row.get("pilot_id") and row.get("run_id") in runs
         ):
@@ -63,6 +65,10 @@ def previous_trade_bounds(root, pilot_id, conditions=()):
         if not condition:
             continue
         conditions.add(condition)
+        if seed:
+            result[condition] = row["watermark_end"]
+            reasons[condition] = row["watermark_reason"]
+            continue
         run = runs.get(row.get("run_id"), {})
         cutoff = run.get("storage_discard_started_at")
         if not cutoff and any(run.get("discarded_row_counts", {}).values()):
@@ -71,11 +77,16 @@ def previous_trade_bounds(root, pilot_id, conditions=()):
         if end is not None:
             result[condition] = end
             reasons[condition] = "previous_market_poll_end"
+    watermarks = dict(result)
     if fallback is not None:
         for condition in conditions - result.keys():
             result[condition] = fallback
             reasons[condition] = "previous_capture_end"
-    return result, reasons
+    return result, reasons, watermarks
+
+
+def previous_trade_bounds(root, pilot_id, conditions=()):
+    return trade_history(root, pilot_id, conditions)[:2]
 
 
 def previous_capture_ends(root, pilot_id, conditions=()):

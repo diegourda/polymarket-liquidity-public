@@ -915,6 +915,7 @@ class Session:
     def activate_rotation(self, context, boundary):
         old, new = self.runner, context["runner"]
         old_store = self.store
+        new.store.disk.discard_started_at = old_store.disk.discard_started_at
         old_store.state["last_job_end"] = boundary
         old_store.save()
         new.error_counts.update(old.error_counts)
@@ -1018,6 +1019,7 @@ class Session:
             self.current["exit_at_boundary"] = True
             self.ending = True
             return
+        self.store.flush()
         previous = self.current
         context = self.contexts[self.preparing["run_id"]]
         if context is not self.active_context:
@@ -1068,6 +1070,28 @@ class Session:
             self.runner.last_poll_started.clear()
             self.runner.poll_window_unknown.clear()
             self.runner.poll_window_reason.clear()
+        elif "rotated_from" in self.current:
+            incumbent = self.contexts[previous["run_id"]]["runner"]
+            for condition, end in incumbent.previous_capture_ends.items():
+                self.runner.previous_capture_ends.setdefault(condition, end)
+                self.runner.previous_capture_end_reasons.setdefault(
+                    condition, incumbent.previous_capture_end_reasons.get(condition, "previous_capture_end")
+                )
+        seeds = [
+            dict(
+                **self.runner.base(boundary), condition_id=condition,
+                watermark_end=end,
+                watermark_reason=self.runner.previous_capture_end_reasons.get(condition, "previous_capture_end"),
+            )
+            for condition, end in self.runner.previous_capture_ends.items()
+            if condition in self.runner.markets
+        ]
+        self.store.write("trade_watermarks", seeds, self.current["run_id"], control=True)
+        self.store.flush()
+        self.runner.watermark_initial = {
+            row["condition_id"]: row["watermark_end"] for row in seeds
+        }
+        self.runner.watermark_polls.clear()
         self.next_trade = {
             condition: mono
             for condition in self.runner.markets

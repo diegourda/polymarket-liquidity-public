@@ -71,3 +71,27 @@ def test_cap_discard_rewinds_live_and_disk_watermarks(tmp_path, continuous):
         storage_discard_started_at=store.first_discard_at,
     )))
     assert previous_trade_bounds(tmp_path, pilot)[0]["c0"] == first["poll_window_end"]
+
+
+@pytest.mark.parametrize("failed_poll", [False, True])
+def test_rotation_seed_survives_destination_without_success(tmp_path, failed_poll):
+    pilot = "destination"
+    store = Store(tmp_path, pilot)
+    anchor = poll()["poll_window_start"]
+    store.write("trade_watermarks", [dict(
+        run_id="run", pilot_id=pilot, collected_at=poll()["collected_at"],
+        condition_id="c0", watermark_end=anchor,
+        watermark_reason="previous_market_poll_end",
+    )], "run", control=True)
+    if failed_poll:
+        store.write("trade_polls", [dict(
+            poll(start=20, end=30, error_type="ReadTimeout"), run_id="run", pilot_id=pilot,
+        )], "run", control=True)
+    folder = tmp_path / "run_manifests"
+    folder.mkdir()
+    (folder / "run.json").write_text(json.dumps(dict(
+        run_id="run", pilot_id=pilot, started_at=poll()["collected_at"],
+        capture_finished_at=poll(end=50)["poll_window_end"],
+        rotated_from=dict(pilot_id="incumbent", run_id="old"),
+    )))
+    assert previous_trade_bounds(tmp_path, pilot)[0]["c0"] == anchor
