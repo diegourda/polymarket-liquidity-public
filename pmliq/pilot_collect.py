@@ -838,6 +838,8 @@ class Pilot:
             raise
 
     def _trades(self, condition):
+        if not self.config.get("trade_polling_enabled", True):
+            return
         token = self.markets[condition]["token_id"]
         if condition in self.store.state["excluded"]:
             return
@@ -1357,6 +1359,7 @@ class Pilot:
         next_trade = {
             c: self.clock() + (0 if isinstance(self.client, PublicClient) else i * 0.5)
             for i, c in enumerate(self.markets)
+            if self.config.get("trade_polling_enabled", True)
         }
         reconnect = self.clock() + 15
         heartbeat = self.clock() + 10
@@ -1450,7 +1453,7 @@ class Pilot:
                                 pool.submit(self.trades, condition),
                                 due,
                             )
-                else:
+                elif next_trade:
                     condition, due = min(next_trade.items(), key=lambda item: item[1])
                     if due <= self.clock() < deadline:
                         self.safe(lambda: self.trades(condition), "trades")

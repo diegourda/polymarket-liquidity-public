@@ -325,6 +325,15 @@ raw WS frames retain their original JSON whitespace. Normalized books are capped
 at 10 levels; retained raw response/frame bodies are untruncated for auditability.
 
 Trades use Data API **/v2/trades?condition=**, not retired v1 or `market=`.
+Optional `"trade_polling_enabled": false` disables all pilot Data API trade
+requests in single-run and continuous modes; absent or true preserves polling.
+Books, WS (including trade-price events), settings and all stop rules remain
+unchanged. No fills or trade-poll rows/watermarks are created while disabled.
+The manifest config records the flag; rotation configs must match it. A later
+enabled run targets the last actually polled capture end, subject to the existing
+backfill page cap, which does not guarantee recovery of a long deferred interval.
+This flag does not affect the separate `pmliq collect` command.
+
 Polling is every 30 seconds per condition. Four workers service production trade
 polls, at most one poll per condition at a time; a shared limiter permits at most
 five calls/second per host. Workers have separate HTTP sessions; storage writes
