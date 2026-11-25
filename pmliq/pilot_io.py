@@ -119,11 +119,18 @@ class Store:
     @property
     def first_discard_at(self):
         with self.lock:
-            return min(list(self.discard_started_at.values()), key=utc_seconds, default=None)
+            return min(
+                list(self.discard_started_at.values()), key=utc_seconds, default=None
+            )
 
     def note_discard(self, rows, run_id):
         with self.lock:
-            times = [row["collected_at"] for row in rows]
+            times = [
+                row["collected_at"] + "T00:00:00Z"
+                if len(row["collected_at"]) == 10
+                else row["collected_at"]
+                for row in rows
+            ]
             if run_id in self.discard_started_at:
                 times.append(self.discard_started_at[run_id])
             if times:

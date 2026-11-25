@@ -72,6 +72,8 @@ def seed_history(root, config, clock):
                 run_id="historical",
                 pilot_id=config["pilot_id"],
                 collected_at=row["poll_window_end"],
+                poll_window_start=t0,
+                window_start_reached=True,
             )
             for row in rows
         ],
@@ -132,7 +134,7 @@ def test_archive_and_first_polls_use_each_markets_successful_end(tmp_path):
         assert int(row["page_cap"]) == config["trade_backfill_page_cap"]
 
 
-def test_empty_history_and_poll_without_final_manifest(tmp_path):
+def test_empty_history_and_unmanifested_poll_is_not_replayed(tmp_path):
     _, config = prepare(tmp_path)
     assert previous_trade_bounds(tmp_path, config["pilot_id"], ["c0"]) == ({}, {})
     end = stamp(Clock().wall() - 100)
@@ -153,10 +155,7 @@ def test_empty_history_and_poll_without_final_manifest(tmp_path):
         "unsealed",
         control=True,
     )
-    assert previous_trade_bounds(tmp_path, config["pilot_id"], ["c0", "c1"]) == (
-        {"c0": end},
-        {"c0": "previous_market_poll_end"},
-    )
+    assert previous_trade_bounds(tmp_path, config["pilot_id"], ["c0", "c1"]) == ({}, {})
 
 
 def test_failed_and_capped_attempts_do_not_advance_successful_bound(tmp_path):
@@ -207,7 +206,13 @@ def test_failed_and_capped_attempts_do_not_advance_successful_bound(tmp_path):
     clock.sleep(30)
     runner.trades("c0")
     assert not runner.last_successful_poll
-    client.get = lambda *args, **kwargs: []
+
+    def qualifying(*args, **kwargs):
+        result = capped()
+        result["data"][0]["timestamp"] = clock.wall() - 1000
+        return result
+
+    client.get = qualifying
     clock.sleep(30)
     runner.trades("c0")
     assert runner.last_successful_poll == {"c0": stamp(clock.wall())}
@@ -244,8 +249,21 @@ def test_boundary_retains_different_market_successful_ends(tmp_path, rotate):
             condition = params["condition"]
             calls[condition] += 1
             if condition == "c1" and calls[condition] > 1:
+                client.respond(url, [])
                 raise requests.ReadTimeout("later poll failed")
-            return client.respond(url, [])
+            return client.respond(
+                url,
+                [
+                    dict(
+                        condition_id=condition,
+                        token_id="t" + condition[1:],
+                        side="BUY",
+                        price=0.5,
+                        size=1,
+                        timestamp=clock.wall() - 1000,
+                    )
+                ],
+            )
         return original(url, **params)
 
     client.get = get
@@ -280,3 +298,11 @@ def test_boundary_retains_different_market_successful_ends(tmp_path, rotate):
         assert first["poll_window_start"] == bound
         assert first["poll_window_start_reason"] == "previous_market_poll_end"
         assert int(first["page_cap"]) == config["trade_backfill_page_cap"]
+        seeds = [
+            row
+            for row in previous_rows(new_root, "trade_watermarks")
+            if row["run_id"] == first["run_id"] and row["condition_id"] == condition
+        ]
+        assert len(seeds) == 1 and seeds[0]["watermark_end"] == bound
+    destination_pilot = destination["pilot_id"] if rotate else config["pilot_id"]
+    assert previous_trade_bounds(new_root, destination_pilot)[0]["c1"] == expected["c1"]

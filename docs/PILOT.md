@@ -87,8 +87,12 @@ See `LOG_FORMAT.md` for null semantics, partial token reappearance and provenanc
 
 The first trade poll per condition targets that market's latest successful
 `trade_polls.poll_window_end`, recorded as `previous_market_poll_end`. A poll
-must have no error/failed page and explicit `possibly_truncated=false`; failed
-or capped attempts do not replace earlier successful bounds. Only without a
+must have no error/failed page, explicit `possibly_truncated=false`, and
+`window_start_reached=true`. Its start must be at or before the existing W;
+the first qualifying success seeds an unknown W. Failed/capped attempts and
+later disconnected successes do not replace W. Cadence stays unchanged; the
+next restart/handoff re-polls from W under the first-poll cap, deduplicating by
+`trade_key`. Only without a
 successful prior market poll use the prior run-level capture end, recorded as
 `previous_capture_end` (also for never-polled markets). Unknown previous ends
 retain the old start-now fallback with explicit unknown/reason fields. Normal
@@ -107,6 +111,17 @@ fallbacks are not proof of trade coverage. Polls excluded by a capture cutoff do
 not advance successful bounds. Re-enabling `trade_polling_enabled` in a later
 process retains the last successful poll through trade-free runs; without any
 successful history, the explicit capture-end fallback still applies.
+
+Handoffs flush incumbent data, then persist/flush per-market control seeds in
+`trade_watermarks` before scheduling destination polls. Recovery opens only
+manifested runs' poll/seed parts; it does not inspect unmanifested partial gzip
+files. The destination seed survives failed or absent destination polls.
+The existing `discarded_row_counts` manifest marker is supplemented by
+`storage_discard_started_at`: the earliest collection time of discarded buffered
+rows, not the later flush wall time. Polls at/after that cutoff cannot advance
+W. The same pure transition replays live tentative advances and on-disk history;
+every market freezes after a discard for the rest of that process/session.
+Legacy runs with discards but no cutoff conservatively contribute no advances.
 
 ### First-poll rate and storage envelope
 

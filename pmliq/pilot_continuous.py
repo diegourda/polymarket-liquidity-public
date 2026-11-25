@@ -58,7 +58,6 @@ MANIFEST_ONLY = {
     "capture_finished_basis",
     "capture_end_observed_at",
     "capture_end_observed_mono_ns",
-    "storage_discard_started_at",
 }
 
 
@@ -915,6 +914,8 @@ class Session:
     def activate_rotation(self, context, boundary):
         old, new = self.runner, context["runner"]
         old_store = self.store
+        new.store.flush()
+        old_store.disk.discard_started_at.update(new.store.disk.discard_started_at)
         new.store.disk.discard_started_at = old_store.disk.discard_started_at
         old_store.state["last_job_end"] = boundary
         old_store.save()
@@ -1047,15 +1048,20 @@ class Session:
             self.paused_capture = False
         if self.config.get("trade_polling_enabled", True):
             incumbent = self.contexts[previous["run_id"]]["runner"]
+            watermarks = (
+                incumbent.trade_watermark_state(),
+                self.runner.trade_watermark_state(),
+            )
             for condition in self.runner.markets:
                 successful = [
-                    runner.last_successful_poll[condition]
-                    for runner in (incumbent, self.runner)
-                    if condition in runner.last_successful_poll
+                    (history[condition], reasons[condition])
+                    for history, reasons in watermarks
+                    if condition in history
                 ]
                 if successful:
-                    bound = min(successful, key=utc_seconds)
-                    reason = "previous_market_poll_end"
+                    bound, reason = min(
+                        successful, key=lambda item: utc_seconds(item[0])
+                    )
                 else:
                     restored = (
                         self.runner.previous_capture_ends.get(condition)
@@ -1075,18 +1081,26 @@ class Session:
             for condition, end in incumbent.previous_capture_ends.items():
                 self.runner.previous_capture_ends.setdefault(condition, end)
                 self.runner.previous_capture_end_reasons.setdefault(
-                    condition, incumbent.previous_capture_end_reasons.get(condition, "previous_capture_end")
+                    condition,
+                    incumbent.previous_capture_end_reasons.get(
+                        condition, "previous_capture_end"
+                    ),
                 )
         seeds = [
             dict(
-                **self.runner.base(boundary), condition_id=condition,
+                **self.runner.base(boundary),
+                condition_id=condition,
                 watermark_end=end,
-                watermark_reason=self.runner.previous_capture_end_reasons.get(condition, "previous_capture_end"),
+                watermark_reason=self.runner.previous_capture_end_reasons.get(
+                    condition, "previous_capture_end"
+                ),
             )
             for condition, end in self.runner.previous_capture_ends.items()
             if condition in self.runner.markets
         ]
-        self.store.write("trade_watermarks", seeds, self.current["run_id"], control=True)
+        self.store.write(
+            "trade_watermarks", seeds, self.current["run_id"], control=True
+        )
         self.store.flush()
         self.runner.watermark_initial = {
             row["condition_id"]: row["watermark_end"] for row in seeds

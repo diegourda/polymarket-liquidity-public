@@ -391,13 +391,37 @@ if discarded, immutable observations and transitions remain the recovery source.
 `fills` and `trade_polls` add `poll_window_start_unknown` (boolean) and
 `poll_window_start_reason` (`previous_market_poll_end`, `previous_capture_end`,
 `previous_poll`, or `unknown_previous_capture_end`). Each condition's first poll
-uses its latest prior `trade_polls.poll_window_end` with no `error_type` or
-`failed_page` and explicit `possibly_truncated=false`. Later failed/truncated
-attempts cannot replace an earlier successful bound. Poll rows with matching
-pilot IDs remain usable even if their final run manifest is missing. Without a
+uses its contiguous per-market watermark W. One shared pure transition is used
+live and in recovery: advance to `poll_window_end` only with no `error_type` or
+`failed_page`, explicit `possibly_truncated=false`, `window_start_reached=true`,
+and `poll_window_start <= W` when W is known. The first qualifying poll seeds
+an unknown W. Disconnected successes leave W unchanged. Recovery streams runs
+in manifest-start order, then immutable parts in their persisted write order;
+within each market this matches live poll serialization. Cadence/attempt state
+remains separate and unchanged. Only
+parts whose filename run ID has a manifest for this pilot are opened, for both
+polls and control seeds. Unmanifested partial gzip files are not read. Without a
 successful market poll, use the latest prior manifest capture end, including
 for never-polled roster markets, and record `previous_capture_end`. Historical
 rows missing the truncation flag are not treated as proven successful polls.
+
+`trade_watermarks` contains durable boundary/rotation control seeds: normal
+pilot/run/collection fields plus `condition_id`, `watermark_end`, and
+`watermark_reason` (the existing start-reason values). The incumbent writer is
+flushed before transfer; seeds are flushed in the destination before new polls
+are scheduled. Each run's seeds are replayed before its polls and
+take precedence over capture-end fallback, including when the destination has
+no successful polls. Seeds without a run manifest are ignored, not trusted.
+
+The existing manifest `discarded_row_counts` is the discard marker. New
+`storage_discard_started_at` records the earliest `collected_at` among discarded
+buffered rows, conservatively covering polls persisted ahead of discarded fills
+in the same flush. Polls collected at or after that cutoff cannot advance W.
+Generic date-only rows conservatively use the beginning of their UTC day.
+Live watermarks are replayed against the cutoff, rewinding tentative advances;
+all markets then freeze for the rest of this process/session, across rotation.
+Subsequent manifests inherit the cutoff. Legacy manifests with nonzero discard
+counts but no timestamp contribute no poll advances. Control seeds remain usable.
 Unknown history falls back to the current poll start and is flagged, never
 silently treated as gap coverage. Subsequent successful polls keep the existing
 within-job watermark. The lower bound is the pagination stopping target, not

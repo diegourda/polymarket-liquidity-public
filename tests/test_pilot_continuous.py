@@ -744,6 +744,8 @@ def test_paused_fill_is_not_marked_seen_and_backfill_can_admit_it(
                     collected_at=stamp(clock.wall()),
                     condition_id=condition,
                     poll_window_end=stamp(clock.wall()),
+                    poll_window_start=stamp(clock.wall()),
+                    window_start_reached=True,
                     possibly_truncated=False,
                     error_type=None,
                     received_mono_ns=2 if len(calls) == 1 else 5,
@@ -828,6 +830,8 @@ def test_paused_rotation_preserves_earliest_trade_backfill_bound(
                     condition_id="c0",
                     collected_at=before,
                     poll_window_end=before,
+                    poll_window_start=before,
+                    window_start_reached=True,
                     possibly_truncated=False,
                     error_type=None,
                 )
@@ -1272,6 +1276,8 @@ def test_rotation_retains_destination_trade_backfill_bounds(tmp_path):
                 condition_id="c0",
                 collected_at=before,
                 poll_window_end=before,
+                poll_window_start=before,
+                window_start_reached=True,
                 possibly_truncated=False,
                 error_type=None,
             )

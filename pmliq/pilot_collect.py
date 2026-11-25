@@ -225,9 +225,11 @@ class Pilot:
         self.last_fee_settings = {}
         self.unknown_fee_settings = set()
         self.last_poll = {}
-        self.previous_capture_ends, self.previous_capture_end_reasons, self.watermark_initial = (
-            trade_history(store.root, config["pilot_id"], self.markets)
-        )
+        (
+            self.previous_capture_ends,
+            self.previous_capture_end_reasons,
+            self.watermark_initial,
+        ) = trade_history(store.root, config["pilot_id"], self.markets)
         self.watermark_polls = []
         self.poll_window_unknown = {}
         self.poll_window_reason = {}
@@ -313,17 +315,29 @@ class Pilot:
         if row.get("condition_id"):
             self.watermark_polls.append(dict(row))
 
-    @property
-    def last_successful_poll(self):
+    def trade_watermark_state(self):
         result = dict(self.watermark_initial)
+        reasons = {
+            condition: self.previous_capture_end_reasons.get(
+                condition, "previous_market_poll_end"
+            )
+            for condition in result
+        }
         disk = getattr(self.store, "disk", self.store)
         cutoff = disk.first_discard_at
         for row in list(self.watermark_polls):
             condition = row["condition_id"]
-            end = advance_trade_watermark(result.get(condition), row, cutoff)
+            previous = result.get(condition)
+            end = advance_trade_watermark(previous, row, cutoff)
             if end is not None:
                 result[condition] = end
-        return result
+                if end != previous:
+                    reasons[condition] = "previous_market_poll_end"
+        return result, reasons
+
+    @property
+    def last_successful_poll(self):
+        return self.trade_watermark_state()[0]
 
     def base(self, at=None):
         return dict(

@@ -36,47 +36,61 @@ def advance_trade_watermark(watermark, row, discarded_at=None):
         or row.get("window_start_reached") not in (True, "True", "true")
         or not row.get("poll_window_start")
         or not row.get("poll_window_end")
-        or (discarded_at is not None and utc_seconds(row["collected_at"]) >= utc_seconds(discarded_at))
+        or (
+            discarded_at is not None
+            and utc_seconds(row["collected_at"]) >= utc_seconds(discarded_at)
+        )
     ):
         return watermark
-    if watermark is not None and utc_seconds(row["poll_window_start"]) > utc_seconds(watermark):
+    if watermark is not None and utc_seconds(row["poll_window_start"]) > utc_seconds(
+        watermark
+    ):
         return watermark
     end = row["poll_window_end"]
-    return end if watermark is None or utc_seconds(end) > utc_seconds(watermark) else watermark
+    return (
+        end
+        if watermark is None or utc_seconds(end) > utc_seconds(watermark)
+        else watermark
+    )
 
 
 def trade_history(root, pilot_id, conditions=()):
-    runs = {r["run_id"]: r for r in manifests(root, pilot_id)}
+    runs = manifests(root, pilot_id)
     capture_ends = [
-        r["capture_finished_at"] for r in runs.values() if r.get("capture_finished_at")
+        r["capture_finished_at"] for r in runs if r.get("capture_finished_at")
     ]
     fallback = max(capture_ends, key=utc_seconds) if capture_ends else None
     result, reasons = {}, {}
     conditions = set(conditions)
-    events = [(row, False) for row, _ in records(root, "trade_polls", set(runs))]
-    events.extend((row, True) for row, _ in records(root, "trade_watermarks", set(runs)))
-    events.sort(key=lambda item: (utc_seconds(item[0]["collected_at"]), not item[1]))
-    for row, seed in events:
-        if row.get("pilot_id") != pilot_id and not (
-            not row.get("pilot_id") and row.get("run_id") in runs
-        ):
-            continue
-        condition = row.get("condition_id")
-        if not condition:
-            continue
-        conditions.add(condition)
-        if seed:
-            result[condition] = row["watermark_end"]
-            reasons[condition] = row["watermark_reason"]
-            continue
-        run = runs.get(row.get("run_id"), {})
+    for run in runs:
         cutoff = run.get("storage_discard_started_at")
-        if not cutoff and any(run.get("discarded_row_counts", {}).values()):
-            continue
-        end = advance_trade_watermark(result.get(condition), row, cutoff)
-        if end is not None:
-            result[condition] = end
-            reasons[condition] = "previous_market_poll_end"
+        discarded_without_time = not cutoff and any(
+            run.get("discarded_row_counts", {}).values()
+        )
+        for table in ("trade_watermarks", "trade_polls"):
+            for row, _ in records(root, table, {run["run_id"]}):
+                if row.get("run_id") != run["run_id"] or row.get("pilot_id") not in (
+                    None,
+                    "",
+                    pilot_id,
+                ):
+                    continue
+                condition = row.get("condition_id")
+                if not condition:
+                    continue
+                conditions.add(condition)
+                if table == "trade_watermarks":
+                    result[condition] = row["watermark_end"]
+                    reasons[condition] = row["watermark_reason"]
+                    continue
+                if discarded_without_time:
+                    continue
+                previous = result.get(condition)
+                end = advance_trade_watermark(previous, row, cutoff)
+                if end is not None:
+                    result[condition] = end
+                    if end != previous:
+                        reasons[condition] = "previous_market_poll_end"
     watermarks = dict(result)
     if fallback is not None:
         for condition in conditions - result.keys():
