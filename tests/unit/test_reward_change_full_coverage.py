@@ -1,11 +1,26 @@
+from pathlib import Path
+
+import pytest
+
 from scripts.reward_change_full_coverage import (
     CLOSE,
     RESTART,
     STOP1,
     assess_window,
+    complete_hourly_inventory,
     utc,
     windows,
 )
+
+
+def test_hourly_inventory_rejects_missing_middle_shard_with_both_endpoints(tmp_path):
+    paths = [tmp_path / f"postchange-20261123T{hour:02}.json" for hour in range(13, 24)]
+    paths += [tmp_path / f"postchange-20261124T{hour:02}.json" for hour in range(24)]
+    paths += [tmp_path / f"postchange-20261125T{hour:02}.json" for hour in range(14)]
+    complete_hourly_inventory(paths)
+    omitted = Path("postchange-20261124T01.json")
+    with pytest.raises(ValueError, match=omitted.name):
+        complete_hourly_inventory([p for p in paths if p.name != omitted.name])
 
 
 def test_event_two_keeps_restart_gap_in_denominator_and_links_late_fetch_flags():

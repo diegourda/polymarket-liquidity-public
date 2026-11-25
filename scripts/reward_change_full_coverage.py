@@ -61,13 +61,33 @@ BOOK_OUTAGES = (
 EVENT2_RAISES = {"0x32018ac6": "raise", "0x9b786700": "standalone_raise"}
 
 
+def complete_hourly_inventory(paths):
+    counts = Counter(p.name for p in paths)
+    hour = START.replace(minute=0, second=0, microsecond=0)
+    expected = set()
+    while hour < CLOSE:
+        hour += timedelta(hours=1)
+        expected.add(hour.strftime("postchange-%Y%m%dT%H.json"))
+    missing = sorted(expected - counts.keys())
+    unexpected = sorted(counts.keys() - expected)
+    duplicates = sorted(name for name, count in counts.items() if count > 1)
+    if missing or unexpected or duplicates:
+        raise ValueError(
+            f"Incomplete hourly shard inventory: missing={missing}; "
+            f"unexpected={unexpected}; duplicates={duplicates}"
+        )
+
+
 def shard_rows(paths, consume):
+    complete_hourly_inventory(paths)
     seen = {}
     inputs = []
     for path in sorted(paths):
         payload = path.read_bytes()
         manifest = json.loads(payload)
         shard = path.with_name(manifest["shard"])
+        if shard.name != path.with_suffix(".tar").name:
+            raise ValueError(f"Manifest names a different hourly shard: {path.name}")
         with shard.open("rb") as fh:
             checksum = hashlib.file_digest(fh, "sha256").hexdigest()
         if (
