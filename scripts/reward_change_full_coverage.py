@@ -287,7 +287,8 @@ def assess_window(
     rollout_mask=(),
 ):
     a, b, percent, floor = spec
-    cutoff = min(b, STOP1 if event == 1 else CLOSE, excluded or b)
+    receipt_cutoff = min(STOP1 if event == 1 else CLOSE, excluded or CLOSE)
+    cutoff = min(b, receipt_cutoff)
     lower = max(a, START if event == 1 else RESTART)
     grid = {s for s in scheduled(a, b) if not within(s, rollout_mask)}
     slots = {
@@ -298,8 +299,11 @@ def assess_window(
     fill_start = a if event == 1 else lower
     eligible_fills = {
         key
-        for at, key in fills
-        if fill_start <= at < cutoff and at > t and not within(at, rollout_mask)
+        for at, received_at, key in fills
+        if fill_start <= at < cutoff
+        and received_at < receipt_cutoff
+        and at > t
+        and not within(at, rollout_mask)
     }
     book = (
         bool(grid)
@@ -450,7 +454,7 @@ def build(paths, gap_log, end_summary, late_manifest, late_export):
                     and ft
                     and row["trade_key"]
                 ):
-                    fills[cid].append((ft, row["trade_key"]))
+                    fills[cid].append((ft, at, row["trade_key"]))
             if cid not in groups or at is None or not START <= at < CLOSE:
                 return
             receipts[cid][table].append(at)

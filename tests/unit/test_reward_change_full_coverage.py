@@ -33,8 +33,8 @@ def test_event_two_keeps_restart_gap_in_denominator_and_links_late_fetch_flags()
         excluded=None,
         books={},
         receipts={},
-        fills=[(t, "before_restart"), (at, "audit")]
-        + [(RESTART, f"fill_{i}") for i in range(9)],
+        fills=[(t, RESTART, "before_restart"), (at, at, "audit")]
+        + [(RESTART, RESTART, f"fill_{i}") for i in range(9)],
         capture=[(RESTART, CLOSE)],
         outages=[],
         audits=[(at, utc("2026-11-24T16:29:40Z"), 11), (CLOSE, CLOSE, 12)],
@@ -55,10 +55,28 @@ def test_event_one_does_not_extend_past_second_change():
         excluded=None,
         books={},
         receipts={},
-        fills=[(STOP1, "after_event_one")],
+        fills=[(STOP1, STOP1, "after_event_one")],
         capture=[(RESTART, CLOSE)],
         outages=[],
     )
     assert result["scheduled_book_slots"] == 4320
     assert result["deduplicated_event_fills"] == 0
     assert result["post_count_gates"] == "unavailable"
+
+
+def test_event_one_catchup_receipt_must_precede_event_cutoff():
+    t = utc("2026-11-23T11:28:50.955Z")
+    trade = utc("2026-11-23T13:00:00Z")
+    later_receipt = utc("2026-11-23T13:31:00Z")
+    result = assess_window(
+        windows(1, t)["primary"],
+        event=1,
+        t=t,
+        excluded=None,
+        books={},
+        receipts={},
+        fills=[(trade, later_receipt, "ordinary_catchup"), (trade, STOP1, "too_late")],
+        capture=[(trade, STOP1)],
+        outages=[],
+    )
+    assert result["deduplicated_event_fills"] == 1
