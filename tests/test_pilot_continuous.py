@@ -607,11 +607,16 @@ def test_missed_logical_boundary_continues_with_bounded_overrun(
             for row in previous_rows(tmp_path, "trade_polls")
             if row["run_id"] == new["run_id"]
         ]
-        assert (
-            polls
-            and min(polls, key=lambda row: row["collected_at"])["poll_window_start"]
-            == old["capture_finished_at"]
-        )
+        prior_polls = [
+            row
+            for row in previous_rows(tmp_path, "trade_polls")
+            if row["run_id"] == old["run_id"]
+            and not row["error_type"]
+            and row["possibly_truncated"] == "False"
+        ]
+        assert polls and min(polls, key=lambda row: row["collected_at"])[
+            "poll_window_start"
+        ] == max((row["poll_window_end"] for row in prior_polls), key=utc_seconds)
         quotes = previous_rows(tmp_path, "quotes")
         assert not any(
             old["capture_finished_mono_ns"]
@@ -726,15 +731,36 @@ def test_paused_fill_is_not_marked_seen_and_backfill_can_admit_it(
             ],
         )
         receiver.seen.add("fixture-fill")
+        client.record_timing(
+            dict(
+                received_at=stamp(clock.wall()),
+                received_mono_ns=2 if len(calls) == 1 else 5,
+            )
+        )
+        receiver.write(
+            "trade_polls",
+            [
+                dict(
+                    collected_at=stamp(clock.wall()),
+                    condition_id=condition,
+                    poll_window_end=stamp(clock.wall()),
+                    possibly_truncated=False,
+                    error_type=None,
+                    received_mono_ns=2 if len(calls) == 1 else 5,
+                )
+            ],
+        )
 
     monkeypatch.setattr("pmliq.pilot_collect.Pilot.trades", trades)
     try:
         runner.trades("c0")
         assert "fixture-fill" not in runner.seen
+        assert not runner.last_successful_poll
         assert runner.post_capture_by_run["old"]["fills"] == 1
         runner.trades("c0")
         store.flush()
         assert "fixture-fill" in runner.seen
+        assert runner.last_successful_poll["c0"] == stamp(clock.wall())
         assert [row["run_id"] for row in previous_rows(tmp_path, "fills")] == ["new"]
     finally:
         store.close()
@@ -796,7 +822,16 @@ def test_paused_rotation_preserves_earliest_trade_backfill_bound(
         )
         history.write(
             "trade_polls",
-            [dict(run_id="historical", condition_id="c0", collected_at=before)],
+            [
+                dict(
+                    run_id="historical",
+                    condition_id="c0",
+                    collected_at=before,
+                    poll_window_end=before,
+                    possibly_truncated=False,
+                    error_type=None,
+                )
+            ],
             "historical",
             control=True,
         )
@@ -809,26 +844,31 @@ def test_paused_rotation_preserves_earliest_trade_backfill_bound(
         for row in previous_rows(new_root, "trade_polls")
         if row["run_id"] == new["run_id"]
     ]
-    expected = (
-        min(before, old["capture_finished_at"])
-        if before is not None
-        else old["capture_finished_at"]
-    )
     incumbent_polls = [
         row
         for row in previous_rows(old_root, "trade_polls")
         if row["run_id"] == old["run_id"] and row["condition_id"] == "c0"
     ]
     assert bool(incumbent_polls) is not incumbent_excluded
+    successful = [
+        row["poll_window_end"]
+        for row in incumbent_polls
+        if not row["error_type"] and row["possibly_truncated"] == "False"
+    ]
+    candidates = [max(successful, key=utc_seconds)] if successful else []
+    if before is not None:
+        candidates.append(before)
+    expected = (
+        min(candidates, key=utc_seconds) if candidates else old["capture_finished_at"]
+    )
     first = min(
         (row for row in polls if row["condition_id"] == "c0"),
         key=lambda row: row["collected_at"],
     )
-    if incumbent_excluded:
-        expected = before if before is not None else first["poll_window_end"]
     assert first["poll_window_start"] == expected
-    assert first["poll_window_start_unknown"] == str(
-        incumbent_excluded and before is None
+    assert first["poll_window_start_unknown"] == "False"
+    assert first["poll_window_start_reason"] == (
+        "previous_market_poll_end" if candidates else "previous_capture_end"
     )
 
 
@@ -1231,6 +1271,9 @@ def test_rotation_retains_destination_trade_backfill_bounds(tmp_path):
                 pilot_id=config["pilot_id"],
                 condition_id="c0",
                 collected_at=before,
+                poll_window_end=before,
+                possibly_truncated=False,
+                error_type=None,
             )
         ],
         "historical",
@@ -1465,8 +1508,17 @@ def test_three_runs_keep_connection_capture_and_complete_boundary_settings(tmp_p
             for r in previous_rows(tmp_path, "trade_polls")
             if r["run_id"] == current["run_id"]
         ]
-        assert polls[0]["poll_window_start"] == current["capture_started_at"]
-        assert polls[0]["poll_window_start_reason"] == "previous_capture_end"
+        previous_polls = [
+            row
+            for row in previous_rows(tmp_path, "trade_polls")
+            if row["run_id"] == current["previous_run_id"]
+            and not row["error_type"]
+            and row["possibly_truncated"] == "False"
+        ]
+        assert polls[0]["poll_window_start"] == max(
+            (row["poll_window_end"] for row in previous_polls), key=utc_seconds
+        )
+        assert polls[0]["poll_window_start_reason"] == "previous_market_poll_end"
     for start, end in client.pass_intervals:
         assert any(
             start <= utc_seconds(row["received_at"]) - clock.epoch <= end for row in ws

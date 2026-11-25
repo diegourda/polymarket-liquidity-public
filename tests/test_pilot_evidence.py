@@ -68,7 +68,7 @@ def test_capture_end_survives_rejected_close_evidence(tmp_path, monkeypatch):
     assert saved["capture_finished_at"] == result["capture_finished_at"]
     assert (
         previous_capture_ends(tmp_path, config["pilot_id"])["c0"]
-        == result["capture_finished_at"]
+        == previous_rows(tmp_path, "trade_polls")[-1]["poll_window_end"]
     )
 
 

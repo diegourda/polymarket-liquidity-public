@@ -22,7 +22,7 @@ import requests
 from .collect import CLOB, GAMMA, market_category, parse_trade
 from .history import previous_rows
 from .pilot_budget import allowed, budget_usage
-from .pilot_archive import previous_capture_ends
+from .pilot_archive import previous_trade_bounds, successful_poll_end
 from .pilot_config import DEFAULT_CONFIG, load_config
 from .pilot_clock import HTTPDates, sample_clock
 from .pilot_io import (
@@ -225,9 +225,15 @@ class Pilot:
         self.last_fee_settings = {}
         self.unknown_fee_settings = set()
         self.last_poll = {}
-        self.previous_capture_ends = previous_capture_ends(
-            store.root, config["pilot_id"]
+        self.previous_capture_ends, self.previous_capture_end_reasons = (
+            previous_trade_bounds(store.root, config["pilot_id"], self.markets)
         )
+        self.last_successful_poll = {
+            condition: end
+            for condition, end in self.previous_capture_ends.items()
+            if self.previous_capture_end_reasons[condition]
+            == "previous_market_poll_end"
+        }
         self.poll_window_unknown = {}
         self.poll_window_reason = {}
         self.last_poll_started = {}
@@ -304,6 +310,18 @@ class Pilot:
     def write(self, table, rows, control=False):
         with self.write_lock:
             self.store.write(table, rows, self.run_id, control=control)
+            if table == "trade_polls":
+                for row in rows:
+                    self.record_trade_poll(row)
+
+    def record_trade_poll(self, row):
+        end = successful_poll_end(row)
+        condition = row.get("condition_id")
+        if not end or not condition:
+            return
+        previous = self.last_successful_poll.get(condition)
+        if previous is None or utc_seconds(end) > utc_seconds(previous):
+            self.last_successful_poll[condition] = end
 
     def base(self, at=None):
         return dict(
@@ -856,7 +874,9 @@ class Pilot:
                 if window_unknown
                 else "previous_poll"
                 if condition in self.last_poll
-                else "previous_capture_end"
+                else self.previous_capture_end_reasons.get(
+                    condition, "previous_capture_end"
+                )
             ),
         )
         previous_attempt = self.last_poll_started.get(

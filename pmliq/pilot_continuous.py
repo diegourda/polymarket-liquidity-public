@@ -210,6 +210,8 @@ class ContinuousPilot(Pilot):
                 store = self.destinations.get(run_id, self.store)
                 row["pilot_id"] = store.disk.pilot_id
                 store.write(table, [row], run_id, control)
+                if table == "trade_polls":
+                    self.record_trade_poll(row)
 
     def receipt_run(self, row, table=None):
         forced = getattr(self.local, "settings_run", None)
@@ -1041,20 +1043,27 @@ class Session:
             self.next_book = mono
             self.paused_capture = False
         if self.config.get("trade_polling_enabled", True):
-            if "rotated_from" not in self.current:
-                self.runner.previous_capture_ends = {
-                    condition: previous["capture_finished_at"]
-                    for condition in self.runner.markets
-                }
-            elif "boundary_gap_after_seconds" in previous:
-                incumbent = self.contexts[previous["run_id"]]["runner"]
-                for condition in self.runner.markets:
-                    if condition not in incumbent.last_poll:
-                        continue
-                    restored = self.runner.previous_capture_ends.get(condition)
-                    handoff = previous["capture_finished_at"]
-                    if restored is None or utc_seconds(handoff) < utc_seconds(restored):
-                        self.runner.previous_capture_ends[condition] = handoff
+            incumbent = self.contexts[previous["run_id"]]["runner"]
+            for condition in self.runner.markets:
+                successful = [
+                    runner.last_successful_poll[condition]
+                    for runner in (incumbent, self.runner)
+                    if condition in runner.last_successful_poll
+                ]
+                if successful:
+                    bound = min(successful, key=utc_seconds)
+                    self.runner.last_successful_poll[condition] = bound
+                    reason = "previous_market_poll_end"
+                else:
+                    restored = (
+                        self.runner.previous_capture_ends.get(condition)
+                        if "rotated_from" in self.current
+                        else None
+                    )
+                    bound = restored or previous["capture_finished_at"]
+                    reason = "previous_capture_end"
+                self.runner.previous_capture_ends[condition] = bound
+                self.runner.previous_capture_end_reasons[condition] = reason
             self.runner.last_poll.clear()
             self.runner.last_poll_started.clear()
             self.runner.poll_window_unknown.clear()

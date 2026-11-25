@@ -85,8 +85,12 @@ An append-only `roster_status_state` checkpoint carries the small state across
 jobs. Existing files, gaps, retries, exclusions and stop rules are unchanged.
 See `LOG_FORMAT.md` for null semantics, partial token reappearance and provenance.
 
-The first trade poll per condition now targets its previous capture end using
-prior manifests plus actual trade-poll participation. Unknown previous ends
+The first trade poll per condition targets that market's latest successful
+`trade_polls.poll_window_end`, recorded as `previous_market_poll_end`. A poll
+must have no error/failed page and explicit `possibly_truncated=false`; failed
+or capped attempts do not replace earlier successful bounds. Only without a
+successful prior market poll use the prior run-level capture end, recorded as
+`previous_capture_end` (also for never-polled markets). Unknown previous ends
 retain the old start-now fallback with explicit unknown/reason fields. Normal
 cursor pagination may fetch additional pages, charged to the existing runtime,
 HTTP and storage limits. The first attempt's cap is **6 × 20**; later attempts
@@ -94,6 +98,15 @@ remain **5 × 20**, cadence 30 seconds. Cap-before-target remains
 `possibly_truncated=true`. Failed first attempts keep their window provenance
 on retry; missed-poll gaps measure actual attempt spacing, not the inter-job
 window. No cron/gate changes.
+
+Continuous handoffs use the same successful per-market bounds, not the common
+capture boundary. Rotation keeps the earlier successful bound from incumbent
+and destination history to avoid skipping older destination intervals; without
+either, use destination capture history or the incumbent capture end. These
+fallbacks are not proof of trade coverage. Polls excluded by a capture cutoff do
+not advance successful bounds. Re-enabling `trade_polling_enabled` in a later
+process retains the last successful poll through trade-free runs; without any
+successful history, the explicit capture-end fallback still applies.
 
 ### First-poll rate and storage envelope
 
@@ -330,7 +343,7 @@ requests in single-run and continuous modes; absent or true preserves polling.
 Books, WS (including trade-price events), settings and all stop rules remain
 unchanged. No fills or trade-poll rows/watermarks are created while disabled.
 The manifest config records the flag; rotation configs must match it. A later
-enabled run targets the last actually polled capture end, subject to the existing
+enabled run targets each market's last successful poll-window end, subject to the existing
 backfill page cap, which does not guarantee recovery of a long deferred interval.
 This flag does not affect the separate `pmliq collect` command.
 
