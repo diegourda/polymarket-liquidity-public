@@ -272,6 +272,18 @@ def within(at, intervals):
     return any(a <= at < b for a, b in intervals)
 
 
+def trade_poll_flagged(row):
+    return (
+        row["possibly_truncated"] == "True"
+        or bool(row["error_type"])
+        or row.get("window_start_reached") == "False"
+        or not row.get("poll_window_start")
+        or row.get("poll_window_start_unknown") == "True"
+        or row.get("poll_window_start_reason") == "unknown_previous_capture_end"
+        or int(row.get("failed_pages") or 0) > 0
+    )
+
+
 def assess_window(
     spec,
     *,
@@ -458,13 +470,7 @@ def build(paths, gap_log, end_summary, late_manifest, late_export):
             if cid not in groups or at is None or not START <= at < CLOSE:
                 return
             receipts[cid][table].append(at)
-            if table == "trade_polls" and (
-                row["possibly_truncated"] == "True"
-                or row["error_type"]
-                or row.get("window_start_reached") == "False"
-                or not row.get("poll_window_start")
-                or int(row.get("failed_pages") or 0)
-            ):
+            if table == "trade_polls" and trade_poll_flagged(row):
                 receipts[cid]["flagged_trade_polls"].append(at)
             if table == "quotes" and row["source"] in REST:
                 receipts[cid][row["source"]].append(at)

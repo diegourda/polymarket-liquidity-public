@@ -8,6 +8,7 @@ from scripts.reward_change_full_coverage import (
     STOP1,
     assess_window,
     complete_hourly_inventory,
+    trade_poll_flagged,
     utc,
     windows,
 )
@@ -80,3 +81,19 @@ def test_event_one_catchup_receipt_must_precede_event_cutoff():
         outages=[],
     )
     assert result["deduplicated_event_fills"] == 1
+
+
+def test_successful_fallback_trade_poll_has_unknown_earlier_bound():
+    poll = {
+        "possibly_truncated": "False",
+        "error_type": "",
+        "window_start_reached": "True",
+        "poll_window_start": "2026-11-23T13:00:00Z",
+    }
+    assert not trade_poll_flagged(
+        poll | {"poll_window_start_reason": "previous_capture_end"}
+    )
+    assert trade_poll_flagged(
+        poll | {"poll_window_start_reason": "unknown_previous_capture_end"}
+    )
+    assert trade_poll_flagged(poll | {"poll_window_start_unknown": "True"})
