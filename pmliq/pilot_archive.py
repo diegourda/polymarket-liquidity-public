@@ -53,8 +53,8 @@ def trade_history(root, pilot_id, conditions=()):
     fallback = max(capture_ends, key=utc_seconds) if capture_ends else None
     result, reasons = {}, {}
     conditions = set(conditions)
-    events = [(row, False) for row, _ in records(root, "trade_polls")]
-    events.extend((row, True) for row, _ in records(root, "trade_watermarks"))
+    events = [(row, False) for row, _ in records(root, "trade_polls", set(runs))]
+    events.extend((row, True) for row, _ in records(root, "trade_watermarks", set(runs)))
     events.sort(key=lambda item: (utc_seconds(item[0]["collected_at"]), not item[1]))
     for row, seed in events:
         if row.get("pilot_id") != pilot_id and not (

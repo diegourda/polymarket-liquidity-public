@@ -95,3 +95,11 @@ def test_rotation_seed_survives_destination_without_success(tmp_path, failed_pol
         rotated_from=dict(pilot_id="incumbent", run_id="old"),
     )))
     assert previous_trade_bounds(tmp_path, pilot)[0]["c0"] == anchor
+
+
+def test_unmanifested_partial_poll_and_seed_gzip_are_not_opened(tmp_path):
+    for table in ("trade_polls", "trade_watermarks"):
+        folder = tmp_path / table / "date=2026-11-21"
+        folder.mkdir(parents=True)
+        (folder / "orphan-0001.csv.gz").write_bytes(b"\x1f\x8b\x08\x00")
+    assert previous_trade_bounds(tmp_path, "p", ["c0"]) == ({}, {})
