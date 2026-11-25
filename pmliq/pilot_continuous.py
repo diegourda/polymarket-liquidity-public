@@ -508,7 +508,11 @@ class Session:
         self.paused_capture = False
         self.reconnect, self.heartbeat = clock() + 15, clock() + 10
         self.next_book = clock()
-        self.next_trade = {condition: clock() for condition in self.runner.markets}
+        self.next_trade = {
+            condition: clock()
+            for condition in self.runner.markets
+            if self.config.get("trade_polling_enabled", True)
+        }
         self.ending = False
         self.exit_requested = False
         self.boundary_stop = False
@@ -1036,25 +1040,30 @@ class Session:
             self.runner.needs_resync = True
             self.next_book = mono
             self.paused_capture = False
-        if "rotated_from" not in self.current:
-            self.runner.previous_capture_ends = {
-                condition: previous["capture_finished_at"]
-                for condition in self.runner.markets
-            }
-        elif "boundary_gap_after_seconds" in previous:
-            incumbent = self.contexts[previous["run_id"]]["runner"]
-            for condition in self.runner.markets:
-                if condition not in incumbent.last_poll:
-                    continue
-                restored = self.runner.previous_capture_ends.get(condition)
-                handoff = previous["capture_finished_at"]
-                if restored is None or utc_seconds(handoff) < utc_seconds(restored):
-                    self.runner.previous_capture_ends[condition] = handoff
-        self.runner.last_poll.clear()
-        self.runner.last_poll_started.clear()
-        self.runner.poll_window_unknown.clear()
-        self.runner.poll_window_reason.clear()
-        self.next_trade = {condition: mono for condition in self.runner.markets}
+        if self.config.get("trade_polling_enabled", True):
+            if "rotated_from" not in self.current:
+                self.runner.previous_capture_ends = {
+                    condition: previous["capture_finished_at"]
+                    for condition in self.runner.markets
+                }
+            elif "boundary_gap_after_seconds" in previous:
+                incumbent = self.contexts[previous["run_id"]]["runner"]
+                for condition in self.runner.markets:
+                    if condition not in incumbent.last_poll:
+                        continue
+                    restored = self.runner.previous_capture_ends.get(condition)
+                    handoff = previous["capture_finished_at"]
+                    if restored is None or utc_seconds(handoff) < utc_seconds(restored):
+                        self.runner.previous_capture_ends[condition] = handoff
+            self.runner.last_poll.clear()
+            self.runner.last_poll_started.clear()
+            self.runner.poll_window_unknown.clear()
+            self.runner.poll_window_reason.clear()
+        self.next_trade = {
+            condition: mono
+            for condition in self.runner.markets
+            if self.config.get("trade_polling_enabled", True)
+        }
         wait = [self.book_future] if self.book_future else []
         self.retiring.append((previous, wait))
         self.preparing, self.phase, self.pass_future = None, None, None
@@ -1164,7 +1173,7 @@ class Session:
                 self.runner.gap("missed_poll", "books_scheduler_overrun")
                 self.next_book = self.clock() + cadence
         waiting_to_cut = self.phase == "start" and self.pass_future.done()
-        if not waiting_to_cut:
+        if self.config.get("trade_polling_enabled", True) and not waiting_to_cut:
             for condition, due in sorted(
                 self.next_trade.items(), key=lambda item: item[1]
             ):
@@ -1216,7 +1225,9 @@ class Session:
             )
             self.next_book = self.clock()
             self.next_trade = {
-                condition: self.clock() for condition in self.runner.markets
+                condition: self.clock()
+                for condition in self.runner.markets
+                if self.config.get("trade_polling_enabled", True)
             }
             self.reconnect, self.heartbeat = self.clock() + 15, self.clock() + 10
             while not self.ending:
