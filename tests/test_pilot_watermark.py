@@ -1,6 +1,12 @@
+import json
+
 import pytest
 
-from pmliq.pilot_archive import advance_trade_watermark
+from pmliq.pilot_archive import advance_trade_watermark, previous_trade_bounds
+from pmliq.pilot_collect import Pilot, frozen_roster
+from pmliq.pilot_continuous_store import RunStore
+from pmliq.pilot_io import JobStorageLimit, Store
+from test_pilot import Clock, Socket, prepare
 
 
 def poll(start=10, end=20, **changes):
@@ -29,3 +35,39 @@ def test_capped_then_disconnected_success_retains_hole_until_backfill():
     assert advance_trade_watermark(watermark, poll(start=20, end=30)) == watermark
     assert advance_trade_watermark(watermark, poll(start=10, end=40)) == poll(end=40)["poll_window_end"]
     assert advance_trade_watermark(None, poll()) == poll()["poll_window_end"]
+
+
+@pytest.mark.parametrize("continuous", [False, True])
+def test_cap_discard_rewinds_live_and_disk_watermarks(tmp_path, continuous):
+    client, config = prepare(tmp_path)
+    pilot = config["pilot_id"]
+    store = (RunStore(tmp_path, pilot, 2_000_000_000, 73728) if continuous else
+             Store(tmp_path, pilot, flush_seconds=10**9, job_cap=73728))
+    frozen, _ = frozen_roster(tmp_path, pilot)
+    clock = Clock()
+    runner = Pilot(store, frozen, config, "run", client,
+                   clock.mono, clock.wall, clock.sleep, Socket)
+    first = dict(poll(), run_id="run", pilot_id=pilot)
+    last = dict(poll(start=20, end=30), run_id="run", pilot_id=pilot)
+    runner.write("trade_polls", [first])
+    runner.write("fills", [dict(collected_at=last["collected_at"], trade_key="lost")])
+    runner.write("trade_polls", [last])
+    assert runner.last_successful_poll["c0"] == last["poll_window_end"]
+    with pytest.raises(JobStorageLimit):
+        store.flush()
+    assert store.counts["trade_polls"] == 2
+    assert store.counts["fills"] == 0
+    assert store.discarded_counts["fills"] == 1
+    assert runner.last_successful_poll["c0"] == first["poll_window_end"]
+    assert store.first_discard_at == last["collected_at"]
+    runner.record_trade_poll(dict(poll(start=20, end=40), condition_id="c1"))
+    assert "c1" not in runner.last_successful_poll
+    folder = tmp_path / "run_manifests"
+    folder.mkdir()
+    (folder / "run.json").write_text(json.dumps(dict(
+        run_id="run", pilot_id=pilot, started_at=first["collected_at"],
+        capture_finished_at=poll(end=50)["poll_window_end"],
+        discarded_row_counts=dict(store.discarded_counts),
+        storage_discard_started_at=store.first_discard_at,
+    )))
+    assert previous_trade_bounds(tmp_path, pilot)[0]["c0"] == first["poll_window_end"]

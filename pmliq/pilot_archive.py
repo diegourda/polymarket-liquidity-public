@@ -63,7 +63,11 @@ def previous_trade_bounds(root, pilot_id, conditions=()):
         if not condition:
             continue
         conditions.add(condition)
-        end = advance_trade_watermark(result.get(condition), row)
+        run = runs.get(row.get("run_id"), {})
+        cutoff = run.get("storage_discard_started_at")
+        if not cutoff and any(run.get("discarded_row_counts", {}).values()):
+            continue
+        end = advance_trade_watermark(result.get(condition), row, cutoff)
         if end is not None:
             result[condition] = end
             reasons[condition] = "previous_market_poll_end"

@@ -228,12 +228,13 @@ class Pilot:
         self.previous_capture_ends, self.previous_capture_end_reasons = (
             previous_trade_bounds(store.root, config["pilot_id"], self.markets)
         )
-        self.last_successful_poll = {
+        self.watermark_initial = {
             condition: end
             for condition, end in self.previous_capture_ends.items()
             if self.previous_capture_end_reasons[condition]
             == "previous_market_poll_end"
         }
+        self.watermark_polls = []
         self.poll_window_unknown = {}
         self.poll_window_reason = {}
         self.last_poll_started = {}
@@ -315,13 +316,20 @@ class Pilot:
                     self.record_trade_poll(row)
 
     def record_trade_poll(self, row):
-        condition = row.get("condition_id")
-        if not condition:
-            return
-        previous = self.last_successful_poll.get(condition)
-        end = advance_trade_watermark(previous, row)
-        if end is not None:
-            self.last_successful_poll[condition] = end
+        if row.get("condition_id"):
+            self.watermark_polls.append(dict(row))
+
+    @property
+    def last_successful_poll(self):
+        result = dict(self.watermark_initial)
+        disk = getattr(self.store, "disk", self.store)
+        cutoff = disk.first_discard_at
+        for row in list(self.watermark_polls):
+            condition = row["condition_id"]
+            end = advance_trade_watermark(result.get(condition), row, cutoff)
+            if end is not None:
+                result[condition] = end
+        return result
 
     def base(self, at=None):
         return dict(
@@ -1694,6 +1702,7 @@ def pilot(
             errors=runner.errors,
             row_counts=dict(runner.counts),
             discarded_row_counts=dict(store.discarded_counts),
+            storage_discard_started_at=store.first_discard_at,
             excluded_markets=store.state["excluded"],
             raw_bytes=store.state["raw_bytes"],
             actual_duration_seconds=wall() - utc_seconds(started),

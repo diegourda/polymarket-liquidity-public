@@ -58,6 +58,7 @@ MANIFEST_ONLY = {
     "capture_finished_basis",
     "capture_end_observed_at",
     "capture_end_observed_mono_ns",
+    "storage_discard_started_at",
 }
 
 
@@ -1052,7 +1053,6 @@ class Session:
                 ]
                 if successful:
                     bound = min(successful, key=utc_seconds)
-                    self.runner.last_successful_poll[condition] = bound
                     reason = "previous_market_poll_end"
                 else:
                     restored = (
