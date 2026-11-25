@@ -312,6 +312,20 @@ def test_overflow_recovery_rejects_queued_frames_before_last_loss(runner, alread
     assert len(records(runner, "ws_token_recovery")) == 1
 
 
+@pytest.mark.parametrize("message", ["", "socket is None", "x" * 250])
+def test_socket_error_message_reaches_existing_json_details(runner, message):
+    socket = MarketSocket(["t0"])
+    socket.error(None, AttributeError(message))
+    runner.process_events(socket.drain())
+    event = next(
+        row for row in records(runner, "ws_events") if row["event_type"] == "ws_error"
+    )
+    gap = next(row for row in records(runner, "gaps") if row["gap_type"] == "ws_error")
+    expected = dict(type="AttributeError", status=None, message=message[:200])
+    assert json.loads(event["details"]) == expected
+    assert json.loads(gap["reason"]) == expected
+
+
 def test_subscription_changes_failures_and_close_intent():
     socket = MarketSocket(["b", "a"])
     sent = []

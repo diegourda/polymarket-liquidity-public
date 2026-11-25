@@ -247,6 +247,28 @@ Planned sampling never opens an incident; a planned shutdown callback is not
 automatically an unplanned drop/fallback. A coincident remote close still cannot
 be causally ruled out from a local-close request alone.
 
+`ws_error` payloads include `type`, nullable HTTP `status`, and `message`
+(`str(error)[:200]`, possibly empty). The same JSON is retained in
+`ws_events.details` and `gaps.reason`; no CSV columns or raw frame schemas change.
+Historical payloads without `message` have unknown exception text.
+
+Continuous token-set reconnects reset the 15-second retry timer at the fresh
+attempt. An expired timer from the previous connection must not immediately
+close a handshaking replacement. In websocket-client 1.8.0, such a local close
+can cause a failed subscription (`WebSocketConnectionClosedException`) followed
+by `AttributeError` when the handshake thread dereferences the cleared socket.
+The retry interval is not extended indefinitely: a still-disconnected attempt
+can be replaced after 15 seconds. This does not eliminate genuine transport loss.
+
+"WS states invalid until checkpoint" does not discard subsequent evidence:
+raw frames and selected `book_events` remain archived (`reconstruction_validated`
+is always false); WS snapshot quotes carry `ws_resync_required=true` for pending
+tokens. REST fallback snapshots remain independently usable subject to their own
+quality flags. Only a valid REST snapshot on the same stable connected socket,
+without newer loss during the request, clears each token's operational resync
+flag. A reconnect or WS snapshot alone does not prove continuous reconstruction
+or recover events missed during the outage.
+
 Reconnect gaps/events and REST requests/quotes link all relevant still-open
 incident IDs. Recovery is per token: a valid REST snapshot is distinct from WS
 traffic and from clearing the collector's operational resync flag. Clear requires
