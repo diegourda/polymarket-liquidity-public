@@ -22,7 +22,7 @@ import requests
 from .collect import CLOB, GAMMA, market_category, parse_trade
 from .history import previous_rows
 from .pilot_budget import allowed, budget_usage
-from .pilot_archive import previous_capture_ends
+from .pilot_archive import advance_trade_watermark, trade_history
 from .pilot_config import DEFAULT_CONFIG, load_config
 from .pilot_clock import HTTPDates, sample_clock
 from .pilot_io import (
@@ -225,9 +225,12 @@ class Pilot:
         self.last_fee_settings = {}
         self.unknown_fee_settings = set()
         self.last_poll = {}
-        self.previous_capture_ends = previous_capture_ends(
-            store.root, config["pilot_id"]
-        )
+        (
+            self.previous_capture_ends,
+            self.previous_capture_end_reasons,
+            self.watermark_initial,
+        ) = trade_history(store.root, config["pilot_id"], self.markets)
+        self.watermark_polls = []
         self.poll_window_unknown = {}
         self.poll_window_reason = {}
         self.last_poll_started = {}
@@ -304,6 +307,37 @@ class Pilot:
     def write(self, table, rows, control=False):
         with self.write_lock:
             self.store.write(table, rows, self.run_id, control=control)
+            if table == "trade_polls":
+                for row in rows:
+                    self.record_trade_poll(row)
+
+    def record_trade_poll(self, row):
+        if row.get("condition_id"):
+            self.watermark_polls.append(dict(row))
+
+    def trade_watermark_state(self):
+        result = dict(self.watermark_initial)
+        reasons = {
+            condition: self.previous_capture_end_reasons.get(
+                condition, "previous_market_poll_end"
+            )
+            for condition in result
+        }
+        disk = getattr(self.store, "disk", self.store)
+        cutoff = disk.first_discard_at
+        for row in list(self.watermark_polls):
+            condition = row["condition_id"]
+            previous = result.get(condition)
+            end = advance_trade_watermark(previous, row, cutoff)
+            if end is not None:
+                result[condition] = end
+                if end != previous:
+                    reasons[condition] = "previous_market_poll_end"
+        return result, reasons
+
+    @property
+    def last_successful_poll(self):
+        return self.trade_watermark_state()[0]
 
     def base(self, at=None):
         return dict(
@@ -856,7 +890,9 @@ class Pilot:
                 if window_unknown
                 else "previous_poll"
                 if condition in self.last_poll
-                else "previous_capture_end"
+                else self.previous_capture_end_reasons.get(
+                    condition, "previous_capture_end"
+                )
             ),
         )
         previous_attempt = self.last_poll_started.get(
@@ -1674,6 +1710,7 @@ def pilot(
             errors=runner.errors,
             row_counts=dict(runner.counts),
             discarded_row_counts=dict(store.discarded_counts),
+            storage_discard_started_at=store.first_discard_at,
             excluded_markets=store.state["excluded"],
             raw_bytes=store.state["raw_bytes"],
             actual_duration_seconds=wall() - utc_seconds(started),

@@ -77,6 +77,7 @@ class Store:
         self.counts, self.discarded_counts = Counter(), Counter()
         self.covered_tokens = set()
         self.cap_exceeded = False
+        self.discard_started_at = {}
         self.cap_error = StopPilot("raw_size_cap_2GB")
         self.state["raw_bytes"] = sum(
             max(p.stat().st_size, p.stat().st_blocks * 512)
@@ -115,10 +116,31 @@ class Store:
         with self.lock:
             self._buffer(table, rows, run_id, control)
 
+    @property
+    def first_discard_at(self):
+        with self.lock:
+            return min(
+                list(self.discard_started_at.values()), key=utc_seconds, default=None
+            )
+
+    def note_discard(self, rows, run_id):
+        with self.lock:
+            times = [
+                row["collected_at"] + "T00:00:00Z"
+                if len(row["collected_at"]) == 10
+                else row["collected_at"]
+                for row in rows
+            ]
+            if run_id in self.discard_started_at:
+                times.append(self.discard_started_at[run_id])
+            if times:
+                self.discard_started_at[run_id] = min(times, key=utc_seconds)
+
     def _buffer(self, table, rows, run_id, control):
         if not rows:
             return
         if self.cap_exceeded and not control:
+            self.note_discard(rows, run_id)
             raise type(self.cap_error)(str(self.cap_error))
         partitions = {}
         for row in rows:
@@ -154,6 +176,7 @@ class Store:
                     self.cap_error = exc
                     for discarded in list(self.pending):
                         if not discarded[-1]:
+                            self.note_discard(self.pending[discarded], discarded[2])
                             self.discarded_counts[discarded[0]] += len(
                                 self.pending.pop(discarded)
                             )

@@ -210,6 +210,8 @@ class ContinuousPilot(Pilot):
                 store = self.destinations.get(run_id, self.store)
                 row["pilot_id"] = store.disk.pilot_id
                 store.write(table, [row], run_id, control)
+                if table == "trade_polls":
+                    self.record_trade_poll(row)
 
     def receipt_run(self, row, table=None):
         forced = getattr(self.local, "settings_run", None)
@@ -912,6 +914,9 @@ class Session:
     def activate_rotation(self, context, boundary):
         old, new = self.runner, context["runner"]
         old_store = self.store
+        new.store.flush()
+        old_store.disk.discard_started_at.update(new.store.disk.discard_started_at)
+        new.store.disk.discard_started_at = old_store.disk.discard_started_at
         old_store.state["last_job_end"] = boundary
         old_store.save()
         new.error_counts.update(old.error_counts)
@@ -1015,6 +1020,7 @@ class Session:
             self.current["exit_at_boundary"] = True
             self.ending = True
             return
+        self.store.flush()
         previous = self.current
         context = self.contexts[self.preparing["run_id"]]
         if context is not self.active_context:
@@ -1041,24 +1047,65 @@ class Session:
             self.next_book = mono
             self.paused_capture = False
         if self.config.get("trade_polling_enabled", True):
-            if "rotated_from" not in self.current:
-                self.runner.previous_capture_ends = {
-                    condition: previous["capture_finished_at"]
-                    for condition in self.runner.markets
-                }
-            elif "boundary_gap_after_seconds" in previous:
-                incumbent = self.contexts[previous["run_id"]]["runner"]
-                for condition in self.runner.markets:
-                    if condition not in incumbent.last_poll:
-                        continue
-                    restored = self.runner.previous_capture_ends.get(condition)
-                    handoff = previous["capture_finished_at"]
-                    if restored is None or utc_seconds(handoff) < utc_seconds(restored):
-                        self.runner.previous_capture_ends[condition] = handoff
+            incumbent = self.contexts[previous["run_id"]]["runner"]
+            watermarks = (
+                incumbent.trade_watermark_state(),
+                self.runner.trade_watermark_state(),
+            )
+            for condition in self.runner.markets:
+                successful = [
+                    (history[condition], reasons[condition])
+                    for history, reasons in watermarks
+                    if condition in history
+                ]
+                if successful:
+                    bound, reason = min(
+                        successful, key=lambda item: utc_seconds(item[0])
+                    )
+                else:
+                    restored = (
+                        self.runner.previous_capture_ends.get(condition)
+                        if "rotated_from" in self.current
+                        else None
+                    )
+                    bound = restored or previous["capture_finished_at"]
+                    reason = "previous_capture_end"
+                self.runner.previous_capture_ends[condition] = bound
+                self.runner.previous_capture_end_reasons[condition] = reason
             self.runner.last_poll.clear()
             self.runner.last_poll_started.clear()
             self.runner.poll_window_unknown.clear()
             self.runner.poll_window_reason.clear()
+        elif "rotated_from" in self.current:
+            incumbent = self.contexts[previous["run_id"]]["runner"]
+            for condition, end in incumbent.previous_capture_ends.items():
+                self.runner.previous_capture_ends.setdefault(condition, end)
+                self.runner.previous_capture_end_reasons.setdefault(
+                    condition,
+                    incumbent.previous_capture_end_reasons.get(
+                        condition, "previous_capture_end"
+                    ),
+                )
+        seeds = [
+            dict(
+                **self.runner.base(boundary),
+                condition_id=condition,
+                watermark_end=end,
+                watermark_reason=self.runner.previous_capture_end_reasons.get(
+                    condition, "previous_capture_end"
+                ),
+            )
+            for condition, end in self.runner.previous_capture_ends.items()
+            if condition in self.runner.markets
+        ]
+        self.store.write(
+            "trade_watermarks", seeds, self.current["run_id"], control=True
+        )
+        self.store.flush()
+        self.runner.watermark_initial = {
+            row["condition_id"]: row["watermark_end"] for row in seeds
+        }
+        self.runner.watermark_polls.clear()
         self.next_trade = {
             condition: mono
             for condition in self.runner.markets

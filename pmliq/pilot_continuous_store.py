@@ -28,6 +28,7 @@ class RunStore(Store):
     def write(self, table, rows, run_id, control=False):
         self.run_order.setdefault(run_id, len(self.run_order))
         if not control and run_id in self.run_cap_errors:
+            self.note_discard(rows, run_id)
             self.discarded_counts[table] += len(rows)
             self.run_discarded[run_id][table] += len(rows)
             raise JobStorageLimit(str(self.run_cap_errors[run_id]))
@@ -66,6 +67,7 @@ class RunStore(Store):
                             not isinstance(exc, JobStorageLimit)
                             or discarded[2] == run_id
                         ):
+                            self.note_discard(self.pending[discarded], discarded[2])
                             count = len(self.pending.pop(discarded))
                             self.discarded_counts[discarded[0]] += count
                             self.run_discarded[discarded[2]][discarded[0]] += count
@@ -105,6 +107,7 @@ class RunStore(Store):
     def discard_pending(self):
         for key in list(self.pending):
             if not key[-1]:
+                self.note_discard(self.pending[key], key[2])
                 count = len(self.pending.pop(key))
                 self.discarded_counts[key[0]] += count
                 self.run_discarded[key[2]][key[0]] += count
@@ -254,6 +257,7 @@ class ContinuousStore:
                         and self.error is not None
                         and not isinstance(self.error, StopPilot)
                     ):
+                        self.disk.note_discard(rows, run_id)
                         self.rejected[run_id][table] += len(rows)
                         return
                     self.disk.write(table, rows, run_id, control)
@@ -264,6 +268,7 @@ class ContinuousStore:
             try:
                 self.submit(persist, size=0 if control else size)
             except JobStorageLimit:
+                self.disk.note_discard(rows, run_id)
                 self.run_queued[run_id] -= size
                 self.rejected[run_id][table] += len(rows)
                 raise
@@ -363,6 +368,7 @@ class ContinuousStore:
                 discarded_row_counts=dict(
                     self.disk.run_discarded[run_id] + self.rejected[run_id]
                 ),
+                storage_discard_started_at=self.disk.first_discard_at,
                 raw_bytes=self.disk.state["raw_bytes"],
                 coverage_tokens_with_quotes=sorted(covered),
                 coverage_tokens_without_quotes=sorted(set(tokens) - covered),

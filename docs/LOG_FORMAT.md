@@ -25,7 +25,9 @@ longer than the requested span, preparation starts immediately. B is sampled
 on the collector after applying the successor START pass, once incumbent trade
 polls have completed. New trade submissions briefly wait for those polls;
 WS/book acquisition continues. At B, old capture end equals new capture start;
-new polls use B as `previous_capture_end` at healthy handoffs. `--minutes` is a
+new polls use each market's last successful poll-window end as
+`previous_market_poll_end`, falling back to B as `previous_capture_end` only
+without a successful market poll. `--minutes` is a
 per-logical-run capture target, not a session duration. A missed target keeps
 acquisition admitted until B for up to five additional minutes, never beyond
 the 30-minute capture ceiling, approved `end_utc`, storage caps or STOP. The
@@ -40,11 +42,12 @@ when a scheduled cutoff is used, without rewriting original receipt timestamps;
 no new book/trade polls are scheduled. Raw WS/HTTP and transport evidence continue
 to be archived under the incumbent until B, subject to the same caps. The next
 run resumes admission with explicit `planned_job_boundary` gap bounds, resync
-required, and trade backfill from the incumbent's actual capture end. On rotation,
-markets actually polled by the incumbent retain the earlier of that bound and
-restored destination history. Markets without an incumbent poll (including
-markets excluded throughout capture) keep restored destination history or the
-existing explicitly unknown bound; roster membership alone is not coverage. Late
+required, and trade backfill from each market's last successful admitted poll.
+On rotation, retain the earlier successful per-market bound from the incumbent
+and destination so older destination history is not skipped. Failed, truncated
+or unadmitted polls do not advance this bound. Only without either successful
+bound use restored destination capture history, or the incumbent capture end;
+the `previous_capture_end` reason identifies this fallback, not trade coverage. Late
 normalized receipts inside the gap remain excluded/countable even after B;
 unadmitted fills do not poison the in-process dedupe set. This fallback does not
 end the session merely because a logical target was missed. Approved-window
@@ -386,9 +389,39 @@ Existing files are never retrofitted. Checkpoints use normal buffering/caps;
 if discarded, immutable observations and transitions remain the recovery source.
 
 `fills` and `trade_polls` add `poll_window_start_unknown` (boolean) and
-`poll_window_start_reason` (`previous_capture_end`, `previous_poll`, or
-`unknown_previous_capture_end`). Each condition's first poll uses its latest
-prior manifest capture end among jobs that actually polled that condition.
+`poll_window_start_reason` (`previous_market_poll_end`, `previous_capture_end`,
+`previous_poll`, or `unknown_previous_capture_end`). Each condition's first poll
+uses its contiguous per-market watermark W. One shared pure transition is used
+live and in recovery: advance to `poll_window_end` only with no `error_type` or
+`failed_page`, explicit `possibly_truncated=false`, `window_start_reached=true`,
+and `poll_window_start <= W` when W is known. The first qualifying poll seeds
+an unknown W. Disconnected successes leave W unchanged. Recovery streams runs
+in manifest-start order, then immutable parts in their persisted write order;
+within each market this matches live poll serialization. Cadence/attempt state
+remains separate and unchanged. Only
+parts whose filename run ID has a manifest for this pilot are opened, for both
+polls and control seeds. Unmanifested partial gzip files are not read. Without a
+successful market poll, use the latest prior manifest capture end, including
+for never-polled roster markets, and record `previous_capture_end`. Historical
+rows missing the truncation flag are not treated as proven successful polls.
+
+`trade_watermarks` contains durable boundary/rotation control seeds: normal
+pilot/run/collection fields plus `condition_id`, `watermark_end`, and
+`watermark_reason` (the existing start-reason values). The incumbent writer is
+flushed before transfer; seeds are flushed in the destination before new polls
+are scheduled. Each run's seeds are replayed before its polls and
+take precedence over capture-end fallback, including when the destination has
+no successful polls. Seeds without a run manifest are ignored, not trusted.
+
+The existing manifest `discarded_row_counts` is the discard marker. New
+`storage_discard_started_at` records the earliest `collected_at` among discarded
+buffered rows, conservatively covering polls persisted ahead of discarded fills
+in the same flush. Polls collected at or after that cutoff cannot advance W.
+Generic date-only rows conservatively use the beginning of their UTC day.
+Live watermarks are replayed against the cutoff, rewinding tentative advances;
+all markets then freeze for the rest of this process/session, across rotation.
+Subsequent manifests inherit the cutoff. Legacy manifests with nonzero discard
+counts but no timestamp contribute no poll advances. Control seeds remain usable.
 Unknown history falls back to the current poll start and is flagged, never
 silently treated as gap coverage. Subsequent successful polls keep the existing
 within-job watermark. The lower bound is the pagination stopping target, not
@@ -407,8 +440,9 @@ Optional `trade_polling_enabled` defaults to true. Explicit false is echoed in
 each run's manifest config/hash and intentionally omits Data API requests,
 `fills` and `trade_polls`; missing rows are not evidence of zero trades. Neither
 poll watermarks nor same-directory continuous trade-history bounds advance while
-disabled. A later enabled run uses prior actual poll participation, not deferred
-run ends, for the first-poll backfill target. Existing page-cap/truncation limits
+disabled. A later enabled run uses each market's last successful poll, not deferred
+run ends, for its backfill target; the capture-end fallback applies only when
+there is no successful market history. Existing page-cap/truncation limits
 still apply. CLOB books, WS, settings, stop rules and rotation config equality
 are unchanged. The passive `data_trades` HTTP-date summary has zero observations
 when no trade request has been made in that process.

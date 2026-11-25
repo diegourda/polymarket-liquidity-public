@@ -161,12 +161,13 @@ def test_direct_disabled_trades_is_noop_before_http_or_poll_state(tmp_path):
 
 
 @pytest.mark.parametrize("deferred_mode", ["single", "continuous"])
-def test_reenabled_poll_backfills_from_last_polled_capture_end(tmp_path, deferred_mode):
+def test_reenabled_poll_backfills_from_last_successful_market_poll(
+    tmp_path, deferred_mode
+):
     config, clock, client = fixture(tmp_path)
     enabled_path = config_file(tmp_path, config, True)
     execute(tmp_path, clock, client, enabled_path, "single")
-    prior = manifests(tmp_path)[0]
-    expected = {"c0": prior["capture_finished_at"]}
+    expected = {"c0": previous_rows(tmp_path, "trade_polls")[-1]["poll_window_end"]}
     assert previous_capture_ends(tmp_path, config["pilot_id"]) == expected
     old_polls = len(previous_rows(tmp_path, "trade_polls"))
     disabled_path = config_file(tmp_path, config, False)
@@ -183,6 +184,6 @@ def test_reenabled_poll_backfills_from_last_polled_capture_end(tmp_path, deferre
     ]
     assert resumed
     assert resumed[0]["poll_window_start"] == expected["c0"]
-    assert resumed[0]["poll_window_start_reason"] == "previous_capture_end"
+    assert resumed[0]["poll_window_start_reason"] == "previous_market_poll_end"
     assert resumed[0]["poll_window_start_unknown"] == "False"
     assert int(resumed[0]["page_cap"]) == config["trade_backfill_page_cap"]
