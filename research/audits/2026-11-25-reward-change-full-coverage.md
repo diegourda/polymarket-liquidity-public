@@ -4,6 +4,8 @@
 
 Gate 0 remains **OPEN**. This checks the registered **post** book and deduplicated-fill count floors, not eligibility for any analysis. It does not assess matched-clock baseline or shared support, fill-horizon matching, complete terms/news/lifecycle screening, interior sensitivity, or a contrast's condition/cluster minimum. No spreads, depths, prices, sizes, markouts, or treated–comparator contrasts were computed.
 
+**25 November Gate 0 postscript.** The [Gate 0 decision](../decisions/2026-11-25-gate0-reward-change.md) supersedes any reading of these counts as eligibility. It records that post-reset `data-b/` reward changes at `2026-11-25T08:19:57Z` disqualify all four Event 2 cuts and the linked raise in the `[6,24h)` windows. The original count table below is preserved as the historical coverage-only output; it is not an outcome-read authorization. “Post-rollout” wording anywhere in the legacy artifacts means only **post-13:30 scheduled boundary**, not an observed ExchangeV3 rollout.
+
 ## Windows and exclusions
 
 - Event 1 uses the frozen YES event clocks and the scheduled 13:30 UTC boundary, with primary and hourly diagnostics, secondary bins, the separate post-boundary segment, and the reported 13:00–14:00 rollout-mask sensitivity. The scheduled bins stay fixed; capture used in Event 1 cells for the six conditions and their aligned candidates stops at **24 November 10:20:45.24 UTC**. The 24–48 h bin is unavailable.

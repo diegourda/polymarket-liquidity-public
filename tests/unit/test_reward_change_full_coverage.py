@@ -7,7 +7,10 @@ from scripts.reward_change_full_coverage import (
     RESTART,
     STOP1,
     assess_window,
+    comparator_exclusion,
     complete_hourly_inventory,
+    exclusion_times,
+    registered_change_exclusion,
     trade_poll_flagged,
     utc,
     windows,
@@ -97,3 +100,53 @@ def test_successful_fallback_trade_poll_has_unknown_earlier_bound():
         poll | {"poll_window_start_reason": "unknown_previous_capture_end"}
     )
     assert trade_poll_flagged(poll | {"poll_window_start_unknown": "True"})
+
+
+def test_registered_event_two_uses_first_post_reset_change_not_treatment_row():
+    cid = "0xc2ea0e9bbe2da497f533cb1fecf389410c2095b1153b602fb81a7662f6ba7830"
+    t0 = utc("2026-11-24T10:50:24.365479Z")
+    later = utc("2026-11-25T08:19:57.089667Z")
+    times = exclusion_times(
+        {
+            "public-postchange-20261123": {cid: [t0]},
+            "public-postchange-20261123b": {cid: [later]},
+        }
+    )
+    assert registered_change_exclusion(times, cid, t0) == later
+
+
+def test_registered_event_two_without_later_change_is_not_excluded_by_treatment_row():
+    cid = "0x9b786700f51dc9540f016267a69245616f53e93563de3fc5a1ac3a16f66310c4"
+    t0 = utc("2026-11-24T10:50:24.429677Z")
+    times = exclusion_times({"public-postchange-20261123": {cid: [t0]}})
+    assert registered_change_exclusion(times, cid, t0) is None
+
+
+def test_comparator_uses_earliest_raw_settings_row_across_pilot_reset():
+    cid = "0x33b2636d05ee172f370049ccc84d185aedf23cc893f4c82e7997e13ecc29c704"
+    first = utc("2026-11-23T14:23:23.534082Z")
+    later = utc("2026-11-25T04:35:56.795212Z")
+    times = exclusion_times(
+        {
+            "public-postchange-20261123": {cid: [first]},
+            "public-postchange-20261123b": {cid: [later]},
+        }
+    )
+    assert comparator_exclusion(times, cid) == first
+
+
+def test_event_two_post_reset_reward_change_invalidates_containing_bin():
+    t0 = utc("2026-11-24T10:50:24.365479Z")
+    later = utc("2026-11-25T08:19:57.089667Z")
+    result = assess_window(
+        windows(2, t0)["6-24h"],
+        event=2,
+        t=t0,
+        excluded=later,
+        books={},
+        receipts={},
+        fills=[],
+        capture=[(RESTART, CLOSE)],
+        outages=[],
+    )
+    assert result["post_count_gates"] == "insufficient_exclusion"

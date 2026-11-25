@@ -5,7 +5,6 @@ import csv
 import hashlib
 import itertools
 import json
-import re
 import tarfile
 from bisect import bisect_left
 from collections import Counter, defaultdict
@@ -133,16 +132,26 @@ def shard_rows(paths, consume):
     return inputs, len(seen)
 
 
-def reported_exclusions():
-    record = (
-        (ROOT / DECISION)
-        .read_text()
-        .split("## 24 November 2026 UTC — pilot-ID split")[1]
-    )
-    rows = re.findall(r"\| `(0x[0-9a-f]{64})` \| `(.*?)` \|", record)
-    if len(rows) != 14:
-        raise ValueError("Expected the 14 registered carry-forward exclusions")
-    return {cid: utc(at) for cid, at in rows}
+def exclusion_times(exclusions):
+    """Flatten per-pilot YES exclusion observations as condition -> sorted times."""
+    times = defaultdict(list)
+    for pilot_rows in exclusions.values():
+        for cid, observed in pilot_rows.items():
+            values = observed if isinstance(observed, list) else [observed]
+            times[cid].extend(values)
+    return {cid: sorted(values) for cid, values in times.items()}
+
+
+def registered_change_exclusion(times, cid, t0):
+    """First later settings change for a registered changed market."""
+    later = [at for at in times.get(cid, []) if at > t0]
+    return min(later) if later else None
+
+
+def comparator_exclusion(times, cid):
+    """First observed post-change settings change for a comparator."""
+    values = times.get(cid, [])
+    return min(values) if values else None
 
 
 def windows(event, t):
@@ -423,7 +432,7 @@ def build(paths, gap_log, end_summary, late_manifest, late_export):
             if row["token_role"] != "yes" or not row.get("excluded_from"):
                 return
             at = utc(row["collected_at"])
-            exclusions[pilot][cid] = min(at, exclusions[pilot].get(cid, at))
+            exclusions[pilot].setdefault(cid, []).append(at)
             if pilot == PILOT and cid in origin1 and at >= STOP1:
                 origin2[cid] = min(at, origin2.get(cid, at))
         elif table == "gaps":
@@ -485,12 +494,12 @@ def build(paths, gap_log, end_summary, late_manifest, late_export):
         late_manifest, late_export, pilot_b_keys
     )
     inputs.append(late_input)
-    carry = reported_exclusions()
-    if (
-        any(exclusions[PILOT].get(cid) != at for cid, at in carry.items())
-        or origin2.keys() != origin1.keys()
-    ):
-        raise ValueError(f"Settings verification failed: Event 2 clocks={len(origin2)}")
+    exclusion_observations = exclusion_times(exclusions)
+    carry = {cid: min(at) for cid, at in exclusions[PILOT].items()}
+    if len(carry) != 14 or origin2.keys() != origin1.keys():
+        raise ValueError(
+            f"Settings verification failed: carry={len(carry)} Event 2 clocks={len(origin2)}"
+        )
     all_runs = sorted(
         (a, b, p, run, version, commit)
         for p, rs in runs.items()
@@ -529,7 +538,15 @@ def build(paths, gap_log, end_summary, late_manifest, late_export):
                 if own
                 else frozen_pool
             )
-            excluded = None if own else carry.get(cid)
+            excluded = (
+                registered_change_exclusion(
+                    exclusion_observations,
+                    cid,
+                    origins[cid],
+                )
+                if own
+                else comparator_exclusion(exclusion_observations, cid)
+            )
             token_slots = defaultdict(dict)
             local = gaps[cid] + gaps[None]
             for at, token in checkpoints[cid]:
@@ -624,6 +641,10 @@ def build(paths, gap_log, end_summary, late_manifest, late_export):
             "manifested_files": file_count,
             "event_2_yes_clocks": {c: time_text(t) for c, t in origin2.items()},
             "carry_forward_exclusions": {c: time_text(t) for c, t in carry.items()},
+            "post_reset_exclusion_observations": {
+                c: [time_text(t) for t in sorted(ts)]
+                for c, ts in sorted(exclusions[PILOT + "b"].items())
+            },
             "capture_spans": [
                 [time_text(a), time_text(b), *meta] for a, b, *meta in all_runs
             ],

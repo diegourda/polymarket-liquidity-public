@@ -1,5 +1,9 @@
 # STATUS
 
+## 25 November 2026 UTC — reward-change Gate 0 decision
+
+Poke decided under Diego's delegation that Gate 0 remains **OPEN** for the reward-change event study. The [Gate 0 decision and pre-outcome amendments](decisions/2026-11-25-gate0-reward-change.md) adopt the [independent review](audits/2026-11-25-gate0-independent-review-reward-change.md): no outcome read is authorized. Event 1 does not meet the registered three-cut coverage minimum; Event 2 is contaminated by further reward changes inside `[6,24h)`; data rights remain owner-scoped internal use, not permission. The amendments define exposure as a reward-allocation replacement with a new displayed rate and relabel the 13:30 UTC boundary as a scheduled boundary, not an observed rollout.
+
 ## 24 November 2026 UTC — post-change pilot-ID split
 
 The [split deviation](decisions/2026-11-23-reward-change-event-study.md#24-november-2026-utc--pilot-id-split-and-eligibility-carry-forward) records the logger-reported 3.794 s WS/book gap and reconnect error, and carries forward all 14 old-pilot exclusions despite the new pilot's state reset. Gate 0 remains **OPEN**; coverage only.
