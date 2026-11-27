@@ -98,7 +98,7 @@ jobs:
             | tee capture-result.json
           if [ -e data/STOP.json ]; then echo "::error::STOP.json written"; exit 1; fi
       - name: Upload shard with SHA-256 manifest
-        if: always() && env.skip != 'true' && steps.meta.outputs.pilot_id != ''
+        if: always() && steps.meta.outputs.pilot_id != ''
         run: |
           shard="${{ steps.meta.outputs.pilot_id }}"
           tar -cf "$shard.tar" data

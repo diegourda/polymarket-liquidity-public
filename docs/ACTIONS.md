@@ -61,7 +61,7 @@ release, freezes up to 20 eligible treated markets (largest absolute rate
 moves, at most 3 per Gamma event family) and up to 40 stable rewarded
 comparators, with categories enriched from Gamma event tags where needed, then
 collects both outcome tokens. If roster screening finds no eligible primary
-rate event or fewer than 8 comparators, the run exits before collection. A manual run without a change stamp uses the legacy
+rate event or fewer than 8 comparators, the run exits before collection but still uploads the frozen roster, exclusion counts and archived Gamma responses as its evidence shard. A manual run without a change stamp uses the legacy
 generic roster and is not eligible for the registered stacked sample. Outside
 the band the change is recorded in the run artifact and the raw baselines only.
 
