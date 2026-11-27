@@ -10,7 +10,7 @@
 |---|---:|---|
 | Matching: at least 30 of 60 markets with at least 50% of deduplicated fills having both the registered prevailing and horizon states | **FAIL** | 0 of 60 markets passed. Overall 3,423 of 11,684 fills had both states. |
 | Cadence: median within-job REST interval at most 30 seconds for each collected token | **PASS** | 120 of 120 tokens covered; maximum within-job median was 20.719 seconds. |
-| Executability: at least 30 of 60 markets with Q=100 fillable on displayed depth in at least 50% of valid book states | **PASS** | 57 of 60 markets passed under the literal either-side reading; the same 57 also passed the stricter both-sides sensitivity. Depth hidden by the pilot band or level cap was classified as unknown, not insufficient. |
+| Executability: at least 30 of 60 markets with Q=100 fillable on displayed depth in at least 50% of valid book states | **PASS** | 57 of 60 markets passed under the literal either-side reading; the same 57 also passed the stricter both-sides sensitivity. Depth hidden by the pilot midpoint band was classified as unknown unless the band covered the side's full legal price range. |
 
 **Gate 1 therefore fails exactly as registered.** The binding failure is matching.
 
