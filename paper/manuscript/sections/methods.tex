@@ -10,7 +10,7 @@ each with its own measures:
 Question & Main measures\\
 \midrule
 Q1. Does the incentive increase \emph{displayed} liquidity? & $S$, $D(\delta)$\\
-Q2. Does it improve liquidity \emph{available to takers}? & $C(Q)$, $C^{\text{fee}}(Q)$, executable depth\\
+Q2. Does it improve liquidity \emph{available to takers}? & $C(Q)$, $C^{\text{fee}}(Q)$, resilience\\
 Q3. Does it improve provision \emph{after adverse selection}? & $r(h)$, $\lambda(h)$\\
 \bottomrule
 \end{tabular}
@@ -22,150 +22,216 @@ spread, without lowering $C(Q)$ for takers. A quote reward can raise $D(\delta)$
 (Q1) without raising depth that survives to execution (Q2). Each question is
 reported separately and no single index combines them. Null and mixed findings
 are admissible. While Gate~0 is open the paper states no treatment effect, no
-fee-versus-no-fee contrast and no conclusion about fill quality.
+fee-versus-no-fee contrast and no conclusion about fill quality. The
+fee-enabled and no-fee groups are sampling frames throughout, never treatments.
+
+Related equity-market work studies a change in the split of trading fees
+between liquidity suppliers and demanders~\cite{malinova2015} and contracted
+liquidity provision~\cite{anand2009,bessembinder2020}\claim{LIT-04}. Malinova and Park
+report that posted quotes adjusted after a change in fee composition while
+demanders' costs including fees did not~\cite{malinova2015}\claim{LIT-04}; this is why
+quoted measures and fee-inclusive costs are kept apart here.
 
 \subsection{Identification: the unresolved core}
 A difference in liquidity across markets is not an incentive effect. Markets
 with and without fees, or with and without quote rewards, differ in traders,
-event risk, information flow, horizon and category. The fee-enabled and no-fee
-strata in the pilot are a sampling frame for measurement, not treatment and
-control groups. The title question can be answered only through a policy change
-that moves one incentive while the other main conditions stay sufficiently
-stable, with a comparison group the change did not affect. The plan is to
-analyse one such change well, not several weakly.
-
-Two candidates are recorded in the policy ledger. Neither is yet a credible
+event risk, information flow, horizon and category. The title question can be
+answered only through a policy change that moves one incentive while the other
+main conditions stay sufficiently stable, with a comparison group the change
+did not affect. Three candidates are recorded; none is yet a credible
 experiment:
 \begin{itemize}
   \item \emph{January 2026 maker-rebate pool change} in 15-minute crypto
   markets (ledger MR-001, MR-002): the pool share moved from 100\% to 20\% of
   taker fees between the 9--11 and 12--18~January periods \epi{verified as
-  published}. Implementation, market-level activation, actual weights and
-  payouts are \epi{unknown}. Three changes fall within two weeks in the same
-  class: the taker fee (stated 5~January), the pool share (12~January) and a
-  switch from volume to fee weighting dated 19~January by a later archive. The
-  proposed comparison (successive contracts at the same underlying, UTC slot and
-  time to expiry) leaves about one weekend per rate. Verdict: not yet a
-  single-policy event. The 100\% to 20\% contrast is usable for Q2 only if
-  per-market activation, stable taker charges and quote rules, and historical
-  books for those contracts are verified. These conditions remain unresolved
-  in the \href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/audits/2026-11-21-january-rebate-pool-verification.md}{official-source audit of 21~November~2026}.
+  published}. Implementation, market-level activation, weights and payouts are
+  \epi{unknown}, and taker-fee and weighting changes fall within the same two
+  weeks\claim{INST-04}. Verdict: not yet a single-policy event; see the
+  \href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/audits/2026-11-21-january-rebate-pool-verification.md}{official-source audit of 21~November~2026}.
   \item \emph{November 2026 maker tiers} (ledger MR-A-2026-11-20): announced
-  effective
-  20~November 23:59~UTC \epi{verified as announced; rollout unknown}. Revised
-  taker fees and taker rebates (TF-A-, OTH-A-2026-11-20) were announced for the
-  same minute, and the exchange contract rollout is planned from 23~November.
-  Verdict: fails as a calendar event. Only a within-market comparison of
-  makers just above and below the 200{,}000 maker-score cutoff remains
-  plausible. It needs account-level scores that public data do not provide, and
-  it is exposed to bunching at the cutoff and to wallet migration.
+  effective 20~November 23:59~UTC \epi{verified as announced; rollout
+  unknown}, in the same minute as revised taker fees and taker rebates
+  (TF-A-, OTH-A-2026-11-20)\claim{INST-05}. Verdict: fails as a calendar event; a
+  within-market comparison at the 200{,}000 maker-score cutoff needs
+  account-level scores that public data do not provide.
+  \item \emph{Reward-allocation replacements of 23--25~November 2026}
+  (\S\ref{sec:reward-events}). These are the only candidates that move a
+  \emph{quote} reward. Gate~0 stayed closed on them.
 \end{itemize}
-Before either can be used, the affected markets, the implementation date,
-concurrent changes and a comparison group must be verified from primary
-records. A candidate that fails this is dropped rather than weakened. Neither candidate changes a quote reward, so neither ranks quote-based
-against fill-based incentives. At best each identifies the response to a change
-in fill-based terms, and the quote-versus-fill comparison stays open.
-October's NBA/NHL fee change is retained only as a policy and settlement audit
-in Appendix~\ref{app:october-audit}, with no liquidity comparison.
+Neither of the first two changes a quote reward, so neither ranks quote-based
+against fill-based incentives. October's NBA/NHL fee change is retained only
+as a policy and settlement audit in Appendix~\ref{app:october-audit}, with no
+liquidity comparison. A candidate that fails verification is dropped rather
+than weakened.
 
-\subsection{Data: public read-only collection pilot}
-\paragraph{Scope.} Polymarket public endpoints only: CLOB REST books,
-CLOB market WebSocket, Data API \texttt{/v2/trades}, Gamma metadata and CLOB
-fee fields. No accounts, credentials, orders or own-account data. Window:
-21~November~2026 12:00~UTC to 23~November~2026 12:00~UTC, chosen to lie in a
-single rule regime after the 20~November maker-tier cutover
-\epi{verified as announced, SRC-020, ledger MR-A-2026-11-20; rollout unknown} and before the planned 23~November
-exchange rollout \epi{planned; execution unknown}.
+\subsection{The 23--25 November reward changes and Gate~0}\label{sec:reward-events}
 
-\paragraph{Roster.} Up to 60 active binary markets frozen from one paginated
-Gamma snapshot before collection, by rule and without looking at books, fills
-or fees: up to 30 no-fee and 30 fee-enabled markets with 24-hour volume of at
-least 5{,}000~USDC, taken by top-volume rank within each category. Both outcome tokens are collected. The rule, list and SHA-256 hash are
-in an immutable manifest; a first freeze that truncated the snapshot is kept
-as superseded.
+\paragraph{The events.} In the pilot's final settings pass, six roster markets
+showed new reward allocations with a new start date and a new displayed daily
+rate: five cuts and one raise, with fee settings, minimum size and maximum
+spread unchanged \epi{observed in settings rows}\claim{EV-01}. The last old-terms poll was at
+about 10:38~UTC and the first new-terms poll at about 11:28~UTC on
+23~November (\S\ref{sec:poll-bounds})\claim{CLK-05}. Five of the six markets are linked
+AI/Millennium-Prize questions and form one event cluster\claim{EV-01}. The event is
+described as a reward-allocation replacement with a new daily rate
+(\S\ref{sec:definitions}), not as a rate cut with a known activation time.
+The same six markets changed again on 24~November (Event~2: four cuts and two
+raises, bracketed by polls at 10:20:45 and 10:50:24~UTC)\claim{CLK-06}, and five of them
+changed a third time at 25~November 08:19:57~UTC\claim{EV-02}.
 
-\paragraph{Exploratory forward-roster check.} Under the unchanged Geopolitics
-clause rules (the v2 builder), no fee/zero pair forms among the coded markets
-across all 167 CLOB-positive Geopolitics conditions (8 inside the 626 cohort,
-159 outside) \epi{verified within committed summaries; not independently
-replayed}. Only 70 of 347 prior annotations pass the compatibility builder;
-155 of 159 outside-cohort conditions remain unresolved, including 130 for
-insufficient outcome referent. This is a limit of the rules, not proof of
-no overlap or a general claim about category matching. The separate
-non-Geopolitics v3 pair is retained only as a finished smoke test, not
-recurring collection; the original v1 freeze is unchanged and subsequent
-passes are exploratory. This is a feasibility finding for these rules and
-the census/review date of 22~November~2026, not a fee effect or liquidity
-outcome. A positive fee setting is not evidence of a fee paid. Gate~0
-remains open; see the
-\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/audits/2026-11-22-forward-roster-feasibility.md}{scoped feasibility audit}.
+\paragraph{Registration.} A conditional event-study protocol (version~1.1) was
+registered on 23~November, after the changes were observed and before any
+post-change outcome data were opened. It fixed the outcomes (quoted spread;
+reward-band depth; realized spread and price impact of public fills), the
+time origin $t_0$ and exclusion bracket, the bins, the frozen comparator pools
+and the minimum coverage and market counts, including at least three cuts for
+any contrast\claim{EV-03}. Event~2 was registered on 24~November as a separate secondary
+event, never pooled with Event~1\claim{EV-03}.
 
-\paragraph{Schedule.} One job per hour, each capturing for at most 30 minutes
-within a 28~MB storage allowance; the remainder of each hour is a planned gap.
-Within a job: REST book checkpoints every 15~s, WebSocket book messages,
-\texttt{price\_change} events retained at most once per market per 10~s, trade
-polls every 30~s per condition with cursor pagination up to five pages, and fee
-and metadata snapshots at job start and end. Collection parameters changed
-after job~1 and again after job~2 (book cadence, depth retained, trade-poll
-interval, per-job storage); each job's run manifest records its code commit and
-configuration hash, and analyses condition on that configuration.
-
-\paragraph{Exclusions and stop rules.} A market whose fee or reward settings
-change is excluded from the first observation of the change onward. Collection
-stops on a rate-limit or terms notice, an endpoint requiring authentication,
-total raw size above 2~GB, or a rule or contract change affecting more than
-20\% of the roster.
-
-\paragraph{Storage.} Raw responses and frames are stored byte-for-byte with
-SHA-256 hashes on a separate \texttt{data} branch, never on the main branch.
-This departs from the repository rule that raw data are not tracked in Git.
-It is a dated exception for the 48-hour pilot only; any later acquisition needs
-a storage decision first
-(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-pilot-raw-data-storage-exception.md}{storage exception of 21~November~2026}).
-
-\subsection{Data-quality pipeline}
-Each stage writes a manifest (input hashes, code commit, row counts):
+\paragraph{Why Gate~0 stayed closed.} An independent review on 25~November
+returned \emph{fail} and the Gate~0 decision of the same day adopted it: no
+outcome read is authorized\claim{G0-01}. The blocking findings were:
 \begin{enumerate}
-  \item \emph{Integrity}: verify file and payload hashes against the run
-  manifests; resolve duplicate-payload references.
-  \item \emph{Coverage}: per token and job, count snapshots, the longest
-  within-job interval between snapshots, and typed gaps (planned job
-  boundary, WebSocket loss, REST miss, missing book). Report coverage by
-  calendar hour, stratum and market before any outcome is computed.
-  \item \emph{Book validity}: shares of missing, empty, one-sided, crossed and
-  locked states; book timestamp versus receipt time to detect stale books.
-  \item \emph{Fills}: deduplicate on \texttt{trade\_key}; report raw-to-unique
-  ratios, polls flagged as possibly truncated, and fills falling in planned
-  gaps (which have no prevailing state by construction).
-  \item \emph{Matching}: share of fills with a prevailing state and with a
-  horizon state, by token and job.
+  \item \emph{Event~1 cannot meet its registered minimum}: only two of five
+  cuts pass the coverage floor in the primary pre-13:30 bin, below the
+  registered minimum of three. The first post-change hour was never captured,
+  and later bins are unavailable or insufficient. This is a design failure,
+  not something to repair by moving $t_0$ or lowering a gate\claim{G0-01}.
+  \item \emph{Event~2 is contaminated}: the 25~November changes fall inside
+  the only potentially usable bin for all four cuts and the linked raise, and a
+  further reward change inside a window disqualifies a market\claim{G0-01}.
+  \item \emph{Data rights} are owner-scoped internal use only, not written
+  venue permission\claim{G0-01}.
+  \item \emph{Screens not done}: lifecycle and news classification (including
+  resolution-status transitions during Event~2), matched-clock baseline,
+  shared support, fill-horizon, interior-price and cluster checks\claim{G0-01}.
 \end{enumerate}
-A fill in a planned gap, or after an observed configuration change, is never
-imputed from a neighbouring job.
+The coverage counts behind finding~1 are counts of observed book slots and
+fills, not outcomes; they say nothing about the direction or size of any
+effect. The same decision made outcome-blind amendments: the exposure
+definition (\S\ref{sec:definitions}); the label ``post-13:30 scheduled
+boundary'' in place of ``post-rollout''; eligibility derived from immutable
+settings rows rather than decision text; and carry-forward of all exclusions
+across the pilot-ID reset\claim{G0-02}. With at most two independent treated clusters, the
+events could support description at best, not causal inference\claim{EV-03}.
+
+\subsection{Collecting future changes: the live watcher}
+Gate~0's failure on the November events is a data-design failure: changes were
+found by chance, bracketed by sparse polls, and followed by a single linked
+cluster of markets. The watcher (\S\ref{sec:data-watcher}) addresses the first
+two problems. It observes every rewarded market at fixed poll times, stores a
+book snapshot for every rewarded token at each poll, so pre-change and
+comparator states are observed at the same times as post-change states, and
+dispatches a short continuous capture after a material change inside the
+morning band\claim{WATCH-01}\claim{WATCH-03}. It does not solve the third: each change is still a choice
+by the venue or a sponsor, not an experiment.
+
+\subsection{Planned stacked event study (plan, not registered)}\label{sec:stacked}
+
+This subsection is a plan. It has not been registered, no data have been
+selected for it, and it requires a Gate~0 pass, an accepted identification
+card with a recorded hash, and outcome-blind coverage checks before any
+outcome is opened. Every item below marked \textit{[Open: \dots]}, including the
+size threshold for an event, the window length $K$ and the minimum numbers of
+events and clusters, will be fixed in that card before any event data are
+opened, not in this draft.
+
+\paragraph{Events.} An event $e$ is a market-level reward-allocation
+replacement with a new displayed daily rate, detected by the watcher, at
+unchanged fee settings, reward asset, minimum size and maximum spread
+(\S\ref{sec:definitions}). Re-issued allocations with unchanged terms are not
+events. Changes in minimum size or maximum spread are a separate event type
+and are not pooled with rate changes. Cuts and raises are analysed
+separately and never pooled. The watcher's \$5 alert threshold decides
+alerting only; the analysis threshold on the size of a rate change is
+\open{to be fixed in the card}. The 23--25~November changes are excluded from
+the stacked sample: they predate the watcher, were logged under a different
+design and failed Gate~0.
+
+\paragraph{Event time.} For each event, $L_e$ and $t_{0e}$ are the last old-terms
+and first new-terms polls, and the bracket $(L_e,t_{0e}]$ is excluded
+(\S\ref{sec:poll-bounds}). Event time is counted in watcher polls relative to
+$t_{0e}$: $k=-K,\dots,-1$ before and $k=1,\dots,K$ after, with $K$
+\open{to be fixed in the card}. Because poll spacing ranges from one to six
+hours, each $k$ is tied
+to a clock poll time, not to elapsed hours.
+
+\paragraph{Stacks.} For each event, a stack contains the treated market and
+\emph{clean comparators}: rewarded markets with no reward-setting change in
+the stack window $[k=-K,\,k=K]$, no fee or contract change, no resolution or
+lifecycle transition, no shared Gamma event or frozen semantic link with the
+treated market, and observed settings at every poll in the window. Because the
+watcher snapshots every rewarded market at each poll, comparators are observed
+at the same clock times as the treated market. Comparators are drawn from the
+same fee stratum where possible; the stratum is a sampling frame used to
+balance composition, not a treatment. No comparator may be a treated market
+of an overlapping stack. Stacks are pooled for estimation with stack-specific
+market and poll-time effects, so each treated market is compared only with
+its own clean comparators at the same times. This differs from the only
+Polymarket staggered design in the project's literature matrix, which pools
+category-level fee activations in a two-way fixed-effects regression and
+itself notes possible bias under heterogeneous effects and pre-activation
+trends for some outcomes~\cite{qin2026}\claim{LIT-01}. As in a pre-specified event study of
+fee changes on automated market makers~\cite{wang2026}, treatment, event time
+and unit roles would be built from public logs into a frozen, hash-checked
+panel before any estimate\claim{LIT-06}.
+
+\paragraph{Outcomes.} The primary outcomes are those measurable on both sides of
+every event from watcher snapshots: quoted spread $S$, displayed depth
+$D(\delta)$ inside the frozen pre-change reward band, and book-walk cost
+$C(Q)$ at $Q=100$ on retained levels. Fill-based measures ($r(h)$,
+$\lambda(h)$) and resilience need continuous capture around a fill. Captures
+start only after a change is detected, so these measures have no pre-change
+window. No capture budget is set aside for pre-change windows: book measures
+use the previous poll's snapshot as their baseline, and fill measures and
+resilience enter only as post-change descriptions.
+
+\paragraph{Estimand.} For each event type, the average across events of the
+treated market's change in an outcome from pre-change to post-change polls,
+minus the same-time change among its clean comparators, reported by event
+time $k$. A causal reading requires that, absent the change, the treated
+market would have moved like its comparators; that the change was not timed
+on expected liquidity or news; and that it did not spill over onto
+comparators. The allocator may respond to liquidity or news, so these
+assumptions are tested where possible and never assumed from stable fee
+fields.
+
+\paragraph{Checks.} Pre-change event-time coefficients ($k<0$) as a test of
+parallel paths; placebo events at polls of comparator markets with no change;
+leave-one-cluster-out estimates; separate estimates by fee stratum and by
+market category; sensitivity to using $L_e$ as the origin; and the full
+coverage, interior-price and lifecycle screens of the November protocol,
+applied symmetrically to treated markets and comparators.
+
+\paragraph{Inference.} Events that share a Gamma event, a semantic cluster or a
+same-day batch of changes are one cluster; changes so far have landed in a
+morning window\claim{WATCH-03}, so same-batch events are not independent. Standard errors are
+clustered at that level, with cluster counts reported with every interval.
+The minimum numbers of events and clusters for any estimate are
+\open{to be fixed in the card}. With
+few clusters, results are reported as descriptive magnitudes with
+event-level detail, not significance claims.
 
 \subsection{Feasibility criteria (Gate~1)}
 The pilot establishes technical feasibility, not effects and not
 identification. Passing Gate~1 shows that the measures can be computed from
-public data at the stated cadence. It does not show that any comparison will
-identify an incentive effect: that is judged separately, at Gate~0 and Gate~2,
-by the policy-change design above. The thresholds below were fixed
-on 21~November~2026, before any outcome was examined
-(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision}).
+public data at the stated cadence; it does not show that any comparison
+identifies an incentive effect. The thresholds below were fixed on
+21~November~2026, before any outcome was examined\claim{MEAS-03}.
 Gate~1 passes only if all three hold:
 \begin{enumerate}
   \item[(i)] \emph{Matching}: in at least 30 of the 60 roster markets, at least
-  50\% of deduplicated fills have both a prevailing state within
-  $\Delta_{\max}=30$~s and a horizon state at $h=120$~s within $\Delta_h=30$~s,
-  so that $r_i(h)$ and $\lambda_i(h)$ are estimable per market;
+  50\% of de-duplicated fills have both a prevailing state within
+  $\Delta_{\max}=30$~s and a horizon state at $h=120$~s within $\Delta_h=30$~s;
   \item[(ii)] \emph{Cadence}: the median within-job interval between REST
   snapshots is at most 30~s for each collected token;
   \item[(iii)] \emph{Executability}: in at least 30 of the 60 roster markets, an
   order of $Q=100$ shares is fillable on displayed depth in at least 50\% of
-  valid book states, so $C(Q)$ is reported without a dominant
-  insufficient-depth category.
+  valid book states.
 \end{enumerate}
-If these fail, the executable-liquidity question is revised
-rather than measured with weaker proxies.
+If these fail, the executable-liquidity question is revised rather than
+measured with weaker proxies. No Gate~1 decision is recorded yet\claim{MEAS-03};
+evaluating Gate~1 on the pilot data is the next step after this draft.
 
 \subsection{Estimands, conditional on Gate~0}
 No estimand below is evaluated until Gate~0 closes and an identification card
@@ -174,19 +240,17 @@ is accepted. Candidate primary outcomes, in order:
   \item Q2: pre-fee cost $C(Q)$ of the reference marketable order, by side,
   time-weighted over valid states; $C^{\text{fee}}(Q)$ only where the fee
   schedule is verified;
-  \item Q1: time-weighted band depth $D(\delta)$ and quoted spread $S$, with
-  snapshot persistence diagnostics;
+  \item Q1: time-weighted displayed depth $D(\delta)$ and quoted spread $S$;
   \item Q3: the share-weighted realized half-spread $r(h)$ and price impact
-  $\lambda(h)$ of public fills, gross and, where rebates are verified, net.
+  $\lambda(h)$ of public fills, gross only;
+  \item Q2, secondary: resilience at the old terms (\S\ref{sec:resilience}),
+  inside continuous captures only, if the identification card adopts it.
 \end{enumerate}
-Comparisons across incentive regimes require the verified policy variation
-described above. Each design and its failure modes are documented in the
-project's identification cards; none is selected here.
 
 \subsection{Inference}
 Fill-level observations within a market and hour are dependent. Uncertainty is
-clustered at the market level at minimum, with a block bootstrap over hours as
-a check; with at most 60 markets, cluster counts are reported with every
+clustered at the market or event-cluster level at minimum, with a block
+bootstrap over hours as a check, and cluster counts are reported with every
 interval. Effect sizes are reported with intervals in price units. Horizons
 other than the primary $h$, alternative signing rules and alternative
 $\Delta_{\max}$ are robustness checks and labelled as such. Any analysis not
@@ -195,19 +259,25 @@ fixed in a dated plan before outcomes are inspected is labelled exploratory.
 \subsection{Threats to measurement}
 \begin{itemize}
   \item \emph{Signing}: the public side may not identify the aggressor; the
-  direction of the resulting bias depends on which fills are mis-signed
-  (see \emph{Signing error} in the definitions).
-  \item \emph{Sampling cadence}: snapshots every 15~s cannot show
-  intra-interval book changes, so fleeting liquidity and quote survival are not
-  identified at shorter scales.
-  \item \emph{Clock alignment}: trade times have one-second resolution and
-  local NTP offset is measured at job endpoints from job~11, but not in
-  jobs~1--10 or continuously; the two-clock rule
-  (\S\ref{sec:clock}) guards against look-ahead, clock-ambiguous matches are
-  reported, and results are re-estimated with $\pm$1--2~s alignment shifts.
-  \item \emph{Selection}: the roster is volume-ranked; fee status is confounded
-  with category; trades in planned gaps are missing by design, not at random
-  with respect to time of day.
-  \item \emph{Fees}: advertised fee parameters are not charges; net measures
-  are undefined without a verified schedule.
+  direction of the resulting bias depends on which fills are mis-signed.
+  \item \emph{Unobserved roles and charges}: fees, rebates, roles and reward
+  payments are not in public data (\S\ref{sec:observability}); all fill
+  measures are gross and role-agnostic.
+  \item \emph{Sampling cadence}: 15~s snapshots cannot show intra-interval
+  book changes; watcher snapshots are hours apart and support only
+  level measures.
+  \item \emph{Dating}: polls bound a change rather than date it; the
+  exclusion bracket protects against misattribution but loses coverage.
+  \item \emph{Clock alignment}: second-level timestamps are known to distort
+  measured spreads and price impact in equity data~\cite{holden2014}\claim{LIT-05};
+  trade times here have one-second resolution and
+  local offset was measured only at job endpoints from job~11; the two-clock
+  rule guards against look-ahead, and results are re-estimated with
+  $\pm$1--2~s alignment shifts.
+  \item \emph{Observation changes}: run-boundary gaps, halts, logger-version
+  switches and pilot-ID resets change what is observed; pooled analyses use
+  common fields only and gaps are never bridged.
+  \item \emph{Selection}: the pilot roster is volume-ranked; fee status is
+  confounded with category; captures start after detected changes inside a
+  morning band; gaps are not missing at random with respect to time of day.
 \end{itemize}

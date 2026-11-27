@@ -1,10 +1,10 @@
-\section{Definitions}\label{sec:definitions}
+\section{Definitions and measurement}\label{sec:definitions}
 
 \subsection{Institutional objects}
 
 \paragraph{Venue.} The Polymarket International central limit order book
 (CLOB). Polymarket US is a separate entity and is not an implicit control
-\epi{verified, SRC-013}.
+\epi{verified, SRC-013}\claim{INST-01}.
 
 \paragraph{Market, condition and outcome token.} A \emph{market} is identified by
 its condition identifier $c$. Each binary condition has two outcome tokens,
@@ -16,7 +16,7 @@ is never summed as independent depth. All identifiers are strings; tokens are
 never matched by display name.
 
 \paragraph{Incentive dimensions.} Three policy dimensions are kept separate
-throughout \epi{verified, SRC-001--SRC-008}:
+throughout \epi{verified, SRC-001--SRC-008}\claim{INST-02}:
 \begin{enumerate}
   \item \emph{Quote-based rewards}: payments to resting orders that meet a
   market's minimum size and maximum spread, scored from sampled book states,
@@ -32,11 +32,34 @@ A \emph{regime} is a market $\times$ date assignment of all three dimensions.
 Regimes are assigned only from the policy ledger and only after Gate~0
 \open{market-by-date crosswalk does not exist; coverage is \epi{unknown}}.
 
-\paragraph{Fee-enabled and no-fee strata.} In the pilot, markets are sampled in
-two strata according to the advertised \texttt{feesEnabled} flag at roster
-freeze. The strata are \emph{sampling frames, not treatments}: fee status nearly
-coincides with market category in the frozen roster, and no fee-versus-no-fee
-contrast is defined while Gate~0 is open.
+\paragraph{Reward allocation and displayed daily rate.} The CLOB reward settings
+of a rewarded market carry one or more \emph{allocations}, each with an id, a
+start date, an end date, a reward asset, a configured amount and a displayed
+daily rate, alongside the market's reward minimum size (shares) and maximum
+spread (cents)\claim{EXP-01}. The displayed rate is a configured parameter in
+reward-asset units, not a payment. The venue scores eligible resting orders
+from book samples taken once per minute at a random offset
+\epi{verified as documented, ledger Q-002}\claim{OBS-05}; neither the score nor any
+maker's payment is observed in public data.
+
+\paragraph{Reward-change exposure.} The candidate exposure studied here is a
+\emph{replacement of a market's reward allocation accompanied by a new
+displayed daily rate}, at unchanged observed fee settings, reward asset,
+minimum size, maximum spread, configured amount and allocation end date. It is
+not a verified activation time, not a verified change in payments and not a
+pure rate-only change\claim{EXP-01}. In the 23~November event every changed row replaced the
+allocation start date and at least one row also replaced the allocation
+id\claim{EXP-01}. A re-issued allocation with unchanged terms is not an exposure. A change in
+minimum size or maximum spread is a different exposure and is not pooled with
+rate changes.
+
+\paragraph{Fee-enabled and no-fee strata.} Markets are sampled in two strata
+according to the advertised \texttt{feesEnabled} flag at roster freeze. The
+strata are \emph{sampling frames, not treatments}: fee status is confounded
+with market category, trader base and volume, and the no-fee stratum is
+expected to come mostly from the fee-free Geopolitics category\claim{INST-03}. No
+fee-versus-no-fee contrast is defined. Strata are used to report coverage and to stratify comparator pools,
+never as treatment and control groups.
 
 \subsection{Units and conventions}
 
@@ -56,8 +79,8 @@ as zero.
 A book observation for token $j$ at receipt time $t$ is a pair of price-ordered
 level lists $B_{jt}=(\{(b_k,v^b_k)\},\{(a_k,v^a_k)\})$ obtained from a REST
 snapshot or a WebSocket \texttt{book} message. WebSocket
-\texttt{price\_change} events are retained as an event log only: the feed
-returns no sequence number \epi{verified, LOG\_FORMAT.md}, so no delta-based
+\texttt{price\_change} events are retained as an event log only: the feeds
+return no sequence number \epi{verified, LOG\_FORMAT.md}\claim{OBS-04}, so no delta-based
 reconstruction is claimed and every state used below is a full snapshot.
 
 \paragraph{Validity.} A state is \emph{two-sided} if both lists are nonempty,
@@ -74,7 +97,7 @@ state, with best bid $b_{jt}$ and best ask $a_{jt}$,
 Both are undefined otherwise. Relative spreads $S/m$ are not primary measures
 because they are unstable near the price bounds.
 
-\paragraph{Band depth.} For a band half-width $\delta$ (in price units),
+\paragraph{Displayed (band) depth.} For a band half-width $\delta$ (in price units),
 \begin{equation}
   D^{\text{bid}}_{jt}(\delta)=\sum_{k:\,b_k\ge m_{jt}-\delta} v^b_k,\qquad
   D^{\text{ask}}_{jt}(\delta)=\sum_{k:\,a_k\le m_{jt}+\delta} v^a_k,
@@ -83,7 +106,13 @@ in shares, measured around the midpoint rather than from each side's best
 price. Depth is zero for a valid band with no orders and undefined when
 $m_{jt}$ is undefined. Pilot normalization retains every level within
 $\delta\le 0.10$; larger bands are not measurable from normalized rows
-\epi{verified, pilot amendment of 21~Nov.}.
+\epi{verified, pilot amendment of 21~Nov.}\claim{MEAS-01}. Watcher snapshots keep the top 20
+levels per side\claim{WATCH-01}, so a band is measurable from them only if
+it ends inside the retained levels. For reward-change designs the band is
+frozen at the market's last verified pre-change maximum reward spread,
+converted from cents to price units; an unknown band makes the outcome
+unavailable. Displayed depth inside the reward band is not reward
+eligibility: order sizes and owners are not observed.
 
 \paragraph{Prevailing state.} For an event at time $\tau$, the prevailing state
 is the latest valid snapshot with $t\le\tau$ and $\tau-t\le\Delta_{\max}$. If
@@ -92,7 +121,9 @@ dropped. No snapshot received after $\tau$ is ever used as prevailing. The
 comparison of $t$ with $\tau$ crosses two clocks; \S\ref{sec:clock} sets out
 how this is handled.
 
-\paragraph{Clocks.}\label{sec:clock} Three times are recorded: the exchange
+\subsection{Clocks and timestamp rules}\label{sec:clock}
+
+\paragraph{Three clocks.} Three times are recorded: the exchange
 trade time $\tau_i$ (Data API, whole seconds), the book timestamp $t^{\text{bk}}$
 (CLOB, milliseconds) and the local receipt time $t^{\text{rx}}$ (collector
 clock). NTP measures collector offset against time servers, not the exchange;
@@ -102,32 +133,76 @@ That error mixes post-trade information into $m^-_i$ and biases $e$ and
 $\lambda(h)$. The prevailing-state rule is therefore made conservative against
 look-ahead: a state is eligible only if $t^{\text{rx}}\le\tau_i$ \emph{and}
 $t^{\text{bk}}<\lfloor\tau_i\rfloor$, requiring local receipt no later than the
-trade timestamp and a book timestamp strictly before the trade's second.
-NTP start/end measurement begins with job~11. Its server-minus-local offsets
+trade timestamp and a book timestamp strictly before the trade's second\claim{MEAS-02}.
+
+\paragraph{Offset measurements.} NTP start/end measurement begins with
+job~11\claim{CLK-04}. Its server-minus-local offsets
 were $-0.12$/$+0.24$~ms for Google (stratum~1) and $-0.12$/$+4.7$~ms for
-the NTP pool \epi{verified, rounded}, in the
+the NTP pool \epi{verified, rounded}\claim{CLK-01}, in the
 \href{https://github.com/diegourda/polymarket-liquidity/blob/5c8be50f8e1064b5b6a751b04c4ec80f4196c9fd/data/run_manifests/4b43ebb31c5e4e22ba8e7dd0eacf5f71.json}{job~11 clock record}.
 HTTP Date medians were $-0.48$~s for trades and $-0.72$~s for books
-\epi{verified, rounded}; these are coarse, one-second-resolution checks,
+\epi{verified, rounded}\claim{CLK-02}; these are coarse, one-second-resolution checks,
 not offset measurements. Truncation alone gives an expected bias of about
-$-0.5$~s under uniform subsecond phase \epi{supported, conditional}.
-Jobs~1--10 have no measured offset. Job~11 onward reports NTP endpoints to
-help bound ambiguity, not replace the primary two-clock rule for any job.
-Only those two points per job are observed; intra-job excursions are not
+$-0.5$~s under uniform subsecond phase \epi{supported, conditional}\claim{CLK-03}.
+Jobs~1--10 have no measured offset\claim{CLK-04}. Job~11 onward reports NTP endpoints to
+help bound ambiguity, not to replace the two-clock rule for any job.
+Only two points per job are observed; intra-job excursions are not
 ruled out, and unauthenticated NTP and path asymmetry limit the estimates.
 Matches that pass under one clock but not the other are
 counted as \emph{clock-ambiguous} and reported. The distribution of
 $t^{\text{rx}}-t^{\text{bk}}$ per token, which combines latency, clock offset
 and book staleness, is reported before any outcome. Matching on either clock
 alone is a robustness check. That the Data API and CLOB clocks agree is
-\epi{assumption, not verified}. Poke approved the two-clock rule under Diego's
-delegation on parameters
-(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}).
-The primary tolerance is $\Delta_{\max}=30$~s, two REST checkpoint
-intervals of 15~s; the legacy log contract's 180~s is a robustness check
-(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}, fixed before any outcome was inspected).
+\epi{assumption, not verified}. The primary tolerance is $\Delta_{\max}=30$~s,
+two REST checkpoint intervals of 15~s; the legacy log contract's 180~s is a
+robustness check. Both were fixed before any outcome was inspected
+(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026})\claim{MEAS-02}.
 
-\subsection{Executable cost of a reference order}
+\paragraph{Receipt and exchange time of fills.} A fill carries its exchange time
+$\tau_i$ and the receipt time of the poll page that returned it. Polls can
+return fills late (catch-up fills after a gap or restart). A fill enters an
+event-time bin by $\tau_i$, but only if both $\tau_i$ and its receipt precede
+the applicable event or exclusion cutoff\claim{DATA-10}. Receipt time is never used as
+execution time.
+
+\paragraph{Settings polls bound a change; they do not date it.}\label{sec:poll-bounds}
+Fee and reward settings are observed only when polled. For a market $c$, let
+$L_c$ be the receipt time of the last poll showing the old terms and $t_{0c}$
+the first poll showing the new terms. The change took effect at an unknown
+time in $(L_c,t_{0c}]$. The venue publishes no activation timestamp for a
+reward change, the allocation start date is a calendar date without a time,
+and the logger's first observation of new terms bounds a change rather than
+its exact effective time\claim{CLK-05}. The bracket width depends on the polling design: in
+the 23~November event it was about 51 minutes for all six markets, because the
+pilot polled settings only at job start and end\claim{CLK-05}; in the 24~November event
+the six changes lie between two polls about 30 minutes apart\claim{CLK-06}; for the
+watcher it is one to six hours (\S\ref{sec:data-watcher}). The rules are:
+\begin{enumerate}
+  \item $t_{0c}$, the first immutable \textsc{yes}-token observation of the new
+  terms, is the time origin for event-time bins. It is labelled an observation
+  time, never an activation time.
+  \item The whole interval $[L_c,t_{0c}]$ is excluded from outcome
+  measurement, including in the sensitivity that uses $L_c$ as the origin.
+  \item A bin labelled $[0,\cdot)$ does not admit the observation at $t_{0c}$.
+  \item $t_{0c}$ is never moved, and a bin never extended, to recover coverage.
+  \item Polls show observed stability only at poll times; they do not rule
+  out unobserved changes between polls.
+\end{enumerate}
+Imprecise dating dilutes any contrast near the origin and can attribute
+pre-change observations to the post-change period; excluding the bracket
+trades coverage for that protection.
+
+\paragraph{Scheduled boundary.} The time 2026-11-23T13:30Z (08:30~ET) is the
+Phase~1 date in the archived Protocol~V2/ExchangeV3 plan. It is treated as a
+\emph{scheduled boundary}, not an observed rollout time: the live Protocol~V2
+page inspected on 25~November lists Phases~2 and~3 as TBA, and the logger saw
+no rollout signal on public endpoints through 13:39:41~UTC, which shows only
+the absence of a signal\claim{CLK-07}. The plan states that existing CTF markets keep their
+contracts, and every roster market remained Gamma \texttt{version='v1'} in the
+post-change rows\claim{CLK-07}. Comparisons across 13:30 are labelled
+``across the scheduled boundary'' and are not read as rollout effects.
+
+\subsection{Book-walk cost of a reference order}
 
 For a hypothetical marketable buy of $Q$ shares on state $B_{jt}$, walk the ask
 levels in price order:
@@ -139,7 +214,7 @@ defined only if $\sum_k v^a_k\ge Q$; otherwise the attempt is recorded as
 \emph{insufficient displayed depth}, separately from missing and empty books.
 The half-spread cost is $C^{\text{buy}}_{jt}(Q)=\bar P^{\text{buy}}_{jt}(Q)-m_{jt}$,
 and symmetrically $C^{\text{sell}}_{jt}(Q)=m_{jt}-\bar P^{\text{sell}}_{jt}(Q)$.
-For fixed $Q$ on an unchanged book, $\bar P^{\text{buy}}$ is weakly increasing in
+On an unchanged book, $\bar P^{\text{buy}}_{jt}(Q)$ is weakly increasing in
 $Q$. This is a walk of displayed depth, \emph{not an observed fill}: hidden
 liquidity, cancellations during execution and queue priority are not observed.
 $C(Q)$ is measured against the midpoint and \emph{before fees}; it is the
@@ -152,21 +227,30 @@ with $F_{jt}(Q)$ the taker fee in collateral for $Q$ shares at the walked
 prices. $C^{\text{fee}}$ is computed only for a market and date whose fee
 schedule, formula variant and charging side are verified (\S\ref{sec:fees});
 otherwise it is undefined, not set equal to $C(Q)$. The reference size is
-$Q=100$ shares, as in the project's earlier fixed-share designs (\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}).
+$Q=100$ shares\claim{MEAS-02}. From watcher snapshots the walk uses only the
+retained top 20 levels; a walk that exhausts them is recorded as
+insufficient retained depth, not as insufficient displayed depth.
 
 \subsection{Fills, trade sign and fill-quality measures}
 
 \paragraph{Fill.} A \emph{fill} is a public trade record $i$ with token $j(i)$,
 price $p_i$, size $q_i$ and exchange time $\tau_i$. Overlapping polls return
-the same execution repeatedly, so fills are deduplicated on a composite hash of
+the same execution repeatedly, so fills are de-duplicated on a composite hash of
 normalized trade fields (\texttt{trade\_key}); identical executions within one
-transaction may collapse, so counts are approximate.
+transaction may collapse, so counts are approximate\claim{OBS-02}.
 
 \paragraph{Trade sign.} Let $s_i=+1$ for a public \textsc{buy} and $-1$ for a
-\textsc{sell}. The public side field is \emph{not} a verified aggressor flag
-\epi{verified, LOG\_FORMAT.md}; $s_i$ is therefore a proxy. Sensitivity to
-signing is assessed with a quote rule ($s_i=\operatorname{sign}(p_i-m^-_i)$,
-undefined at the midpoint) against the public side.
+\textsc{sell}. The public side field is a trade direction, \emph{not} a verified
+aggressor flag \epi{verified, LOG\_FORMAT.md}\claim{OBS-02}; $s_i$ is therefore a proxy.
+Dubach~\cite{dubach2026direction} matched public trade-print sides to the
+on-chain taker leg of settlement on selected days in April--August 2026; that
+validation is not repeated for the samples here, so $s_i$ stays a proxy\claim{LIT-03}.
+Sensitivity to signing is assessed with a quote rule
+($s_i=\operatorname{sign}(p_i-m^-_i)$, undefined at the midpoint) against the
+public side. Direction inferred from the public order-book feed agreed with
+on-chain direction on only about three in five buckets in an earlier study
+\cite{dubach2026anatomy}\claim{LIT-02}, so the quote rule is a robustness check, not a
+correction.
 
 \paragraph{Signing error.} Let $s^*_i$ be the true aggressor sign and
 $s_i=s^*_i\,\varepsilon_i$ the observed proxy, with $\varepsilon_i\in\{-1,+1\}$.
@@ -188,14 +272,22 @@ price units
   \text{realized half-spread:}\quad & r_i(h) = s_i\,(p_i-m^{+h}_i),\\
   \text{price impact:}\quad & \lambda_i(h) = s_i\,(m^{+h}_i-m^-_i),
 \end{align}
-so that $e_i=r_i(h)+\lambda_i(h)$ identically. Under correct signing,
-$r_i(h)$ is the gross revenue per share of the passive side marked at horizon
-$h$, and $\lambda_i(h)$ is its loss to subsequent price movement (adverse
-selection). Conventional full-spread measures are $2e_i$ and $2r_i(h)$. These
-measures exclude fees, rebates and rewards. A fill lacking $m^-_i$ or
-$m^{+h}_i$ has an undefined measure and enters the unmatched count.
-The primary horizon is $h=120$~s (the legacy contract default), with
-$h=15$~min secondary; both use the tolerance $\Delta_h=30$~s (\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026}).
+so that $e_i=r_i(h)+\lambda_i(h)$ identically. Conventional full-spread
+measures are $2e_i$ and $2r_i(h)$. These measures exclude fees, rebates and
+rewards. A fill lacking $m^-_i$ or $m^{+h}_i$ has an undefined measure and
+enters the unmatched count. No horizon state is taken across a gap, an
+exclusion bracket, a bin boundary, a logger-version boundary or a lifecycle
+change. The primary horizon is $h=120$~s, with $h=15$~min secondary; both use
+the tolerance $\Delta_h=30$~s\claim{MEAS-02}.
+
+\paragraph{Adverse selection.} Under correct signing, $r_i(h)$ is the gross
+revenue per share of the passive side marked at horizon $h$, and
+$\lambda_i(h)$ is the part of the effective spread the passive side loses to
+the later mid move: its \emph{adverse-selection} cost. Adverse selection is
+therefore not a separate statistic; it is reported as the $\lambda$ component
+of the decomposition $e=r+\lambda$, at both horizons. Because the sign is a
+proxy and roles are unobserved, these are measures of public fills, not of
+any identified maker's profit and loss.
 
 \paragraph{Boundary and resolution.} Markouts whose horizon crosses market
 close or resolution are undefined; near-boundary fills ($m^-_i<0.05$ or
@@ -206,15 +298,74 @@ $\lambda_i(h)$ \epi{assumption: cut-offs to be fixed with the horizon}.
 window both equally weighted and share-weighted, $\sum_i q_i r_i/\sum_i q_i$.
 The unmatched share is reported alongside every aggregate.
 
+\subsection{Resilience (candidate definition)}\label{sec:resilience}
+
+Resilience is how quickly displayed liquidity returns at the terms a trader
+lost. A midpoint-band measure can report immediate ``recovery'' after a sweep
+of an empty band, and bid-side changes can mask an ask-side loss. The
+candidate definition therefore fixes the old price and the depleted side
+\epi{proposed in the resilience review of 19~November; kept as a candidate, to
+be decided in the identification card}\claim{MEAS-04}.
+For a public \textsc{buy} fill $i$ with prevailing state $B^-$, let
+$a^*=a_1(B^-)$ be the old best ask and
+$V^*=\sum_{k:\,a_k\le a^*}v^a_k(B^-)>0$ the quantity displayed at $a^*$ or
+better. For later valid states $B_t$ of the same token, define the quantity
+regained at the old terms
+\begin{equation}
+  R_t=\sum_{k:\,a_k(B_t)\le a^*} v^a_k(B_t),
+\end{equation}
+and symmetrically on the bid side after a \textsc{sell}. The fill
+\emph{depletes} the side if some observed state after $\tau_i$ has $R_t<V^*$.
+The \emph{observed recovery interval} runs from the last observed depleted state
+to the first later state with $R_t\ge V^*$. With 15~s snapshots this interval
+bounds, but does not date, the recovery; several losses and recoveries can
+occur inside it, and a recovery inside one interval is indistinguishable from
+no depletion. A gap, a new depletion, close or resolution before recovery
+censors the episode; it is not counted as recovered or as never recovered.
+Fills with $V^*=0$ remain in the incidence count. Because a policy that moves
+the spread also changes which fills qualify, the share of fills entering the
+definition is reported with every resilience statistic. Resilience is
+measurable only inside continuous captures; watcher snapshots, hours apart,
+cannot support it.
+
+\subsection{What public data can and cannot show}\label{sec:observability}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.27\linewidth}p{0.2\linewidth}p{0.45\linewidth}@{}}
+\toprule
+Measure & Public data & Main limit\\
+\midrule
+Quoted spread $S$ & Supported & Snapshot cadence; captures and watcher polls only\\
+Displayed depth $D(\delta)$ & Supported & $\delta\le0.10$ in pilot rows; top 20 levels in watcher snapshots; not reward eligibility\\
+Book-walk cost $C(Q)$ & Supported & Displayed levels only, not a fill; $C^{\text{fee}}$ only with a verified schedule\\
+Realized spread $r(h)$ & Supported, gross & Needs prevailing and horizon states, so continuous capture; sign is a proxy\\
+Price impact / adverse selection $\lambda(h)$ & Supported, gross & As for $r(h)$\\
+Resilience & Partly & Observed transitions at 15~s inside captures; interval-censored\\
+Quote score, reward recipient, payment & Not observed & Allocation settings only\\
+Per-fill fee, maker rebate, maker/taker role & Not observed & No public field\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Public trades carry no fee paid, rebate, aggressor proof, order identifiers or
+maker/taker role\claim{OBS-01}. The advertised base-fee fields are configuration parameters,
+not charges\claim{OBS-03}. Maker rebates are paid to makers from taker fees in eligible
+markets and are not attached to public trade records\claim{OBS-01}. The public side field
+is a trade direction, not a verified aggressor flag, and is used only as a
+proxy\claim{OBS-02}. Consequently no fee is assigned to a fill, no rebate to a maker, and no
+fill is classified as maker- or taker-initiated from public data. Net-of-fee
+and net-of-rebate measures are not computed from public data, and the maker
+and taker sides of a fill are not separated.
+
 \subsection{Fees and net measures}\label{sec:fees}
 
 The fee guide archived on 20~February~2026 defines, for $C$ shares at price $p$,
 $F=C\,k\,[p(1-p)]^{\epsilon}$ with $(k,\epsilon)=(0.25,2)$ for covered crypto
 series and $(0.0175,1)$ for listed sports. The cash column of its worked tables
 is reproduced by $p\,F$ in all 42 printed rows, and by $F$ itself in 4 of 42
-\epi{supported for the printed tables only}. Production charges, other dates
-and market coverage are \epi{unknown}. The advertised base-fee fields in the
-public API are configuration parameters, not charges; public trades carry no
-fee, rebate or aggressor field. Fee-adjusted measures (taker all-in cost, maker
-realized spread net of rebate) are therefore defined only for markets and
-dates whose schedule is verified, and are otherwise not computed.
+\epi{supported for the printed tables only}\claim{FEE-01}. Production charges, other dates
+and market coverage are \epi{unknown}. Fee-adjusted measures (taker all-in
+cost, maker realized spread net of rebate) are therefore defined only for
+markets and dates whose schedule and charges are verified from records other
+than public trades, and are otherwise not computed.

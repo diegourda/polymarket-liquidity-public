@@ -1,0 +1,189 @@
+\section{Data}\label{sec:data}
+
+All data come from Polymarket's public, read-only endpoints: CLOB REST books,
+the CLOB market WebSocket, the Data API \texttt{/v2/trades} feed, Gamma market
+metadata, and the CLOB fee and reward-setting fields. No account, credential,
+order or own-account record is used\claim{DATA-01}. Three collections exist: a
+48-hour pilot, a post-change capture that followed the 23~November reward
+changes, and a live reward watcher, merged to the main branch on 25~November\claim{WATCH-01}. This section
+describes how each was logged and where each has gaps. It reports coverage
+only. A coverage count is not evidence of an incentive effect, and no outcome
+(spread, depth, cost, markout) is reported while Gate~0 is open.
+Bracketed tags such as \claim{DATA-01} point to rows in
+\texttt{research/claim\_evidence.csv}.
+
+\subsection{The 48-hour pilot (21--23 November 2026)}\label{sec:data-pilot}
+
+\paragraph{Window and roster.} The approved window ran from 21~November 12:00~UTC
+to 23~November 12:00~UTC, after the announced 20~November maker-tier cutover
+\epi{verified as announced; rollout unknown} and before the scheduled
+23~November Protocol~V2 boundary\claim{DATA-01}. The roster of 60 binary markets was frozen
+from one paginated Gamma snapshot before collection, by rule and without
+looking at books, fills or fees: up to 30 no-fee and 30 fee-enabled markets
+with 24-hour volume of at least 5{,}000~USDC, taken by top-volume rank within
+each category. Books and settings were collected for both outcome tokens. The
+rule, list and SHA-256 hash are in an immutable manifest; a first freeze that
+truncated the snapshot is kept as superseded\claim{DATA-01}.
+
+\paragraph{Schedule and logging.} Collection ran as separate GitHub Actions jobs,
+each capturing for at most about 30 minutes, with an expected cadence of one
+capture per 75 minutes; the time between jobs is a planned gap. Within a job:
+REST book checkpoints every 15~s (after job~2), WebSocket book messages, trade
+polls every 30~s per condition with cursor pagination, and fee, reward-setting
+and metadata snapshots at job start and end\claim{DATA-02}. Each job wrote an immutable run
+manifest with its code commit, configuration hash, roster hash, row counts and
+coverage. Collection parameters changed after job~1 and after job~2 (book
+cadence, retained depth, trade-poll interval, per-job storage); analyses
+condition on each job's recorded configuration\claim{DATA-02}.
+
+\paragraph{What was collected.} The pinned data snapshot holds 33 run manifests:
+32 with capture bounds and one that stopped in its first settings pass before
+any capture\claim{DATA-03}. The 32 capture-bound manifests record 11{,}684 fill rows,
+summed across jobs, and about 15~h~13~min of summed capture time out of the
+48-hour window\claim{DATA-04}. The logger removes duplicate \texttt{trade\_key} values only within a
+run, so the summed rows could repeat an execution seen by two jobs. Counting
+\texttt{trade\_key} values across all pilot jobs gives 11{,}684 distinct keys:
+no execution appears in more than one job's rows\claim{DATA-12}. Fill rows on the
+\texttt{data} branch from runs without a pilot run manifest (an earlier,
+pre-pilot collection) are excluded\claim{DATA-12}.
+
+\paragraph{Gaps.} Gaps are typed and never filled:
+\begin{itemize}
+  \item \emph{Planned gaps} between jobs, by design.
+  \item \emph{Dispatch gaps}: several jobs started late on 22~November, and no
+  job was dispatched from about 08:55 to 13:36~UTC (about 4.5~hours) because the
+  dispatching session was not woken. These are coverage gaps; no collected data
+  were lost\claim{DATA-05}.
+  \item \emph{Unclassified WebSocket drops}: two \texttt{ws\_drop} rows (22 and
+  23~November) have no recorded cause or loss interval\claim{DATA-05}.
+  \item \emph{Early stop}: at 23~November 11:28:56~UTC the predeclared rule
+  (fee or reward changes in more than 20\% of the roster) stopped collection
+  when six conditions showed new reward entries, raising exclusions from 7 to
+  13 of 60. The final window, about 31 minutes, was not captured\claim{DATA-03}.
+\end{itemize}
+A market whose fee or reward settings change is excluded from its first
+observation of new terms onward\claim{DATA-02}.
+
+\paragraph{Storage.} Pilot raw responses and frames are stored byte-for-byte with
+SHA-256 hashes on a separate \texttt{data} branch, never on \texttt{main}, under
+a dated exception that applies to this pilot only\claim{DATA-06}.
+
+\subsection{The post-change capture (23--25 November 2026)}\label{sec:data-postchange}
+
+\paragraph{Set-up.} After the reward changes that stopped the pilot, a follow-up
+capture (pilot IDs \texttt{public-}\allowbreak\texttt{postchange-}\allowbreak\texttt{20261123} and, after a planned
+split, \texttt{public-}\allowbreak\texttt{postchange-}\allowbreak\texttt{20261123b}) ran continuous, back-to-back
+30-minute runs on a logger VM for the 53 configured conditions and both
+tokens, with the pilot's endpoints and cadence (15~s REST checks, 30~s trade
+polls, WebSocket books, settings and metadata refreshes)\claim{DATA-07}. The planned window
+was 48 hours, from 23~November 12:51~UTC to 25~November 12:51~UTC; the last run
+closed at 25~November 12:50:59.95~UTC\claim{DATA-07}. Unlike the pilot, the global 20\% stop
+was disabled after the 24~November halt; per-market exclusions still begin
+at the first new-terms observation\claim{DATA-09}.
+
+\paragraph{What was collected.} The two data directories hold 47 and 57
+capture-bound runs, with summed capture spans of 83{,}657~s and 82{,}727~s:
+about 46~h~13~min of the 48-hour window\claim{DATA-08}. They hold 8{,}207 and 4{,}547 fill rows,
+each a distinct \texttt{trade\_key} within its directory: 12{,}754 rows summed across
+the two directories\claim{DATA-08}. The directories overlap: 469 \texttt{trade\_key} values (the
+same 469 condition--key pairs) appear in both, so the capture holds 12{,}285
+distinct fills\claim{DATA-13}. The analysis de-duplicates across directories and uses the
+distinct count.
+Summed manifest time is a logger exposure bound, not per-market uptime;
+two-token REST support is counted per scheduled 15~s slot and reported
+separately\claim{DATA-10}.
+
+\paragraph{Gaps.} The gap ledger records, without bridging any of them\claim{DATA-09}\claim{DATA-10}:
+\begin{itemize}
+  \item a start-up gap (23~November 12:51:21 to 12:54:01~UTC, logger-reported),
+  so the first post-change hour was not observed;
+  \item a book/WebSocket gap at every 30-minute run boundary, caused by the
+  end-of-run and start-of-run settings passes (about 68.6~s at one boundary;
+  about 3.6\% of book time), while trade polls resumed from the previous
+  capture end;
+  \item a logger version switch inside the primary window (23~November
+  13:23:55~UTC);
+  \item a halt of book/WebSocket capture from 24~November 10:50:24.565 to
+  11:22:00.388~UTC, when the 20\% stop fired on a second set of reward changes;
+  \item the pilot-ID split at 24~November 12:50:50.713~UTC, with a 3.794~s
+  gap and a WebSocket reconnect error under diagnosis;
+  \item 141 global book-receipt silences longer than 30~s and 35 inter-run
+  manifest gaps longer than 1~s, plus VM-suspension and restart boundaries.
+\end{itemize}
+These intervals can overlap and are not summed as lost time. Unsupported slots
+stay in every coverage denominator\claim{DATA-10}.
+
+\paragraph{Storage.} Raw data stay out of git, including the \texttt{data}
+branch: they are archived as hourly private release-asset shards with SHA-256
+manifests (100 assets, 1{,}543{,}586{,}489 bytes, all digests verified by the
+independent review)\claim{DATA-11}. The planned Hugging Face backup was not available and is
+logged as a deviation. Git holds manifests, gap logs and coverage summaries
+only\claim{DATA-11}.
+
+\subsection{The live reward watcher}\label{sec:data-watcher}
+
+The Nov~23--25 changes were found only because the pilot happened to be
+running. To collect future changes systematically, a scheduled watcher runs
+on GitHub Actions within the free-minute allowance\claim{WATCH-01}:
+\begin{itemize}
+  \item \emph{Polls.} Eight polls a day, at 01:15, 05:15, 08:15, 09:15, 10:15,
+  11:15, 14:15 and 19:15~UTC. Each poll reads the current reward table for all
+  rewarded markets (about 8{,}500), diffs each market's summed daily rate,
+  maximum spread, minimum size and total daily rate against the previous poll,
+  and saves the raw table and one public book snapshot (top 20 levels per side)
+  for each rewarded outcome token (about 17{,}000)\claim{WATCH-01}.
+  \item \emph{Change rule.} A re-issued configuration with the same terms (new
+  start date, new id) is not a change. Every change is stored with both poll
+  times. A change is \emph{material} for alerting when the maximum spread or
+  minimum size changes or the daily rate moves by at least \$5; this flag
+  decides alerting only, not what is stored\claim{WATCH-02}.
+  \item \emph{Capture.} A material change inside the 08:00--12:30~UTC band,
+  with capture budget left, dispatches a continuous capture of at most 120
+  minutes on a freshly frozen roster. The band reflects where changes have
+  landed so far and is a scheduling default\claim{WATCH-03}.
+  \item \emph{Budget.} Captures are capped at 1{,}200 minutes a month (about
+  eight windows); the watcher is expected to use about 480 minutes\claim{WATCH-03}.
+  \item \emph{Storage.} Raw reward tables, book snapshots, change files and
+  manifests go to private release assets with SHA-256 manifests, never to
+  git\claim{WATCH-04}.
+\end{itemize}
+Two limits follow. A change is bracketed by two polls, one hour apart inside
+the band and up to six hours apart outside it, so its time is known only to
+that interval (\S\ref{sec:poll-bounds}). A capture starts at dispatch, after
+the change, so the pre-change state is the previous poll's snapshot, not
+continuous data\claim{WATCH-03}. Some rewarded markets return no tokens (98 of
+8{,}536 on 25~November); these are listed, not filled in\claim{WATCH-04}.
+
+\subsection{Exploratory forward-roster check}
+Under the unchanged Geopolitics clause rules (the v2 builder), no fee/zero pair
+forms among the coded markets across all 167 CLOB-positive Geopolitics
+conditions (8 inside the 626 cohort, 159 outside) \epi{verified within committed
+summaries; not independently replayed}\claim{FR-01}. Only 70 of 347 prior annotations pass
+the compatibility builder\claim{FR-02}; 155 of 159 outside-cohort conditions remain
+unresolved, including 130 for insufficient outcome referent\claim{FR-08}. This is a limit of
+the rules, not proof of no overlap. The separate non-Geopolitics v3 pair is
+retained only as a finished smoke test\claim{FR-11}. This is a feasibility finding for these
+rules on 22~November~2026, not a fee effect or liquidity outcome; see the
+\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/audits/2026-11-22-forward-roster-feasibility.md}{scoped feasibility audit}.
+
+\subsection{Data-quality pipeline}
+Each stage writes a manifest (input hashes, code commit, row counts):
+\begin{enumerate}
+  \item \emph{Integrity}: verify file and payload hashes against run and
+  release manifests; resolve duplicate-payload references.
+  \item \emph{Coverage}: per token and run, count valid snapshots on the
+  UTC-anchored 15~s grid and typed gaps (planned job boundary, run boundary,
+  WebSocket loss, REST miss, halt, missing book). Report coverage by calendar
+  hour, stratum and market before any outcome is computed.
+  \item \emph{Book validity}: shares of missing, empty, one-sided, crossed and
+  locked states; book timestamp versus receipt time to detect stale books.
+  \item \emph{Fills}: de-duplicate on \texttt{trade\_key} across all runs and
+  directories; report raw-to-unique ratios, polls flagged as possibly
+  truncated or with unknown previous bounds, catch-up fills, and fills in
+  gaps (which have no prevailing state by construction).
+  \item \emph{Matching}: share of fills with a prevailing state and with a
+  horizon state, by token and run.
+\end{enumerate}
+A fill in a gap, or after an observed configuration change, is never imputed
+from a neighbouring run. No WebSocket or trade receipt is used to bridge
+missing book support.

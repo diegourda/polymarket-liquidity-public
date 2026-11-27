@@ -1,4 +1,4 @@
-% Draft manuscript skeleton. Gate 0 is OPEN: this draft contains definitions and
+% Draft manuscript skeleton. Gate 0 is OPEN: this draft contains data, definitions,
 % methods and an institutional audit only. It reports no liquidity results.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
@@ -8,13 +8,14 @@
 
 \newcommand{\epi}[1]{{\normalfont\textsc{[#1]}}}          % epistemic state, per CLAUDE.md s.1
 \newcommand{\open}[1]{\textit{[Open: #1]}}   % item awaiting a decision or data
+\newcommand{\claim}[1]{\textsuperscript{\tiny[#1]}}  % row in research/claim_evidence.csv
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\1}{\mathbf{1}}
 
 \title{Does Paying for Quotes or Paying for Fills Buy Real Liquidity in Prediction Markets?\\[4pt]
-\large Draft: definitions, methods and institutional audit}
+\large Draft: data, measurement, methods and institutional audit}
 \author{Working draft}
-\date{Draft of 21 November 2026}
+\date{Draft of 26 November 2026}
 
 \begin{document}
 \maketitle
@@ -25,12 +26,18 @@ treatment or comparison group may be constructed, and no liquidity result may be
 until it closes. This draft therefore fixes vocabulary, units and measurement
 procedures, with an institutional policy and settlement audit in the appendix.
 It reports no liquidity results. Statements carry an epistemic label (\epi{verified},
-\epi{supported}, \epi{hypothesis}, \epi{assumption}, \epi{unknown}). The public
-collection pilot runs from 21~November 12:00~UTC to 23~November 12:00~UTC and
-is a Gate~1 feasibility check; it supplies coverage counts, not outcomes.
+\epi{supported}, \epi{hypothesis}, \epi{assumption}, \epi{unknown}), and
+factual statements carry a tag pointing to their row in
+\texttt{research/claim\_evidence.csv}. The 48-hour public pilot
+(21--23~November) and the post-change capture (23--25~November) supply coverage
+counts, not outcomes. Gate~0 stayed closed on the 23--25~November reward
+changes on 25~November~2026.
 
 \input{sections/definitions}
+\input{sections/data}
 \input{sections/methods}
+
+\input{sections/references}
 
 \clearpage
 \appendix
