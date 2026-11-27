@@ -15,13 +15,12 @@ from pmliq.gate1_feasibility import (
 )
 
 
-def test_depth_status_reference_size_and_truncation():
-    assert depth_status(100, 20, False) == "yes"
-    assert depth_status(99.99, 20, False) == "unknown"
-    assert depth_status(99.99, 19, False) == "no"
-    assert depth_status(99.99, 3, True) == "unknown"
-    assert depth_status(99.99, 3, False, True) == "unknown"
-    assert depth_status(100, 0, False, True) == "yes"
+def test_depth_status_reference_size_and_censoring():
+    assert depth_status(100, False) == "yes"
+    assert depth_status(99.99, False) == "no"
+    assert depth_status(99.99, True) == "unknown"
+    assert depth_status(99.99, False, True) == "unknown"
+    assert depth_status(100, False, True) == "yes"
 
 
 def test_band_trimmed_empty_side_remains_valid_but_depth_unknown():
@@ -36,11 +35,25 @@ def test_band_trimmed_empty_side_remains_valid_but_depth_unknown():
     book = book_state(row)
     assert book["valid"] is True
     assert (
-        depth_status(
-            book["bid_size"], book["bid_levels"], book["unknown"], book["band_censored"]
-        )
+        depth_status(book["bid_size"], book["unknown"], book["bid_censored"])
         == "unknown"
     )
+
+
+def test_boundary_side_with_complete_retained_depth_can_be_insufficient():
+    row = {
+        "bids": json.dumps([{"price": "0.09", "size": "50"}]),
+        "asks": json.dumps([{"price": "0.11", "size": "50"}]),
+        "best_bid": "0.09",
+        "best_ask": "0.11",
+        "levels_unknown": "False",
+        "band_eligibility_unknown": "False",
+    }
+    book = book_state(row)
+    assert book["valid"] is True
+    assert book["bid_censored"] is False
+    assert book["ask_censored"] is True
+    assert depth_status(book["bid_size"], book["unknown"], book["bid_censored"]) == "no"
 
 
 def test_side_combinations():

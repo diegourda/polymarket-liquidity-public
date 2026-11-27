@@ -14,6 +14,7 @@ import statistics
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 PREVAILING_TOLERANCE_SECONDS = 30.0
@@ -24,7 +25,7 @@ MIN_PASSING_MARKETS = 30
 MIN_MATCH_SHARE = 0.5
 MIN_EXECUTABLE_SHARE = 0.5
 MAX_REST_MEDIAN_SECONDS = 30.0
-PILOT_LEVEL_LIMIT = 20
+PILOT_DEPTH_BAND_WIDTH = Decimal("0.10")
 
 
 @dataclass(frozen=True)
@@ -110,10 +111,14 @@ def book_state(row):
         bid, ask = bids[0][0], asks[0][0]
     if bid > ask:
         return dict(valid=False, unknown=unknown, bid_size=0.0, ask_size=0.0)
+    mid = (Decimal(str(bid)) + Decimal(str(ask))) / 2
+    lower_edge = mid - PILOT_DEPTH_BAND_WIDTH
+    upper_edge = mid + PILOT_DEPTH_BAND_WIDTH
     return dict(
         valid=True,
         unknown=unknown,
-        band_censored=not truth(row.get("band_eligibility_unknown")),
+        bid_censored=lower_edge > 0,
+        ask_censored=upper_edge < 1,
         bid_size=sum(size for _, size in bids or []),
         ask_size=sum(size for _, size in asks or []),
         bid_levels=len(bids or []),
@@ -123,15 +128,14 @@ def book_state(row):
 
 def depth_status(
     visible_size,
-    level_count,
     levels_unknown,
-    band_censored=False,
+    depth_censored=False,
     quantity=REFERENCE_ORDER_SHARES,
 ):
     """Return yes/no/unknown for displayed fillability at the reference size."""
     if visible_size >= quantity:
         return "yes"
-    if levels_unknown or band_censored or level_count >= PILOT_LEVEL_LIMIT:
+    if levels_unknown or depth_censored:
         return "unknown"
     return "no"
 
@@ -213,16 +217,10 @@ def scan_quotes(data_dir, pilot_id, run_ids, token_condition):
                     rest_times[token][row["run_id"]].append(received)
                 if book["valid"]:
                     bid_status = depth_status(
-                        book["bid_size"],
-                        book["bid_levels"],
-                        book["unknown"],
-                        book["band_censored"],
+                        book["bid_size"], book["unknown"], book["bid_censored"]
                     )
                     ask_status = depth_status(
-                        book["ask_size"],
-                        book["ask_levels"],
-                        book["unknown"],
-                        book["band_censored"],
+                        book["ask_size"], book["unknown"], book["ask_censored"]
                     )
                     either = combine_either(bid_status, ask_status)
                     both = combine_both(bid_status, ask_status)
@@ -612,7 +610,7 @@ def evaluate(data_dir, roster_path):
         limitations=[
             "Fill matching is a coverage test only; no markout or spread outcome is computed.",
             "A zero-fill market cannot demonstrate fill matching and is counted as not passing that market-level criterion.",
-            "The executability row implements the literal singular 'an order' as either a buy or a sell; both-side depth is reported as a stricter sensitivity. Depth hidden by the pilot's midpoint band or retained-level cap is unknown rather than insufficient, and unknown states are counted as not fillable in the pass test.",
+            "The executability row implements the literal singular 'an order' as either a buy or a sell; both-side depth is reported as a stricter sensitivity. Depth hidden by the pilot's midpoint band is unknown rather than insufficient, and unknown states are counted as not fillable in the pass test.",
             "Horizon matching uses receipt time because the registered parameter record specifies the two-clock rule only for prevailing states.",
         ],
     )

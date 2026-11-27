@@ -51,7 +51,7 @@
   "limitations": [
     "Fill matching is a coverage test only; no markout or spread outcome is computed.",
     "A zero-fill market cannot demonstrate fill matching and is counted as not passing that market-level criterion.",
-    "The executability row implements the literal singular 'an order' as either a buy or a sell; both-side depth is reported as a stricter sensitivity. Depth hidden by the pilot's midpoint band or retained-level cap is unknown rather than insufficient, and unknown states are counted as not fillable in the pass test.",
+    "The executability row implements the literal singular 'an order' as either a buy or a sell; both-side depth is reported as a stricter sensitivity. Depth hidden by the pilot's midpoint band is unknown rather than insufficient, and unknown states are counted as not fillable in the pass test.",
     "Horizon matching uses receipt time because the registered parameter record specifies the two-clock rule only for prevailing states."
   ],
   "markets": [
@@ -648,9 +648,9 @@
       "both_matched": 52,
       "clock_ambiguous_fills": 0,
       "condition_id": "0x54ab923a224a2bd4a50c1d6291924d4725ee042c289ee688af1987c72be8a238",
-      "executable_both_no": 0,
+      "executable_both_no": 50,
       "executable_both_share": 0.992797464707577,
-      "executable_both_unknown": 50,
+      "executable_both_unknown": 0,
       "executable_both_yes": 6892,
       "executable_either_no": 0,
       "executable_either_share": 1.0,
@@ -1268,9 +1268,9 @@
       "both_matched": 7,
       "clock_ambiguous_fills": 0,
       "condition_id": "0xa226daf1b12a3c4f7ff6c71c4cf6cd1e51d31833ff49a67210ed81db5a813574",
-      "executable_both_no": 0,
+      "executable_both_no": 38,
       "executable_both_share": 0.9930580928023384,
-      "executable_both_unknown": 38,
+      "executable_both_unknown": 0,
       "executable_both_yes": 5436,
       "executable_either_no": 0,
       "executable_either_share": 1.0,
