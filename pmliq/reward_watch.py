@@ -8,7 +8,8 @@ most configs are re-issued daily. Daily rates also drift by $1-3 between
 polls seconds apart (observed 2026-11-25), so a change is "material" when a
 program rule (max spread or min size) moves or the daily rate moves by at
 least ``MATERIAL_RATE_DOLLARS``. Every change, material or not, is written to
-the per-poll change log; the flag only decides which changes alert.
+the per-poll change log; the flag only decides which changes alert. A stricter
+large-rate rule decides whether a poll may dispatch an event-study capture.
 """
 
 import argparse
@@ -25,6 +26,8 @@ BOOKS = "https://clob.polymarket.com/books"
 BOOK_BATCH = 500
 END_CURSOR = "LTE="
 MATERIAL_RATE_DOLLARS = 5.0
+CAPTURE_RATE_DOLLARS = 25.0
+CAPTURE_RATE_RELATIVE = 0.20
 TERMS = ("rate_per_day", "rewards_max_spread", "rewards_min_size", "total_daily_rate")
 
 
@@ -144,6 +147,19 @@ def material(before, after):
     return abs(b - a) >= MATERIAL_RATE_DOLLARS
 
 
+def large_rate(before, after):
+    if any(
+        before.get(k) != after.get(k)
+        for k in ("rewards_max_spread", "rewards_min_size")
+    ):
+        return False
+    a, b = before.get("rate_per_day") or 0.0, after.get("rate_per_day") or 0.0
+    delta = abs(b - a)
+    return (
+        a > 0 and delta >= CAPTURE_RATE_DOLLARS and delta >= CAPTURE_RATE_RELATIVE * a
+    )
+
+
 def diff(old, new, watchlist=()):
     before, after = old["markets"], new["markets"]
     changed = []
@@ -159,6 +175,7 @@ def diff(old, new, watchlist=()):
                     after={k: b.get(k) for k in TERMS},
                     watched=condition in watchlist,
                     material=material(a, b),
+                    large_rate=large_rate(a, b),
                 )
             )
     return dict(
@@ -172,6 +189,7 @@ def diff(old, new, watchlist=()):
         watched_changed=sum(c["watched"] for c in changed),
         material_changed=sum(c["material"] for c in changed),
         watched_material_changed=sum(c["watched"] and c["material"] for c in changed),
+        large_rate_changed=sum(c["large_rate"] for c in changed),
     )
 
 
@@ -233,7 +251,12 @@ def main(argv=None):
     now = (
         datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     )
+    reward_started_epoch = time.time()
     rows = fetch_all()
+    reward_finished_epoch = time.time()
+    rewards_finished_at = (
+        datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    )
     new = snapshot(rows, now)
     watch_path = Path(args.watchlist)
     watchlist = (
@@ -246,9 +269,38 @@ def main(argv=None):
         raw.mkdir(parents=True, exist_ok=True)
         stamp = now.replace("-", "").replace(":", "")
         with gzip.open(raw / f"rewards-{stamp}.json.gz", "wt") as f:
-            json.dump(dict(fetched_at=now, source=URL, rows=rows), f)
+            json.dump(
+                dict(
+                    fetched_at=now,
+                    fetch_started_at=now,
+                    fetch_finished_at=rewards_finished_at,
+                    fetch_started_epoch=reward_started_epoch,
+                    fetch_finished_epoch=reward_finished_epoch,
+                    source=URL,
+                    rows=rows,
+                ),
+                f,
+            )
+        books_started_epoch = time.time()
+        books_started_at = (
+            datetime.now(timezone.utc)
+            .isoformat(timespec="seconds")
+            .replace("+00:00", "Z")
+        )
         books = dict(
-            books_snapshot(set(new["markets"]), levels=args.levels), fetched_at=now
+            books_snapshot(set(new["markets"]), levels=args.levels),
+            fetched_at=now,
+            rewards_fetch_started_at=now,
+            rewards_fetch_finished_at=rewards_finished_at,
+            rewards_fetch_finished_epoch=reward_finished_epoch,
+            books_fetch_started_at=books_started_at,
+            books_fetch_started_epoch=books_started_epoch,
+        )
+        books["books_fetch_finished_epoch"] = time.time()
+        books["books_fetch_finished_at"] = (
+            datetime.now(timezone.utc)
+            .isoformat(timespec="seconds")
+            .replace("+00:00", "Z")
         )
         with gzip.open(raw / f"books-{stamp}.json.gz", "wt") as f:
             json.dump(books, f)
@@ -270,10 +322,12 @@ def main(argv=None):
         alert = should_alert(report, args.min_changed)
         result = dict(
             alert=alert,
+            capture=report["large_rate_changed"] > 0,
             reason="changes" if alert else "below_threshold",
             changed=len(report["changed"]),
             material_changed=report["material_changed"],
             watched_changed=report["watched_changed"],
+            large_rate_changed=report["large_rate_changed"],
         )
     (out / "result.json").write_text(json.dumps(result))
     print(json.dumps(result))

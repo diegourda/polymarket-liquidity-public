@@ -963,6 +963,8 @@ USDC, `stratum` fee/no-fee, `gamma` raw market object, `category_rank` nullable
 integer (null for no-fee); `category_unknown` boolean. Unknown volume/fee flag does not qualify and is not
 coerced to zero. Roster rule parameters are included in config/config_hash.
 
+Reward-change targeted rosters (`rule_version` `reward-change-targeted-v1`) use the same container but add `event_role` (`treated`/`comparator`) and `event_family` to every selected record. Treated records add an `event` object with `direction`, `rate_before`, `rate_after`, `rate_change` and `abs_rate_change`; comparator records instead carry `reward_terms` from the pre-change poll. `event_counts` reports selected and candidate counts by role; `change_previous_fetched_at` and `change_fetched_at` identify the reward poll bracket. Their Gamma archive is acquired by condition-id batches for rewarded markets plus `/events` detail requests for candidate event families needing category tags, so `snapshot_limit` and `snapshot_exhausted` may be absent; this is a targeted non-atomic metadata pull, not a census. Legacy generic rosters retain the original fields.
+
 `data/roster/<pilot_id>.gamma.json.gz` now holds a gzip JSON archive of the
 **exact responses of every market page and category-enrichment event request**,
 including unselected candidates. Top-level `format` is pmliq-gamma-snapshot-v2;
@@ -1001,6 +1003,17 @@ is followed by a successful retry, replay checksum-verifies every attempt but
 uses only body_valid responses. Failure archives remain ineligible for replay
 when they contain invalid bodies; historical archives without these fields
 retain their prior interpretation.
+
+Reward-watcher release files are raw watcher inputs, not continuous-capture
+tables. `rewards-<stamp>.json.gz` has `fetched_at` (poll start and roster-diff
+time), `fetch_started_at`, `fetch_finished_at`, exact epoch variants of both fetch times, `source` and exact `rows`.
+`books-<stamp>.json.gz` has the reward-fetch timestamps, `books_fetch_started_at`
+and `books_fetch_finished_at`, exact epoch variants of both book-fetch times, token/book coverage lists, and `books`; each
+retained book carries `requested_at` and `received_at` Unix seconds for its
+batch. Files written before 27 November 2026 lack the fetch boundary fields;
+their baseline contamination window is UNKNOWN, never zero. `changes-<stamp>.json.gz`
+is the reward-terms diff with both poll times and before/after term values.
+These files are release assets, not git objects.
 
 Checkpoint records are `quotes.source=rest_checkpoint/rest_fallback`, not a
 second book table; WS snapshots use ws_book. Join downstream fills to quotes by

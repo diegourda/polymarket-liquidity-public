@@ -137,19 +137,20 @@ on GitHub Actions within the free-minute allowance\claim{WATCH-01}:
   times. A change is \emph{material} for alerting when the maximum spread or
   minimum size changes or the daily rate moves by at least \$5; this flag
   decides alerting only, not what is stored\claim{WATCH-02}.
-  \item \emph{Capture.} A material change inside the 08:00--12:30~UTC band,
-  with capture budget left, dispatches a continuous capture of at most 120
-  minutes on a freshly frozen roster. The band reflects where changes have
-  landed so far and is a scheduling default\claim{WATCH-03}.
+  \item \emph{Capture.} A capture-eligible primary rate event inside the
+  08:00--12:30~UTC band, with capture budget left, dispatches a continuous
+  capture of at most 60 minutes on a freshly frozen treated/comparator roster.
+  The band reflects where changes have landed so far and is a scheduling
+  default\claim{WATCH-03}.
   \item \emph{Budget.} Captures are capped at 1{,}200 minutes a month (about
-  eight windows); the watcher is expected to use about 480 minutes\claim{WATCH-03}.
+  15 full windows); the watcher is expected to use about 480 minutes\claim{WATCH-03}.
   \item \emph{Storage.} Raw reward tables, book snapshots, change files and
   manifests go to private release assets with SHA-256 manifests, never to
   git\claim{WATCH-04}.
 \end{itemize}
 Two limits follow. A change is bracketed by two polls, one hour apart inside
 the band and up to six hours apart outside it, so its time is known only to
-that interval (\S\ref{sec:poll-bounds}). A capture starts at dispatch, after
+that interval (\S\ref{sec:poll-bounds}). A capture starts after dispatch, after
 the change, so the pre-change state is the previous poll's snapshot, not
 continuous data\claim{WATCH-03}. Some rewarded markets return no tokens (98 of
 8{,}536 on 25~November); these are listed, not filled in\claim{WATCH-04}.

@@ -1,6 +1,6 @@
 {
   "pilot_id_prefix": "rwc",
-  "max_window_minutes": 120,
+  "max_window_minutes": 60,
   "monthly_capture_minutes": 1200,
   "capture_band_utc": [
     "08:00",
