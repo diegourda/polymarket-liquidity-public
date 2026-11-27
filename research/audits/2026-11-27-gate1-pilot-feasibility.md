@@ -2,7 +2,7 @@
 
 **Scope.** This audit evaluates only the original `public-20261121` 48-hour pilot against the three thresholds fixed in the [measurement-parameter decision](../decisions/2026-11-21-measurement-parameters.md). It reads immutable data-branch commit `7f926bf41ba95c566b5c196053b8b6a116b32c07`; roster SHA-256 `d6d220cb0f34dfa87d73e25efce809b9a9180fa9e487df7aebb3bde18afc8a04`. It uses timestamps, run coverage, trade keys, book validity and displayed share counts. It computes no spread, midpoint, markout, execution-cost or liquidity outcome values.
 
-**Reproducibility.** The committed implementation is `pmliq/gate1_feasibility.py`. The machine-readable output is [`2026-11-27-gate1-pilot-feasibility.json`](2026-11-27-gate1-pilot-feasibility.json), SHA-256 `107a82bbe90b8c73a5e97a012379a654b1cade8f09e6d994dadb84a19aea5620`. The scanner read 394,083 pilot quote rows and the 11,684 distinct pilot fill keys previously established; 19,023 rows from runs without a pilot manifest remained excluded.
+**Reproducibility.** The committed implementation is `pmliq/gate1_feasibility.py`. The machine-readable output is [`2026-11-27-gate1-pilot-feasibility.json`](2026-11-27-gate1-pilot-feasibility.json), SHA-256 `64da63bb79d1d2a24df33ef8256c523d4492695aad62a341f7a81a7067e53561`. The scanner read 394,083 pilot quote rows and the 11,684 distinct pilot fill keys previously established; 19,023 rows from runs without a pilot manifest remained excluded.
 
 ## Registered gate results
 
@@ -10,7 +10,7 @@
 |---|---:|---|
 | Matching: at least 30 of 60 markets with at least 50% of deduplicated fills having both the registered prevailing and horizon states | **FAIL** | 0 of 60 markets passed. Overall 3,423 of 11,684 fills had both states. |
 | Cadence: median within-job REST interval at most 30 seconds for each collected token | **PASS** | 120 of 120 tokens covered; maximum within-job median was 20.719 seconds. |
-| Executability: at least 30 of 60 markets with Q=100 fillable on displayed depth in at least 50% of valid book states | **PASS** | 57 of 60 markets passed under the literal either-side reading; the same 57 also passed the stricter both-sides sensitivity. |
+| Executability: at least 30 of 60 markets with Q=100 fillable on displayed depth in at least 50% of valid book states | **PASS** | 57 of 60 markets passed under the literal either-side reading; the same 57 also passed the stricter both-sides sensitivity. Depth hidden by the pilot band or level cap was classified as unknown, not insufficient. |
 
 **Gate 1 therefore fails exactly as registered.** The binding failure is matching.
 
@@ -22,7 +22,7 @@ A diagnostic restricted to fills inside capture spans is **not** the registered 
 
 Other coverage facts relevant to feasibility:
 
-- 21,242 of 394,083 quote rows were invalid for matching because they were missing, one-sided or crossed; they were counted, not repaired.
+- 20,536 of 394,083 quote rows were invalid for matching because they were missing, one-sided or crossed; they were counted, not repaired. Another 706 rows had empty retained sides only because midpoint-band trimming removed every level; their original best bid/ask showed valid two-sided books, so they remained valid states with unknown executable depth. Across all valid states, executable status was yes for 372,841 rows and unknown for 706 rows under the either-side reading; no state was falsely classified as definitively insufficient merely because retained depth was censored.
 - Only 10 fills were clock-ambiguous under the one-clock-only diagnostic; the conservative two-clock prevailing rule was otherwise operational.
 - Trade-poll coverage remained unknown for all 97,113 poll rows by design; 84 rows were possibly truncated. This is a completeness limitation for fill census, not a license to treat missing fills as zero activity.
 - Three markets had zero valid two-sided book states in the scan, and one market had zero pilot fills. Zero-fill markets cannot demonstrate fill matching and were counted as not passing the market-level matching criterion.

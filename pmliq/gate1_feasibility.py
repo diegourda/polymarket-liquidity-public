@@ -59,6 +59,16 @@ def truth(value):
     return str(value).strip().lower() == "true"
 
 
+def optional_float(value):
+    if value in (None, ""):
+        return None
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if math.isfinite(parsed) else None
+
+
 def parse_levels(value):
     if value in (None, ""):
         return None, True
@@ -92,29 +102,36 @@ def book_state(row):
     bids, bids_unknown = parse_levels(row.get("bids"))
     asks, asks_unknown = parse_levels(row.get("asks"))
     unknown = bids_unknown or asks_unknown or truth(row.get("levels_unknown"))
-    if bids is None or asks is None or not bids or not asks:
-        return dict(valid=False, unknown=unknown, bid_size=0.0, ask_size=0.0)
-    bid = bids[0][0]
-    ask = asks[0][0]
+    bid = optional_float(row.get("best_bid"))
+    ask = optional_float(row.get("best_ask"))
+    if bid is None or ask is None:
+        if not bids or not asks:
+            return dict(valid=False, unknown=unknown, bid_size=0.0, ask_size=0.0)
+        bid, ask = bids[0][0], asks[0][0]
     if bid > ask:
         return dict(valid=False, unknown=unknown, bid_size=0.0, ask_size=0.0)
     return dict(
         valid=True,
         unknown=unknown,
-        bid_size=sum(size for _, size in bids),
-        ask_size=sum(size for _, size in asks),
-        bid_levels=len(bids),
-        ask_levels=len(asks),
+        band_censored=not truth(row.get("band_eligibility_unknown")),
+        bid_size=sum(size for _, size in bids or []),
+        ask_size=sum(size for _, size in asks or []),
+        bid_levels=len(bids or []),
+        ask_levels=len(asks or []),
     )
 
 
 def depth_status(
-    visible_size, level_count, levels_unknown, quantity=REFERENCE_ORDER_SHARES
+    visible_size,
+    level_count,
+    levels_unknown,
+    band_censored=False,
+    quantity=REFERENCE_ORDER_SHARES,
 ):
     """Return yes/no/unknown for displayed fillability at the reference size."""
     if visible_size >= quantity:
         return "yes"
-    if levels_unknown or level_count >= PILOT_LEVEL_LIMIT:
+    if levels_unknown or band_censored or level_count >= PILOT_LEVEL_LIMIT:
         return "unknown"
     return "no"
 
@@ -196,10 +213,16 @@ def scan_quotes(data_dir, pilot_id, run_ids, token_condition):
                     rest_times[token][row["run_id"]].append(received)
                 if book["valid"]:
                     bid_status = depth_status(
-                        book["bid_size"], book["bid_levels"], book["unknown"]
+                        book["bid_size"],
+                        book["bid_levels"],
+                        book["unknown"],
+                        book["band_censored"],
                     )
                     ask_status = depth_status(
-                        book["ask_size"], book["ask_levels"], book["unknown"]
+                        book["ask_size"],
+                        book["ask_levels"],
+                        book["unknown"],
+                        book["band_censored"],
                     )
                     either = combine_either(bid_status, ask_status)
                     both = combine_both(bid_status, ask_status)
@@ -589,7 +612,7 @@ def evaluate(data_dir, roster_path):
         limitations=[
             "Fill matching is a coverage test only; no markout or spread outcome is computed.",
             "A zero-fill market cannot demonstrate fill matching and is counted as not passing that market-level criterion.",
-            "The executability row implements the literal singular 'an order' as either a buy or a sell; both-side depth is reported as a stricter sensitivity. Unknown depth beyond the pilot's retained 20 levels is counted as not fillable in the pass test and reported separately.",
+            "The executability row implements the literal singular 'an order' as either a buy or a sell; both-side depth is reported as a stricter sensitivity. Depth hidden by the pilot's midpoint band or retained-level cap is unknown rather than insufficient, and unknown states are counted as not fillable in the pass test.",
             "Horizon matching uses receipt time because the registered parameter record specifies the two-clock rule only for prevailing states.",
         ],
     )

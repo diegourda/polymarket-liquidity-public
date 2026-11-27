@@ -4,6 +4,7 @@ import json
 
 from pmliq.gate1_feasibility import (
     QuoteState,
+    book_state,
     cadence_report,
     combine_both,
     combine_either,
@@ -19,6 +20,27 @@ def test_depth_status_reference_size_and_truncation():
     assert depth_status(99.99, 20, False) == "unknown"
     assert depth_status(99.99, 19, False) == "no"
     assert depth_status(99.99, 3, True) == "unknown"
+    assert depth_status(99.99, 3, False, True) == "unknown"
+    assert depth_status(100, 0, False, True) == "yes"
+
+
+def test_band_trimmed_empty_side_remains_valid_but_depth_unknown():
+    row = {
+        "bids": "[]",
+        "asks": "[]",
+        "best_bid": "0.10",
+        "best_ask": "0.50",
+        "levels_unknown": "False",
+        "band_eligibility_unknown": "False",
+    }
+    book = book_state(row)
+    assert book["valid"] is True
+    assert (
+        depth_status(
+            book["bid_size"], book["bid_levels"], book["unknown"], book["band_censored"]
+        )
+        == "unknown"
+    )
 
 
 def test_side_combinations():
