@@ -48,6 +48,30 @@ def test_alert_threshold_but_watched_material_changes_always_alert():
     assert reward_watch.should_alert(dict(change, material_changed=25), 25)
 
 
+def test_large_rate_capture_threshold_is_separate_from_material_alert():
+    t = lambda rate, **kw: reward_watch.terms(row("a", rate=rate, **kw))  # noqa: E731
+    assert reward_watch.large_rate(t(100), t(70))
+    assert reward_watch.large_rate(t(100), t(140))
+    assert not reward_watch.large_rate(t(100), t(90))
+    assert not reward_watch.large_rate(t(40), t(20))
+    assert not reward_watch.large_rate(t(100), t(70, spread=2))
+
+
+def test_diff_counts_capture_eligible_rate_events():
+    old = reward_watch.snapshot(
+        [row("large", rate=100.0), row("small", rate=100.0)], "t0"
+    )
+    new = reward_watch.snapshot(
+        [row("large", rate=70.0), row("small", rate=90.0)], "t1"
+    )
+    report = reward_watch.diff(old, new)
+    assert report["large_rate_changed"] == 1
+    assert {c["condition_id"]: c["large_rate"] for c in report["changed"]} == {
+        "large": True,
+        "small": False,
+    }
+
+
 def test_fetch_all_follows_cursor_to_end_marker_and_rejects_loops():
     bodies = {
         "": dict(data=[row("a")], next_cursor="Mg=="),
@@ -83,6 +107,34 @@ def test_main_first_run_seeds_snapshot_then_alerts(tmp_path, monkeypatch):
     )
     with gzip.open(state, "rt") as f:
         assert json.load(f)["markets"]["a"]["rate_per_day"] == 30.0
+
+
+def test_raw_snapshots_record_reward_to_book_fetch_times(tmp_path, monkeypatch):
+    state, out, raw = tmp_path / "state.json.gz", tmp_path / "out", tmp_path / "raw"
+    monkeypatch.setattr(reward_watch, "fetch_all", lambda: [row("a")])
+    monkeypatch.setattr(
+        reward_watch, "books_snapshot", lambda *a, **k: {"books": [], "source": "books"}
+    )
+    args = [
+        "--state",
+        str(state),
+        "--out",
+        str(out),
+        "--raw-dir",
+        str(raw),
+        "--watchlist",
+        str(tmp_path / "missing.json"),
+    ]
+    reward_watch.main(args)
+    rewards_file = next(raw.glob("rewards-*.json.gz"))
+    books_file = next(raw.glob("books-*.json.gz"))
+    with gzip.open(rewards_file, "rt") as handle:
+        rewards = json.load(handle)
+    with gzip.open(books_file, "rt") as handle:
+        books = json.load(handle)
+    assert rewards["fetch_started_at"] <= rewards["fetch_finished_at"]
+    assert books["rewards_fetch_finished_at"] == rewards["fetch_finished_at"]
+    assert books["books_fetch_started_at"] <= books["books_fetch_finished_at"]
 
 
 def test_job_minutes_rounds_up_per_job_and_reserves_running_jobs():
@@ -136,16 +188,16 @@ def test_event_config_window_starts_at_dispatch_and_is_bounded():
 
     template = json.loads(open("configs/event/reward-change.json").read())
     now = datetime(2026, 12, 3, 14, 7, 42, tzinfo=timezone.utc)
-    config = event_capture.derive(template, now, 120, "issue-url")
+    config = event_capture.derive(template, now, 60, "issue-url")
     assert config["pilot_id"] == "rwc-20261203T1407Z"
     assert (config["start_utc"], config["end_utc"]) == (
         "2026-12-03T14:07:00Z",
-        "2026-12-03T16:07:00Z",
+        "2026-12-03T15:07:00Z",
     )
     assert (
         "max_window_minutes" not in config and config["window_trigger"] == "issue-url"
     )
-    for bad in (29, 121):
+    for bad in (29, 61):
         with pytest.raises(ValueError):
             event_capture.derive(template, now, bad, "manual")
 
@@ -171,8 +223,8 @@ def test_band_window_runs_to_band_end_capped_and_zero_outside():
 
     template = json.loads(open("configs/event/reward-change.json").read())
     at = lambda h, m: datetime(2026, 12, 3, h, m, 30, tzinfo=timezone.utc)  # noqa: E731
-    assert event_capture.band_window(template, at(8, 15)) == 120
-    assert event_capture.band_window(template, at(11, 15)) == 75
+    assert event_capture.band_window(template, at(8, 15)) == 60
+    assert event_capture.band_window(template, at(11, 15)) == 60
     assert event_capture.band_window(template, at(12, 10)) == 0
     assert event_capture.band_window(template, at(7, 59)) == 0
     assert event_capture.band_window(template, at(14, 15)) == 0

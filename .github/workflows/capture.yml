@@ -8,11 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       window_minutes:
-        description: Capture window length, 30-120
-        default: '120'
+        description: Capture window length, 30-60
+        default: '60'
       trigger:
         description: What dispatched this window (issue URL or 'manual')
         default: manual
+      change_stamp:
+        description: Reward watcher stamp (for example 20261127T094250Z); empty only for manual legacy diagnostics
+        default: ''
 permissions:
   actions: read
   contents: write
@@ -26,6 +29,7 @@ env:
   TEMPLATE: configs/event/reward-change.json
   WINDOW: ${{ inputs.window_minutes }}
   TRIGGER: ${{ inputs.trigger }}
+  CHANGE_STAMP: ${{ inputs.change_stamp }}
   RELEASE_TAG: reward-change-captures-raw
 jobs:
   capture:
@@ -37,8 +41,8 @@ jobs:
           fetch-depth: 1
       - name: Check Actions minutes before setup
         run: |
-          if ! [[ "$WINDOW" =~ ^[0-9]{2,3}$ ]] || [ "$WINDOW" -lt 30 ] || [ "$WINDOW" -gt 120 ]; then
-            echo "::error::window_minutes must be an integer in 30..120"; exit 1
+          if ! [[ "$WINDOW" =~ ^[0-9]{2,3}$ ]] || [ "$WINDOW" -lt 30 ] || [ "$WINDOW" -gt 60 ]; then
+            echo "::error::window_minutes must be an integer in 30..60"; exit 1
           fi
           read -r ceiling monthly <<<"$(python -c 'import json,os;t=json.load(open(os.environ["TEMPLATE"]));print(t["budget_ceiling_minutes"],t["monthly_capture_minutes"])')"
           need=$((WINDOW + 20))
@@ -63,8 +67,28 @@ jobs:
             --trigger "$TRIGGER" --out "$RUNNER_TEMP/config.json"
           pilot_id=$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["pilot_id"])' "$RUNNER_TEMP/config.json")
           echo "pilot_id=$pilot_id" >> "$GITHUB_OUTPUT"
-          python -m pmliq roster --data-dir data --pilot-id "$pilot_id"
           mkdir -p data/configs && cp "$RUNNER_TEMP/config.json" "data/configs/$pilot_id.json"
+          if [ -n "$CHANGE_STAMP" ]; then
+            tag="reward-baselines-${CHANGE_STAMP:0:6}-raw"
+            mkdir -p "$RUNNER_TEMP/event-input"
+            gh release download "$tag" -p "changes-$CHANGE_STAMP.json.gz" \
+              -p "rewards-$CHANGE_STAMP.json.gz" --clobber -D "$RUNNER_TEMP/event-input"
+            prev_stamp=$(python -c 'import gzip,json,sys; print(json.load(gzip.open(sys.argv[1], "rt"))["previous_fetched_at"].replace("-", "").replace(":", ""))' "$RUNNER_TEMP/event-input/changes-$CHANGE_STAMP.json.gz")
+            prev_tag="reward-baselines-${prev_stamp:0:6}-raw"
+            gh release download "$prev_tag" -p "rewards-$prev_stamp.json.gz" --clobber -D "$RUNNER_TEMP/event-input"
+            roster_result=$(python -m pmliq.event_roster --data-dir data --pilot-id "$pilot_id" \
+              --changes "$RUNNER_TEMP/event-input/changes-$CHANGE_STAMP.json.gz" \
+              --current-rewards "$RUNNER_TEMP/event-input/rewards-$CHANGE_STAMP.json.gz" \
+              --previous-rewards "$RUNNER_TEMP/event-input/rewards-$prev_stamp.json.gz")
+            echo "$roster_result"
+            if ! grep -q '"capture_ready": true' <<<"$roster_result"; then
+              echo "::notice::No eligible primary rate events after roster screening; capture skipped"
+              echo "skip=true" >> "$GITHUB_ENV"
+            fi
+          else
+            echo "::warning::No change_stamp; using legacy generic roster, ineligible for the registered stacked sample"
+            python -m pmliq roster --data-dir data --pilot-id "$pilot_id"
+          fi
       - name: Capture window
         if: env.skip != 'true'
         run: |

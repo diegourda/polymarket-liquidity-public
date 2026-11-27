@@ -122,95 +122,53 @@ cluster of markets. The watcher (\S\ref{sec:data-watcher}) addresses the first
 two problems. It observes every rewarded market at fixed poll times, stores a
 book snapshot for every rewarded token at each poll, so pre-change and
 comparator states are observed at the same times as post-change states, and
-dispatches a short continuous capture after a material change inside the
+dispatches a short continuous capture after a capture-eligible rate change inside the
 morning band\claim{WATCH-01}\claim{WATCH-03}. It does not solve the third: each change is still a choice
 by the venue or a sponsor, not an experiment.
 
-\subsection{Planned stacked event study (plan, not registered)}\label{sec:stacked}
+\subsection{Registered stacked event study}\label{sec:stacked}
 
-This subsection is a plan. It has not been registered, no data have been
-selected for it, and it requires a Gate~0 pass, an accepted identification
-card with a recorded hash, and outcome-blind coverage checks before any
-outcome is opened. Every item below marked \textit{[Open: \dots]}, including the
-size threshold for an event, the window length $K$ and the minimum numbers of
-events and clusters, will be fixed in that card before any event data are
-opened, not in this draft.
+The stacked reward-change design is registered in the identification card of
+27~November~2026 before any event outcome data are opened\claim{MEAS-05}. The card,
+not this manuscript draft, is the controlling protocol. Its main choices are:
+large primary rate events require unchanged reward max-spread and minimum-size
+terms, a positive prior rate, and an absolute rate move of at least \$25 per
+day and 20\% of the prior rate; cuts are primary and increases are secondary;
+continuous captures are 60 minutes; no capture budget is assigned to
+pre-change windows; and the book baseline is the watcher snapshot collected in
+the last old-terms poll. A pooled contrast requires at least 24 independent
+event-window clusters, 60 eligible treated market-events and 12 market-family
+clusters. Resilience is adopted only as a secondary post-change descriptive
+measure inside continuous captures.
 
-\paragraph{Events.} An event $e$ is a market-level reward-allocation
-replacement with a new displayed daily rate, detected by the watcher, at
-unchanged fee settings, reward asset, minimum size and maximum spread
-(\S\ref{sec:definitions}). Re-issued allocations with unchanged terms are not
-events. Changes in minimum size or maximum spread are a separate event type
-and are not pooled with rate changes. Cuts and raises are analysed
-separately and never pooled. The watcher's \$5 alert threshold decides
-alerting only; the analysis threshold on the size of a rate change is
-\open{to be fixed in the card}. The 23--25~November changes are excluded from
-the stacked sample: they predate the watcher, were logged under a different
-design and failed Gate~0.
+\paragraph{Events and contamination.} An event is a market-by-poll-bracket
+$(c,L,t_0)$, with the whole bracket $[L,t_0]$ excluded from outcome
+measurement and $t_0$ labelled an observation time rather than an activation
+time. The 23--25~November changes remain excluded. The two generic-roster
+instrumentation captures of 26--27~November may enter only if their frozen
+rosters satisfy the card without opening outcomes; otherwise they remain
+collection pilots. Treated and comparator markets are screened for material
+reward changes in surrounding 24-hour windows once those polls exist.
 
-\paragraph{Event time.} For each event, $L_e$ and $t_{0e}$ are the last old-terms
-and first new-terms polls, and the bracket $(L_e,t_{0e}]$ is excluded
-(\S\ref{sec:poll-bounds}). Event time is counted in watcher polls relative to
-$t_{0e}$: $k=-K,\dots,-1$ before and $k=1,\dots,K$ after, with $K$
-\open{to be fixed in the card}. Because poll spacing ranges from one to six
-hours, each $k$ is tied
-to a clock poll time, not to elapsed hours.
+\paragraph{Comparators and estimand.} Comparator markets are rewarded markets
+with stable terms, defined as unchanged max-spread/min-size rules and rate
+movement below \$5/day in the same bracket. Fee-enabled and zero-fee markets
+are sampling frames and controls only. For each market the primary outcome is
+the market average of side-specific book-walk costs at $Q=100$, before fees,
+with retained-depth support reported. Within each event window, treated and
+comparator changes from baseline to the post-detection capture are averaged
+separately and differenced; the primary estimate is the unweighted mean of
+window contrasts. This is a descriptive short-run association, not yet a
+causal effect, because reward allocation may respond to attention, liquidity
+or news.
 
-\paragraph{Stacks.} For each event, a stack contains the treated market and
-\emph{clean comparators}: rewarded markets with no reward-setting change in
-the stack window $[k=-K,\,k=K]$, no fee or contract change, no resolution or
-lifecycle transition, no shared Gamma event or frozen semantic link with the
-treated market, and observed settings at every poll in the window. Because the
-watcher snapshots every rewarded market at each poll, comparators are observed
-at the same clock times as the treated market. Comparators are drawn from the
-same fee stratum where possible; the stratum is a sampling frame used to
-balance composition, not a treatment. No comparator may be a treated market
-of an overlapping stack. Stacks are pooled for estimation with stack-specific
-market and poll-time effects, so each treated market is compared only with
-its own clean comparators at the same times. This differs from the only
-Polymarket staggered design in the project's literature matrix, which pools
-category-level fee activations in a two-way fixed-effects regression and
-itself notes possible bias under heterogeneous effects and pre-activation
-trends for some outcomes~\cite{qin2026}\claim{LIT-01}. As in a pre-specified event study of
-fee changes on automated market makers~\cite{wang2026}, treatment, event time
-and unit roles would be built from public logs into a frozen, hash-checked
-panel before any estimate\claim{LIT-06}.
-
-\paragraph{Outcomes.} The primary outcomes are those measurable on both sides of
-every event from watcher snapshots: quoted spread $S$, displayed depth
-$D(\delta)$ inside the frozen pre-change reward band, and book-walk cost
-$C(Q)$ at $Q=100$ on retained levels. Fill-based measures ($r(h)$,
-$\lambda(h)$) and resilience need continuous capture around a fill. Captures
-start only after a change is detected, so these measures have no pre-change
-window. No capture budget is set aside for pre-change windows: book measures
-use the previous poll's snapshot as their baseline, and fill measures and
-resilience enter only as post-change descriptions.
-
-\paragraph{Estimand.} For each event type, the average across events of the
-treated market's change in an outcome from pre-change to post-change polls,
-minus the same-time change among its clean comparators, reported by event
-time $k$. A causal reading requires that, absent the change, the treated
-market would have moved like its comparators; that the change was not timed
-on expected liquidity or news; and that it did not spill over onto
-comparators. The allocator may respond to liquidity or news, so these
-assumptions are tested where possible and never assumed from stable fee
-fields.
-
-\paragraph{Checks.} Pre-change event-time coefficients ($k<0$) as a test of
-parallel paths; placebo events at polls of comparator markets with no change;
-leave-one-cluster-out estimates; separate estimates by fee stratum and by
-market category; sensitivity to using $L_e$ as the origin; and the full
-coverage, interior-price and lifecycle screens of the November protocol,
-applied symmetrically to treated markets and comparators.
-
-\paragraph{Inference.} Events that share a Gamma event, a semantic cluster or a
-same-day batch of changes are one cluster; changes so far have landed in a
-morning window\claim{WATCH-03}, so same-batch events are not independent. Standard errors are
-clustered at that level, with cluster counts reported with every interval.
-The minimum numbers of events and clusters for any estimate are
-\open{to be fixed in the card}. With
-few clusters, results are reported as descriptive magnitudes with
-event-level detail, not significance claims.
+\paragraph{Checks.} Required falsification and robustness checks are a
+pre-poll placebo contrast, separate sign analysis, interior-price and
+retained-depth sensitivities, separate program-rule events, and a
+legacy-roster sensitivity. Uncertainty intervals are percentile bootstrap
+intervals over event-window clusters. If the pre-poll placebo shows
+economically meaningful divergence, the contrast is downgraded rather than
+interpreted as a reward response.
 
 \subsection{Feasibility criteria (Gate~1)}
 The pilot establishes technical feasibility, not effects and not
@@ -230,8 +188,13 @@ Gate~1 passes only if all three hold:
   valid book states.
 \end{enumerate}
 If these fail, the executable-liquidity question is revised rather than
-measured with weaker proxies. No Gate~1 decision is recorded yet\claim{MEAS-03};
-evaluating Gate~1 on the pilot data is the next step after this draft.
+measured with weaker proxies. The 27~November Gate~1 decision records a fail
+on the exact pilot test: cadence and displayed-depth executability pass, but
+the all-fills matching criterion fails because the duty-cycled pilot backfilled
+fills through planned no-book intervals\claim{MEAS-06}. Consequently the pilot is not
+a primary fill-quality panel; future fill measures are restricted to verified
+continuous capture coverage, while the stacked design uses book-walk cost as
+its primary executable-liquidity outcome.
 
 \subsection{Estimands, conditional on Gate~0}
 No estimand below is evaluated until Gate~0 closes and an identification card
