@@ -1,0 +1,25 @@
+{
+ "run": "pmdata-exploratory-20261105",
+ "mode": "exploratory",
+ "sample_sha256": "e527a594f6a99b7d9eed7047f92022cd97d5763d990b7a76b749fe3f809f241e",
+ "grid_seconds": 10,
+ "q_shares": 100.0,
+ "horizons_s": [
+  10,
+  60,
+  300
+ ],
+ "state_rows": 829344,
+ "valid_state_share": 0.9721900682949416,
+ "trade_rows": 170214,
+ "figures": [
+  "output/pmdata-exploratory-20261105/figures/spread_by_market.png",
+  "output/pmdata-exploratory-20261105/figures/intraday_spread_depth.png",
+  "output/pmdata-exploratory-20261105/figures/cost_q100_vs_mid.png",
+  "output/pmdata-exploratory-20261105/figures/realized_vs_impact.png"
+ ],
+ "processed_sha256": {
+  "book_states_10s.parquet": "b911cf829269796c652a07afaf9cc8042af2c8fc585c435a026f10659a5d2588",
+  "trade_measures.parquet": "5524e1beb48f60903fe98a52f4b602c1d28a6eb89b2350dba57ead0bc9f0b676"
+ }
+}

@@ -1,5 +1,9 @@
 # STATUS
 
+## 29 November 2026 UTC — PMData historical-book pipeline (exploratory)
+
+An exploratory PMData pipeline downloads a frozen 24-market, two-day sample (5–6 November 2026, off every registered study market and window), keeps raw files in a private release with SHA-256 manifests, replays L2 into validated 10-second book states and matches trades to prevailing books. Source checks, sample rule and limits are in the [decision record](decisions/2026-11-29-pmdata-exploratory-pipeline.md); outputs are in `output/pmdata-exploratory-20261105/`. Exploratory only: no reward or fee causal claim, and Gate 0 and Gate 2 remain **OPEN**.
+
 ## 29 November 2026 UTC — capture windows no longer halt on the pilot's global change stop
 
 Both treated/comparator capture windows (28 and 29 November) stopped after 30 minutes with `rule_fee_reward_change_over_20_percent`: 11 of 50 and 24 of 56 roster markets received further reward-allocation replacements during the window. The [decision](decisions/2026-11-29-capture-global-change-stop.md) disables only that global stop in the event template; per-market exclusions and the card's stability screens are unchanged. No registered parameter changed and no outcomes were opened. Gate 0 and Gate 2 remain **OPEN**.
