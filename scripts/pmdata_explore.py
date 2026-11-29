@@ -92,7 +92,8 @@ def trade_measures(raw, sample, states):
     """Effective spread, realized spread and price impact for each trade.
 
     Prevailing state: last 10 s grid state strictly before the trade's
-    exchange time (look-back < 10 s), from the same outcome's book. PMData
+    exchange time (look-back <= 10 s), from the same outcome's book. Horizon
+    state m_h: first grid state at or after trade time + h (up to 10 s later). PMData
     trade files spell outcomes in lower case ("yes"/"no"); they are
     normalised to the L2 file names. d = +1 for BUY aggressor, -1 for SELL.
     effective = 2 d (p - m0); impact_h = 2 d (m_h - m0); realized_h = 2 d (p - m_h).
@@ -125,14 +126,15 @@ def trade_measures(raw, sample, states):
     ]
     mid = ok.set_index(["market_slug", "outcome", "t_ns"]).mid
 
-    def look(offset_ns):
-        idx = pd.MultiIndex.from_arrays([tr.market_slug, tr.outcome, tr.g0 + offset_ns])
+    def look(grid_ns):
+        idx = pd.MultiIndex.from_arrays([tr.market_slug, tr.outcome, grid_ns])
         return mid.reindex(idx).to_numpy()
 
-    tr["m0"] = look(0)
+    tr["m0"] = look(tr.g0)
     tr["eff_spread"] = 2 * d * (tr.price - tr.m0)
     for h in HORIZONS_S:
-        mh = look(h * 1_000_000_000)
+        # Horizon clock starts at the trade: first grid state at or after t + h.
+        mh = look(-((-(tr.t_ns + h * 1_000_000_000)) // GRID_NS) * GRID_NS)
         tr[f"impact_{h}s"] = 2 * d * (mh - tr.m0)
         tr[f"realized_{h}s"] = 2 * d * (tr.price - mh)
     keep = [
