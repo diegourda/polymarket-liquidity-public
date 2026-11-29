@@ -7,6 +7,7 @@ import tarfile
 from scripts.reproduce_counts import (
     Problems,
     audit,
+    captures,
     shard_members,
     verify_release,
 )
@@ -97,3 +98,14 @@ def test_audit_compares_decimals_at_reported_precision():
     assert status["pilot summed capture seconds"] == "reproduced"
     assert status["pilot run manifests"] == "MISMATCH"
     assert status["post-change distinct fills"] == "MISMATCH"
+
+
+def test_capture_tar_without_manifest_is_reported(tmp_path):
+    directory = tmp_path / "rel"
+    write_shard(directory, {"x": b"a"})
+    (directory / "rwc-orphan.tar").write_bytes(b"")
+    problems = Problems()
+    assert captures(directory, problems)["windows"] == 1
+    assert [(p["where"], p["problem"]) for p in problems] == [
+        ("rel/rwc-orphan.tar", "asset not covered by a manifest")
+    ]

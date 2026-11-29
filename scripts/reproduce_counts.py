@@ -392,6 +392,15 @@ def captures(directory, problems):
         window["run_ids"] = len(runs)
         window["capture_bound_manifests"] = len(bound)
         window["summed_capture_seconds"] = round(sum(bound.values()), 6)
+    # Every asset must be a window manifest or the shard one names.
+    covered = set()
+    for manifest_path in directory.glob("*.json"):
+        covered |= {
+            manifest_path.name,
+            json.loads(manifest_path.read_text()).get("shard"),
+        }
+    for name in sorted({p.name for p in directory.iterdir()} - covered):
+        problems.add(f"{directory.name}/{name}", "asset not covered by a manifest")
     return {
         "windows": len(windows),
         "by_window": {k: dict(v) for k, v in windows.items()},
