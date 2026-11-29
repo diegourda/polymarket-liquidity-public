@@ -79,6 +79,20 @@ def plan_requests(sample: dict) -> list[dict]:
     return out
 
 
+def prior_records(manifest_dir: pathlib.Path) -> dict[str, dict]:
+    """First acquisition record per raw path across earlier manifests in the directory."""
+    out: dict[str, dict] = {}
+    for f in sorted(manifest_dir.glob("*.json")):
+        try:
+            files = json.loads(f.read_text()).get("files", [])
+        except (json.JSONDecodeError, AttributeError):
+            continue
+        for r in files:
+            if r.get("status") == "ok":
+                out.setdefault(r["path"], r | {"manifest": f.name})
+    return out
+
+
 def download(
     req: dict, root: pathlib.Path, session: requests.Session, key: str
 ) -> dict:
@@ -135,9 +149,29 @@ def run_downloads(
     rootp = pathlib.Path(root)
     s = requests.Session()
     s.headers["User-Agent"] = "pmliq-research/0.1"
+    mpath = pathlib.Path(manifest_path)
+    if mpath.exists():
+        # Never overwrite an acquisition record; write a timestamped sibling.
+        stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        mpath = mpath.with_name(f"{mpath.stem}-{stamp}{mpath.suffix}")
+    prior = prior_records(mpath.parent) if mpath.parent.exists() else {}
     records = []
     for req in reqs:
         rec = download(req, rootp, s, key)
+        if rec["status"] == "cached":
+            first = prior.get(rec["path"])
+            if first is not None:
+                rec["first_acquisition"] = {
+                    k: first.get(k)
+                    for k in (
+                        "http_status",
+                        "retrieved_at_utc",
+                        "etag",
+                        "sha256",
+                        "manifest",
+                    )
+                }
+                rec["sha256_matches_first"] = first.get("sha256") == rec["sha256"]
         records.append(rec)
         if rec["status"] == "error":
             break
@@ -154,9 +188,13 @@ def run_downloads(
             k: sum(1 for r in records if r["status"] == k)
             for k in ("ok", "cached", "missing", "error")
         },
+        "planned": len(reqs),
+        "complete": len(records) == len(reqs)
+        and all(r["status"] != "error" for r in records),
         "files": records,
     }
-    pathlib.Path(manifest_path).write_text(json.dumps(manifest, indent=1) + "\n")
+    mpath.write_text(json.dumps(manifest, indent=1) + "\n")
+    manifest["manifest_path"] = str(mpath)
     return manifest
 
 
@@ -168,7 +206,13 @@ def main(argv=None):
     ap.add_argument("--max-downloads", type=int, default=150)
     a = ap.parse_args(argv)
     m = run_downloads(a.sample, a.root, a.manifest, a.max_downloads)
-    print(json.dumps(m["counts"]))
+    print(
+        json.dumps(
+            m["counts"] | {"planned": m["planned"], "manifest": m["manifest_path"]}
+        )
+    )
+    if not m["complete"]:
+        raise SystemExit("download batch incomplete: see the manifest's error record")
 
 
 if __name__ == "__main__":

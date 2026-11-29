@@ -2,7 +2,9 @@ import datetime as dt
 
 import pytest
 
-from pmliq.pmdata import file_url, free_tier_ok, plan_requests
+import json
+
+from pmliq.pmdata import file_url, free_tier_ok, plan_requests, prior_records
 from pmliq.pmdata_book import Book, replay, snapshot_measures, walk_cost
 
 S = 1_000_000_000
@@ -116,3 +118,15 @@ def test_states_after_long_silence_are_stale():
     by_t = {r["t_ns"]: r for r in s}
     assert not by_t[600 * S]["stale"] and by_t[700 * S]["stale"]
     assert st["row_gaps_over_600s"] == 1
+
+
+def test_prior_records_keep_first_acquisition(tmp_path):
+    rec = {"path": "l2/a.parquet", "status": "ok", "sha256": "x", "http_status": 200}
+    (tmp_path / "m1.json").write_text(json.dumps({"files": [rec]}))
+    (tmp_path / "m2.json").write_text(json.dumps({"files": [rec | {"sha256": "y"}]}))
+    (tmp_path / "bad.json").write_text("not json")
+    p = prior_records(tmp_path)
+    assert (
+        p["l2/a.parquet"]["sha256"] == "x"
+        and p["l2/a.parquet"]["manifest"] == "m1.json"
+    )
