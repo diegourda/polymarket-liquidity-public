@@ -13,6 +13,7 @@
   "capture_minutes": 30,
   "budget_reserve_minutes": 35,
   "raw_cap_bytes": 2000000000,
+  "global_change_stop_enabled": false,
   "checkpoint_seconds": 15,
   "fallback_seconds": 15,
   "trade_seconds": 30,

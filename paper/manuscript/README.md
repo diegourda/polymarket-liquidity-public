@@ -1,6 +1,6 @@
 # Manuscript draft
 
-Data, definitions and measurement, and methods only. Gate 0 is open, so this draft contains no estimates,
+Introduction, related work, data, definitions and measurement, and methods only. Gate 0 is open, so this draft contains no estimates,
 comparisons or results (CLAUDE.md §§1, 10, 12). Items marked `[OPEN: ...]` await
 a dated decision or pilot data.
 

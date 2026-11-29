@@ -1,0 +1,77 @@
+\section{Related work}\label{sec:related}
+
+\paragraph{Fees, rebates and contracted liquidity in equity markets.}
+Malinova and Park study a change in the composition of make and take fees on
+the Toronto Stock Exchange and find that posted quotes adjust while
+liquidity demanders' costs including fees are unaffected~\cite{malinova2015}\claim{LIT-04}.
+Anand, Tanggaard and Weaver and Bessembinder, Hao and Zheng study contracts
+that pay designated firms to provide liquidity~\cite{anand2009,bessembinder2020}\claim{LIT-04},
+and Bellia, Pelizzon, Subrahmanyam and Yuferova use changes in designated
+market-maker contracts on NYSE Euronext Paris and report lower quoted and
+effective spreads, most where competition among market makers rose
+most~\cite{bellia2024}\claim{LIT-07}. These designs pay or charge for
+executions, or contract for quoting obligations. A Polymarket quote reward is
+neither: it pays for scored resting orders whether or not they
+execute\claim{INST-02}. The equity evidence motivates keeping quoted measures
+and fee-inclusive costs apart; it does not transfer to quote rewards.
+
+\paragraph{Polymarket market quality and fees.}
+Qin and Yang build an archive of on-chain trades on Polymarket's
+first-generation exchange from November 2022 to April 2026~\cite{qin2026}\claim{LIT-08}. They study the 2026 taker-fee rollout
+with staggered category-level activations and a two-way fixed-effects
+estimator, and note possible bias under heterogeneous effects and pre-activation
+trends for some outcomes~\cite{qin2026}\claim{LIT-01}. Their treatment is a
+fill-side fee, and they use no order-book snapshots, so their design does not
+speak to quote rewards or to executable depth at a fixed size. Dubach
+describes the Polymarket order book from a continuous public feed archive and
+shows that trade direction inferred from that feed agrees with on-chain
+ground truth far less often than Lee--Ready does on Nasdaq~\cite{dubach2026anatomy}\claim{LIT-02};
+a companion paper validates public trade-print sides against the on-chain
+taker leg of settlement~\cite{dubach2026direction}\claim{LIT-03}. Nechepurenko
+argues that public fills do not identify the quote lifecycle needed to infer
+market making, spoofing or strategic withdrawal~\cite{nechepurenko2026}\claim{LIT-09}.
+This paper takes those limits as given: trade signs are a proxy here, and quote
+behaviour is read from book snapshots, not from fills (\S\ref{sec:observability}).
+
+\paragraph{Quote rewards.}
+The closest evidence on a quote-reward change is a Telonex case study of one
+Polymarket market, in which a sponsor added liquidity rewards on
+17~February 2026; it compares the order book and fills of that
+market before and after the sponsorship, and reports no comparison
+market~\cite{telonex2026}\claim{LIT-10}. Wang studies a settlement-rule change
+in Polymarket's five-minute bitcoin markets and, using wallet-level reward
+receipts allocated to the contract by maker-volume share, treats quote rewards
+as a concurrent change rather than a separately identified
+treatment~\cite{gwang2026}\claim{LIT-11}. Outside prediction markets, Chan
+reviews the dYdX liquidity-provider incentive programme, whose rewards depend
+on maker volume, depth and spreads, and proposes changes to its maximum-spread
+parameter~\cite{chan2023}\claim{LIT-12}; W.-T. Wang estimates liquidity-provider
+responses to protocol-fee changes in an automated market maker with a
+pre-specified matched event-study design~\cite{wang2026}\claim{LIT-06}. The
+contribution claimed here is correspondingly narrow: a protocol for comparing
+many watcher-detected reward-rate changes with rewarded markets whose terms did
+not change, measured as fixed-size executable cost. We found no study that does
+this for Polymarket; a search gap does not establish novelty, and the claim
+lapses if the stacked study does not reach its registered minimum event and
+cluster counts\claim{LIT-13}\claim{MEAS-05}.
+
+\paragraph{Staggered and stacked difference-in-differences.}
+De~Chaisemartin and D'Haultf{\oe}uille show that regressions with group and
+period fixed effects estimate weighted sums of group-period average treatment
+effects with weights that may be negative~\cite{dechaisemartin2020}\claim{LIT-14},
+and Baker, Larcker and Wang explain when staggered difference-in-differences
+regressions are biased in finance and accounting settings and summarize
+alternative estimators~\cite{baker2022}\claim{LIT-14}. Stacked designs compare
+each event with units not treated in its window; Cengiz, Dube, Lindner and
+Zipperer apply a difference-in-differences approach to 138 state
+minimum-wage changes~\cite{cengiz2019}\claim{LIT-15}. Wing, Freedman and
+Hollingsworth show that the most basic stacked regression estimator does not
+identify an average causal effect because it weights treatment and control
+trends differently, and propose corrective sample weights~\cite{wing2024}\claim{LIT-15}.
+The registered design (\S\ref{sec:stacked}) computes the treated-minus-comparator
+change within each event window and takes an unweighted mean across windows,
+so its target weights windows equally rather than treated market-events; it
+uses comparators with stable reward terms inside the same window rather than
+not-yet-treated cohorts. It is a descriptive short-run association, not a
+causal estimate, because reward allocation may respond to attention, liquidity
+or news\claim{MEAS-05}.

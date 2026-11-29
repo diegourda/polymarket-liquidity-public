@@ -82,7 +82,8 @@ private release assets with SHA-256 manifests:
   and `manifest-<stamp>.json`.
   About 1.1 GB a month; uploads stop when the release reaches
   `raw_cap_bytes` (2 GB). The book file lists rewarded markets that
-  `/sampling-markets` gave no tokens for (98 of 8,536 on 25 Nov) and tokens
+  `/sampling-markets` gave no tokens for (14 of 8,562 in the first stored
+  poll, 25 Nov 23:00 UTC; 2 to 88 across the 11 polls to 29 Nov) and tokens
   with no book; neither is filled in. It records reward-fetch start/finish
   times, book-fetch start/finish times, and per-batch request/receipt epochs so
   baseline contamination windows are measurable; older files lack those fields,

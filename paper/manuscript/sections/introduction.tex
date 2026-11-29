@@ -1,0 +1,66 @@
+\section{Introduction}\label{sec:intro}
+
+Polymarket runs three liquidity incentives side by side. Quote rewards pay
+resting orders that meet a market's minimum size and maximum spread, scored
+from sampled book states whether or not the orders execute. Taker fees charge
+the aggressive side of an execution in fee-enabled markets. Maker rebates pay
+passive counterparties from those taker fees\claim{INST-02}\claim{OBS-05}.
+The first pays for displayed quotes; the other two act on fills. This paper
+asks whether a change in a market's quote reward changes what a taker can
+actually execute at a fixed size, after fee-inclusive costs and after
+adverse selection, and it keeps the quote reward apart from the fill-side
+fee and rebate throughout.
+
+Displayed liquidity is not the same object as executable liquidity. In
+equity markets, a change in the split of trading fees between liquidity
+suppliers and demanders moved posted quotes while demanders' costs including
+fees did not change~\cite{malinova2015}\claim{LIT-04}. A quote reward can raise
+displayed depth without raising the depth a taker meets, and a fill rebate can
+compensate makers for adverse selection without lowering a taker's cost. The
+paper therefore splits ``real'' liquidity into three questions, each with its
+own measures (\S\ref{sec:methods}): displayed liquidity, the fee-inclusive
+cost of a fixed-size marketable order, and provision after adverse selection.
+Each is reported separately; no index combines them.
+
+The question is hard to answer with public data for three reasons. First,
+reward allocations are chosen by the venue or by sponsors, so a rewarded
+market is not a randomly treated one, and fee status is confounded with
+market category, trader base and volume\claim{INST-03}. Second, public data do
+not reveal reward scores, payments, fees charged, rebates or maker and taker
+roles\claim{OBS-01}\claim{OBS-05}, and book data carry no sequence numbers, so
+only full snapshots can be used\claim{OBS-04}. Third, public endpoints return
+only a market's current reward allocation: a change can be bounded between two
+observations of the settings but not dated, so a study has to observe changes
+as they happen\claim{WATCH-01}\claim{WATCH-02}\claim{WATCH-03}.
+
+This draft is a measurement and methods paper. It reports no liquidity
+outcome. Its contributions are narrow and conditional:
+\begin{enumerate}
+  \item \emph{Measurement.} It fixes vocabulary and units that keep quote
+  rewards, taker fees and fee-funded rebates apart, and defines a fixed-size
+  book-walk cost on both tokens of a binary market, with a fee-inclusive
+  variant only where the fee schedule is verified (\S\ref{sec:definitions}).
+  \item \emph{Collection.} It documents a public, read-only collection design:
+  a scheduled reward watcher that bounds each reward change between two polls
+  and keeps a book snapshot from the last poll at the old terms, and short
+  continuous captures after detected changes (\S\ref{sec:data})\claim{WATCH-01}\claim{WATCH-03}.
+  \item \emph{Design.} It registers a stacked event study of reward-rate
+  changes against rewarded markets with stable terms, with event thresholds,
+  windows, comparator rules and minimum event and cluster counts fixed before
+  any event outcome is opened (\S\ref{sec:stacked})\claim{MEAS-05}.
+  \item \emph{Feasibility record.} It reports which feasibility tests the
+  pilot failed and why. Gate~1 failed on the registered matching criterion,
+  so the pilot is not a fill-quality panel and fill measures are restricted to
+  verified continuous coverage\claim{MEAS-06}.
+\end{enumerate}
+An answer to the title question waits on the stacked study collecting enough
+events. Until then no treatment effect, fee-versus-no-fee contrast or
+conclusion about fill quality is stated.
+
+Section~\ref{sec:related} places the paper against work on maker-taker fees and
+contracted liquidity provision, on Polymarket market quality and fees, on
+quote rewards, and on staggered and stacked difference-in-differences.
+Section~\ref{sec:definitions} sets out definitions and measurement,
+Section~\ref{sec:data} the data and their gaps, and Section~\ref{sec:methods}
+the methods and the registered design. Appendix~\ref{app:october-audit} keeps
+the October 2026 fee change as a policy and settlement audit only.

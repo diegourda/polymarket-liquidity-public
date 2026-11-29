@@ -216,6 +216,20 @@ def test_event_config_passes_collector_validation(tmp_path):
     assert load_config(path)["budget_ceiling_minutes"] <= 1800
 
 
+def test_event_config_disables_only_the_global_change_stop(tmp_path):
+    from datetime import datetime, timezone
+
+    from pmliq import event_capture
+    from pmliq.pilot_config import load_config
+
+    template = json.loads(open("configs/event/reward-change.json").read())
+    path = tmp_path / "c.json"
+    path.write_text(
+        json.dumps(event_capture.derive(template, datetime.now(timezone.utc), 60, "m"))
+    )
+    assert load_config(path)["global_change_stop_enabled"] is False
+
+
 def test_band_window_runs_to_band_end_capped_and_zero_outside():
     from datetime import datetime, timezone
 
