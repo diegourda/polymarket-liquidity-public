@@ -97,7 +97,8 @@ def trade_measures(raw, sample, states):
     trade files spell outcomes in lower case ("yes"/"no"); they are
     normalised to the L2 file names. d = +1 for BUY aggressor, -1 for SELL.
     effective = 2 d (p - m0); impact_h = 2 d (m_h - m0); realized_h = 2 d (p - m_h).
-    The prevailing and horizon states must be valid with a two-sided book;
+    The prevailing and horizon states must be valid, not stale (no L2 row for
+    over 600 s) and two-sided;
     otherwise the measure is missing (censored), never zero.
     """
     frames = []
@@ -121,7 +122,7 @@ def trade_measures(raw, sample, states):
     g0 = (tr.t_ns // GRID_NS) * GRID_NS
     tr["g0"] = np.where(g0 == tr.t_ns, g0 - GRID_NS, g0)
     d = np.where(tr.side == "BUY", 1.0, -1.0)
-    ok = states[states.valid & states.mid.notna()][
+    ok = states[states.valid & ~states.stale & states.mid.notna()][
         ["market_slug", "outcome", "t_ns", "mid"]
     ]
     mid = ok.set_index(["market_slug", "outcome", "t_ns"]).mid

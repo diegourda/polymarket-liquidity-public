@@ -105,3 +105,14 @@ def test_plan_counts():
         }
     )
     assert len(p) == 12 and sum(r["data_type"] == "trades" for r in p) == 4
+
+
+def test_states_after_long_silence_are_stale():
+    rows = [
+        snap(0, [(0.40, 10)], [(0.60, 10)]),
+        pc(800 * S, "BUY", 0.41, 5, 0.41, 0.60),
+    ]
+    s, st = replay(rows, 100 * S)
+    by_t = {r["t_ns"]: r for r in s}
+    assert not by_t[600 * S]["stale"] and by_t[700 * S]["stale"]
+    assert st["row_gaps_over_600s"] == 1

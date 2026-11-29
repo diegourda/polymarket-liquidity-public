@@ -141,11 +141,16 @@ def snapshot_measures(book: Book, q: float = 100.0, band: float = 0.05) -> dict:
     return out
 
 
+STALE_AFTER_S = 600
+
+
 def replay(rows, grid_ns: int, q: float = 100.0, band: float = 0.05):
     """Replay L2 rows (dicts in file order) and sample the state on a time grid.
 
     `timestamp` must be integer ns of exchange event time. A grid point g takes
     the state after every row with timestamp <= g. Returns (samples, stats).
+    `stale` marks states more than STALE_AFTER_S after the last row: a quiet
+    book and a feed outage look the same, so such states are unverified.
     Samples before the first snapshot or while invalid carry valid=False and no
     measures.
     """
@@ -166,11 +171,13 @@ def replay(rows, grid_ns: int, q: float = 100.0, band: float = 0.05):
     samples = []
     next_g = None
     last_ts = None
+    seen_ts = None  # timestamp of the last row already applied
 
     def emit_until(ts_limit):
         nonlocal next_g
         while next_g is not None and next_g < ts_limit:
-            rec = {"t_ns": next_g, "valid": book.valid}
+            stale = seen_ts is not None and (next_g - seen_ts) / 1e9 > STALE_AFTER_S
+            rec = {"t_ns": next_g, "valid": book.valid, "stale": stale}
             if book.valid:
                 rec |= snapshot_measures(book, q, band)
                 stats["crossed_states"] += rec["crossed"]
@@ -193,6 +200,7 @@ def replay(rows, grid_ns: int, q: float = 100.0, band: float = 0.05):
             ts
         )  # grid points strictly before this row's time see the prior state
         stats["rows"] += 1
+        seen_ts = ts
         et = r["event_type"]
         if et == "book":
             stats["book"] += 1
