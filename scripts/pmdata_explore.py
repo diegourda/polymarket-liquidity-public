@@ -135,8 +135,10 @@ def trade_measures(raw, sample, states):
     for h in HORIZONS_S:
         # Horizon clock starts at the trade: first grid state at or after t + h.
         mh = look(-((-(tr.t_ns + h * 1_000_000_000)) // GRID_NS) * GRID_NS)
-        tr[f"impact_{h}s"] = 2 * d * (mh - tr.m0)
-        tr[f"realized_{h}s"] = 2 * d * (tr.price - mh)
+        # Both states required, so realized and impact share one sample.
+        both = tr.m0.notna().to_numpy() & ~np.isnan(mh)
+        tr[f"impact_{h}s"] = np.where(both, 2 * d * (mh - tr.m0), np.nan)
+        tr[f"realized_{h}s"] = np.where(both, 2 * d * (tr.price - mh), np.nan)
     keep = [
         "market_slug",
         "date",
