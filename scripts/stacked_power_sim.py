@@ -5,9 +5,10 @@ one treated-minus-comparator contrast per event-window cluster, the primary
 estimate is the unweighted mean of window contrasts, and inference is a 95%
 percentile bootstrap over clusters. No event outcome data are read.
 
-Outcomes are in standardized units: the idiosyncratic standard deviation of a
-market's baseline-to-post change in the Q=100 book-walk cost is 1. Every other
-noise parameter is a labeled assumption, not an estimate from outcome data.
+Outcomes are in standardized units: the total standard deviation of one
+market's baseline-to-post change in the Q=100 book-walk cost is 1, and the ICCs
+split that unit variance into shared and idiosyncratic parts. Every noise
+parameter is a labeled assumption, not an estimate from outcome data.
 """
 
 import argparse
@@ -75,6 +76,10 @@ def simulate_windows(rng, s: Scenario, clusters: int, reps: int):
     total = 1.0
     var_e = total * (1 - s.icc_window - s.icc_family)
     sd_e, sd_w, sd_f = np.sqrt(var_e), np.sqrt(s.icc_window), np.sqrt(s.icc_family)
+    # Comparators share no family with treated candidates (card rule) and are
+    # spread over many families, so their family variance is folded into an
+    # independent term to keep each comparator's total variance at 1.
+    sd_ce = np.sqrt(var_e + s.icc_family)
     noise = np.full((reps, clusters), np.nan)
     z = rng.standard_normal((reps, clusters))
     n_treated = np.zeros((reps, clusters), dtype=int)
@@ -94,11 +99,9 @@ def simulate_windows(rng, s: Scenario, clusters: int, reps: int):
                 + fam_shock
                 + sd_e * idiosyncratic(rng, nt, s.tails)
             )
-            comp = sd_w * rng.standard_normal() + sd_e * idiosyncratic(
+            comp = sd_w * rng.standard_normal() + sd_ce * idiosyncratic(
                 rng, s.comparators, s.tails
             )
-            # Comparators share no family with treated candidates (card rule);
-            # their own family shocks are folded into the idiosyncratic term.
             noise[r, k] = treated[keep_t].mean() - comp[keep_c].mean()
             n_treated[r, k] = keep_t.sum()
             n_families[r, k] = len(set(fam[keep_t]))
@@ -232,7 +235,7 @@ def charts(cells, out):
         return [c for c in cells if c["scenario"]["name"] == name]
 
     note = (
-        "Synthetic data only; units = SD of a market's idiosyncratic change in "
+        "Synthetic data only; units = total SD of one market's change in "
         "C(100). scripts/stacked_power_sim.py"
     )
 

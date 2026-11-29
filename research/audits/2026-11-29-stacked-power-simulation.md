@@ -42,7 +42,9 @@ Each replication dispatches K event-window clusters. In each window:
 
 Power is the share of replications whose 95% interval excludes zero with the
 correct sign. Adequate power means 80%, a convention. Effects are in units of
-the SD of one market's idiosyncratic change in C(100). The card has no
+the total SD of one market's change in C(100); the ICCs split that unit
+variance, and comparators keep total variance 1 with family variance folded
+into an independent term. The card has no
 registered effect size, so 0.2 to 0.5 SD is used as the plausible range.
 
 | Scenario | Change from baseline |
@@ -64,14 +66,14 @@ registered effect size, so 0.2 to 0.5 SD is used as the plausible range.
 | Scenario | 16 | 24 | 32 | 40 | 48 | 64 |
 |---|---|---|---|---|---|---|
 | no_window_shock | 0.40 | 0.34 | 0.30 | 0.26 | 0.24 | 0.20 |
-| baseline | 0.46 | 0.38 | 0.34 | 0.30 | 0.28 | 0.24 |
+| baseline | 0.46 | 0.38 | 0.34 | 0.32 | 0.28 | 0.24 |
 | window_icc_0.20 | 0.58 | 0.50 | 0.42 | 0.38 | 0.34 | 0.30 |
-| few_treated_3 | 0.58 | 0.46 | 0.42 | 0.38 | 0.32 | 0.30 |
-| heterogeneous_effect | 0.64 | 0.46 | 0.40 | 0.32 | 0.28 | 0.26 |
-| pessimistic | >1 | 0.74 | 0.60 | 0.52 | 0.48 | 0.38 |
+| few_treated_3 | 0.58 | 0.46 | 0.42 | 0.38 | 0.34 | 0.30 |
+| heterogeneous_effect | 0.62 | 0.46 | 0.40 | 0.32 | 0.30 | 0.26 |
+| pessimistic | >1 | 0.76 | 0.60 | 0.52 | 0.48 | 0.40 |
 
-Baseline power at the registered 24 clusters: 0.38 at 0.2 SD, 0.65 at 0.3 SD,
-0.88 at 0.4 SD, 0.96 at 0.5 SD. Monte Carlo SE is about 1.5 points, so MDEs
+Baseline power at the registered 24 clusters: 0.39 at 0.2 SD, 0.65 at 0.3 SD,
+0.87 at 0.4 SD, 0.96 at 0.5 SD. Monte Carlo SE is about 1.5 points, so MDEs
 are accurate to roughly one 0.02 grid step.
 
 1. **Clusters are the binding minimum.** At 24 windows the baseline yields
@@ -84,9 +86,10 @@ are accurate to roughly one 0.02 grid step.
 2. **The registered minimum is adequate only for moderate effects.** 24
    contributing clusters give 80% power for effects of about 0.4 SD under the
    baseline and 0.5 SD under strong window shocks. Detecting 0.3 SD at 80%
-   needs about 40 clusters under the baseline and over 64 with window ICC 0.20.
+   needs about 40 to 48 clusters under the baseline (power 0.80 at 40, 0.87 at
+   48) and about 64 with window ICC 0.20.
    Detecting 0.2 SD needs over 64 under every scenario except no clustering at
-   all. Under the pessimistic scenario, 24 clusters detect only 0.74 SD, and
+   all. Under the pessimistic scenario, 24 clusters detect only 0.76 SD, and
    40 clusters are needed to meet the event minimum reliably (96%).
 3. **Dispatch slack.** Some windows lose all treated markets to screens, so
    dispatching 24 gives a mean of 23.9 contributing windows. Only 87% to 89% of
