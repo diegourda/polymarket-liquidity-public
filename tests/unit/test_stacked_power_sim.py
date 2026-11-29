@@ -1,7 +1,6 @@
-import numpy as np
 import pytest
 
-pytest.importorskip("numpy")
+np = pytest.importorskip("numpy")
 
 from scripts import stacked_power_sim as sim  # noqa: E402
 
