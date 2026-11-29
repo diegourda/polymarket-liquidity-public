@@ -43,10 +43,15 @@ unmanifested member, no conflicting duplicate member across shards.
 | DATA-11 | post-change assets, bytes, digests verified | 100; 1,543,586,489; 100 | same | reproduced |
 | WATCH-01 | about 8,500 rewarded markets per poll | ~8,500 | 8,480 to 9,190 | reproduced |
 | WATCH-01 | about 17,000 rewarded-token books per poll | ~17,000 | 16,796 to 18,340 | reproduced |
-| WATCH-04 | rewarded markets on 25 Nov | 8,536 | 8,562 | **mismatch** |
-| WATCH-04 | rewarded markets without tokens on 25 Nov | 98 | 14 | **mismatch** |
+| WATCH-04 | rewarded markets in the first stored poll (25 Nov) | 8,562 | 8,562 | reproduced (corrected) |
+| WATCH-04 | markets without tokens in the first stored poll | 14 | 14 | reproduced (corrected) |
+| WATCH-04 | markets without tokens across the 11 stored polls | 2 to 88 | 2 to 88 | reproduced (new) |
 
-## Mismatch: WATCH-04 (98 of 8,536 markets without tokens)
+## Mismatch: WATCH-04 (98 of 8,536 markets without tokens), corrected
+
+Before this audit, `data.tex`, `docs/ACTIONS.md` and WATCH-04 reported 98 of
+8,536 rewarded markets without tokens on 25 November. The rebuild found 8,562
+and 14, so the original claim did not reproduce.
 
 The figure first appears in the description of PR #34 ("98 of 8,536 rewarded
 markets had no tokens in `/sampling-markets`"), written from a local test poll
@@ -57,10 +62,10 @@ and lists 14 without tokens. The claim therefore has no stored raw evidence.
 The stored polls range from 2 to 88 conditions without tokens
 (see `counts.json`, `baselines.by_poll`).
 
-Suggested correction, not applied here: cite the stored poll ("14 of 8,562 in
-the first stored poll, 25 Nov 23:00 UTC; 2 to 88 across the 11 stored polls")
-in `data.tex`, `docs/ACTIONS.md` and WATCH-04. The claim is a data-gap note
-and changes no other count.
+Correction, applied in this PR: `data.tex`, `docs/ACTIONS.md` and WATCH-04 now
+cite the stored polls ("14 of 8,562 in the first stored poll, 25 Nov 23:00
+UTC; 2 to 88 across the 11 stored polls"), and the rebuild checks all three
+figures. The claim is a data-gap note and changes no other count.
 
 ## Counts with no manuscript claim
 

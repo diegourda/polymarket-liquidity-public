@@ -355,7 +355,14 @@ def baselines(directory, problems):
     unmanifested = sorted({p.name for p in directory.iterdir()} - covered)
     for name in unmanifested:
         problems.add(f"{directory.name}/{name}", "asset not covered by a manifest")
-    return {"polls": len(polls), "unmanifested_assets": unmanifested, "by_poll": polls}
+    without = [p["conditions_without_tokens"] for p in polls.values() if "books" in p]
+    return {
+        "polls": len(polls),
+        "unmanifested_assets": unmanifested,
+        "conditions_without_tokens_min": min(without, default=None),
+        "conditions_without_tokens_max": max(without, default=None),
+        "by_poll": polls,
+    }
 
 
 def captures(directory, problems):
@@ -557,16 +564,30 @@ CLAIMS = [
     (
         "WATCH-04",
         "data.tex; claim_evidence.csv; docs/ACTIONS.md",
-        "rewarded markets on 25 Nov",
+        "rewarded markets in the first stored poll (25 Nov)",
         "baselines.by_poll.20261125T230048Z.conditions_requested",
-        8536,
+        8562,
     ),
     (
         "WATCH-04",
         "data.tex; claim_evidence.csv; docs/ACTIONS.md",
-        "markets without tokens on 25 Nov",
+        "markets without tokens in the first stored poll (25 Nov)",
         "baselines.by_poll.20261125T230048Z.conditions_without_tokens",
-        98,
+        14,
+    ),
+    (
+        "WATCH-04",
+        "data.tex; claim_evidence.csv; docs/ACTIONS.md",
+        "fewest markets without tokens across stored polls",
+        "baselines.conditions_without_tokens_min",
+        2,
+    ),
+    (
+        "WATCH-04",
+        "data.tex; claim_evidence.csv; docs/ACTIONS.md",
+        "most markets without tokens across stored polls",
+        "baselines.conditions_without_tokens_max",
+        88,
     ),
 ]
 
