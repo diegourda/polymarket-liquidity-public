@@ -1,5 +1,9 @@
 # STATUS
 
+## 29 November 2026 UTC — capture windows no longer halt on the pilot's global change stop
+
+Both treated/comparator capture windows (28 and 29 November) stopped after 30 minutes with `rule_fee_reward_change_over_20_percent`: 11 of 50 and 24 of 56 roster markets received further reward-allocation replacements during the window. The [decision](decisions/2026-11-29-capture-global-change-stop.md) disables only that global stop in the event template; per-market exclusions and the card's stability screens are unchanged. No registered parameter changed and no outcomes were opened. Gate 0 and Gate 2 remain **OPEN**.
+
 ## 27 November 2026 UTC — Gate 1 failed exactly; stacked card registered
 
 Gate 1 on the original 48-hour pilot is **FAILED** exactly as registered: cadence and Q=100 displayed-depth executability pass, but the all-fills matching criterion fails because duty-cycle backfill returns fills from intervals without contemporaneous books. See the [audit](audits/2026-11-27-gate1-pilot-feasibility.md) and [decision](decisions/2026-11-27-gate1-pilot.md). The inside-capture diagnostic supports continuous-window feasibility but is not a gate pass. The executable-liquidity measurement scope is revised: the pilot is not a primary fill-quality panel, and future fill measures are restricted to verified continuous coverage.
