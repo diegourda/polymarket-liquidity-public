@@ -121,12 +121,19 @@ def test_states_after_long_silence_are_stale():
 
 
 def test_prior_records_keep_first_acquisition(tmp_path):
-    rec = {"path": "l2/a.parquet", "status": "ok", "sha256": "x", "http_status": 200}
-    (tmp_path / "m1.json").write_text(json.dumps({"files": [rec]}))
-    (tmp_path / "m2.json").write_text(json.dumps({"files": [rec | {"sha256": "y"}]}))
+    rec = {
+        "path": "l2/a.parquet",
+        "status": "ok",
+        "sha256": "x",
+        "http_status": 200,
+        "retrieved_at_utc": "2026-11-29T09:30:00+00:00",
+    }
+    later = rec | {"sha256": "y", "retrieved_at_utc": "2026-11-30T09:30:00+00:00"}
+    # The rerun's timestamped name sorts before the original manifest.
+    (tmp_path / "m-20261130T093000Z.json").write_text(json.dumps({"files": [later]}))
+    (tmp_path / "m.json").write_text(json.dumps({"files": [rec]}))
     (tmp_path / "bad.json").write_text("not json")
     p = prior_records(tmp_path)
     assert (
-        p["l2/a.parquet"]["sha256"] == "x"
-        and p["l2/a.parquet"]["manifest"] == "m1.json"
+        p["l2/a.parquet"]["sha256"] == "x" and p["l2/a.parquet"]["manifest"] == "m.json"
     )

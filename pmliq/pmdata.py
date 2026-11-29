@@ -88,8 +88,14 @@ def prior_records(manifest_dir: pathlib.Path) -> dict[str, dict]:
         except (json.JSONDecodeError, AttributeError):
             continue
         for r in files:
-            if r.get("status") == "ok":
-                out.setdefault(r["path"], r | {"manifest": f.name})
+            if r.get("status") != "ok":
+                continue
+            # Earliest retrieval wins; manifest file names do not sort by time.
+            prev = out.get(r["path"])
+            if prev is None or r.get("retrieved_at_utc", "") < prev.get(
+                "retrieved_at_utc", ""
+            ):
+                out[r["path"]] = r | {"manifest": f.name}
     return out
 
 
