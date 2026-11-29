@@ -1024,3 +1024,20 @@ are deduped on trade_key across persisted jobs; legacy raw overlap remains
 global trade_key dedupe. Identical public fills can collide under the composite
 key; completeness and aggressor direction remain UNKNOWN. S1 book walks and
 feasibility diagnostic computations are deliberately not implemented here.
+
+## PMData exploratory tables (`pmdata-exploratory-20261105`, outside git)
+
+Written by `scripts/pmdata_explore.py` from raw PMData files (`pmliq/pmdata.py`). Exploratory; see `research/decisions/2026-11-29-pmdata-exploratory-pipeline.md`.
+
+`book_states_10s.parquet` — one row per market, outcome and 10-second grid point (exchange time, ns since epoch UTC). The state is the book after every L2 row with `timestamp <= t_ns`.
+- `market_slug`, `outcome` (`Yes`/`No`), `date` (UTC file date), `t_ns`.
+- `valid`: book synced from a `book` snapshot and no top-of-book mismatch with the exchange-reported `best_bid`/`best_ask` since; invalid rows carry no measures.
+- `best_bid`, `best_ask`, `mid`, `spread` (price units; null if a side is empty or the book is crossed), `crossed`.
+- `depth_bid_band`, `depth_ask_band`: shares within ±0.05 of mid.
+- `c_buy_q`, `c_sell_q`: book-walk cost of 100 shares relative to mid, before fees; null when depth < 100 (never zero).
+
+`trade_measures.parquet` — one row per PMData WebSocket trade.
+- `market_slug`, `date`, `outcome` (capitalised), `outcome_raw` (as in the file, lower case), `t_ns`, `price`, `size`, `side` (aggressor proxy), `trade_id` (tx hash, may be null or shared), `fees_enabled` (Gamma 2026-11-29 frame).
+- `m0`: mid of the last valid grid state strictly before the trade, same outcome book; `eff_spread = 2d(p − m0)`; `impact_{10,60,300}s = 2d(m_h − m0)`; `realized_{h}s = 2d(p − m_h)`; d = +1 BUY, −1 SELL; null when either state is missing.
+
+Summaries: `replay_validation.csv` (per file: rows, `book`/`price_change` counts, `checked`, `mismatch`, `resync`, `crossed_states`, `time_regressions`, `max_row_gap_s`, `row_gaps_over_600s`, `valid_share`), `book_by_market.csv`, `book_summary.csv`, `trade_by_market.csv`, `trade_summary_market_equal.csv`, `run_manifest.json`.

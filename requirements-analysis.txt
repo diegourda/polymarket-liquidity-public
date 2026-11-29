@@ -1,0 +1,6 @@
+# Optional analysis stack for scripts/pmdata_explore.py (not needed by the collector or CI).
+-r requirements.txt
+numpy==2.4.6
+pandas==2.2.3
+pyarrow==18.1.0
+matplotlib==3.9.4

@@ -1,5 +1,10 @@
 # STATUS
 
+
+## 29 November 2026 UTC — PMData historical-book pipeline (exploratory)
+
+An exploratory PMData pipeline downloads a frozen 24-market, two-day sample (5–6 November 2026, off every registered study market and window), keeps raw files in a private release with SHA-256 manifests, replays L2 into validated 10-second book states and matches trades to prevailing books. Source checks, sample rule and limits are in the [decision record](decisions/2026-11-29-pmdata-exploratory-pipeline.md); outputs are in `output/pmdata-exploratory-20261105/`. Exploratory only: no reward or fee causal claim, and Gate 0 and Gate 2 remain **OPEN**.
+
 ## 27 November 2026 UTC — Gate 1 failed exactly; stacked card registered
 
 Gate 1 on the original 48-hour pilot is **FAILED** exactly as registered: cadence and Q=100 displayed-depth executability pass, but the all-fills matching criterion fails because duty-cycle backfill returns fills from intervals without contemporaneous books. See the [audit](audits/2026-11-27-gate1-pilot-feasibility.md) and [decision](decisions/2026-11-27-gate1-pilot.md). The inside-capture diagnostic supports continuous-window feasibility but is not a gate pass. The executable-liquidity measurement scope is revised: the pilot is not a primary fill-quality panel, and future fill measures are restricted to verified continuous coverage.
