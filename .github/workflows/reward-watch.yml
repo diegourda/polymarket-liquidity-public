@@ -79,12 +79,6 @@ jobs:
             GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" raw/*
             echo "stored=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('reward-report/report.json') != ''
-        with:
-          name: reward-report-${{ github.run_id }}
-          path: reward-report
-          retention-days: 30
       - name: Record the change and dispatch a capture window
         if: steps.watch.outputs.capture == 'true' && steps.store.outputs.stored == 'true'
         run: |

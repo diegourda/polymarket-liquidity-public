@@ -56,8 +56,7 @@ eligible primary rate event or fewer than 8 comparators, the run exits before
 collection but still uploads the frozen roster, exclusion counts and archived
 Gamma responses as its evidence shard. A manual run without a change stamp uses
 the legacy generic roster and is not eligible for the registered stacked sample.
-Outside the band the change is recorded in the run artifact and the raw
-baselines only.
+Outside the band the change is recorded only in the private raw baselines.
 
 Timing is coarse: a change happened at an unknown time between two polls (one
 hour apart inside the band), and a capture starts after dispatch, so the

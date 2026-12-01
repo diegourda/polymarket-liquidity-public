@@ -224,7 +224,7 @@ def markdown(report, limit=40):
             )
     if len(ordered) > limit:
         lines.append(
-            f"\n{len(ordered) - limit} more changed markets in the run artifact."
+            f"\n{len(ordered) - limit} more changed markets in the private change log."
         )
     return "\n".join(lines) + "\n"
 
