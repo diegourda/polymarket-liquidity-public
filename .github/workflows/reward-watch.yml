@@ -45,39 +45,38 @@ jobs:
           key: reward-snapshot-${{ github.run_id }}
           restore-keys: reward-snapshot-
       - name: Bootstrap watcher state from the private archive
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           mkdir -p bootstrap reward-state
+          files=""
           if [ -f reward-state/snapshot.json.gz ]; then
-            echo "::notice::Restored watcher state from the public cache"
-            exit 0
+            cp reward-state/snapshot.json.gz bootstrap/cache-snapshot.json.gz
+            files=" bootstrap/cache-snapshot.json.gz"
           fi
           state_tag="reward-watcher-state"
+          state_assets=""
           if GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$state_tag" -R "$DATA_REPO" >/dev/null 2>&1; then
             state_assets=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$state_tag" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("snapshot-"))] | sort | reverse | .[0:10] | .[]')
-            if [ -n "$state_assets" ]; then
-              files=""
-              while read -r asset; do
-                if [ -z "$asset" ]; then continue; fi
-                if GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$state_tag" -R "$DATA_REPO" -p "$asset" --clobber -D bootstrap 2>/dev/null; then
-                  files="$files bootstrap/$asset"
-                fi
-              done <<< "$state_assets"
-              if [ -z "$files" ]; then
-                echo "::error::Watcher-state snapshots exist but none could be downloaded"
-                exit 1
+          fi
+          if [ -n "$state_assets" ]; then
+            while read -r asset; do
+              if [ -z "$asset" ]; then continue; fi
+              if GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$state_tag" -R "$DATA_REPO" -p "$asset" --clobber -D bootstrap 2>/dev/null; then
+                files="$files bootstrap/$asset"
               fi
-              python pmliq/reward_watch.py --select-newest-state $files --state reward-state/snapshot.json.gz
-              echo "::notice::Bootstrapped watcher state from $state_tag"
-              exit 0
+            done <<< "$state_assets"
+            if [ -z "$files" ]; then
+              echo "::error::Watcher-state snapshots exist but none could be downloaded"
+              exit 1
             fi
-            echo "::notice::Watcher-state release has no snapshot; trying the cutover baseline"
+            python pmliq/reward_watch.py --select-newest-state $files --state reward-state/snapshot.json.gz
+            echo "::notice::Selected the newest watcher state from the cache and $state_tag"
+            exit 0
           fi
           # The raw-baseline fallback is for the one-time archive cutover, while
-          # the archive watcher is still overlapping. Afterwards the uploaded
-          # watcher state above is authoritative because it is written only
-          # after any capture dispatch succeeds.
+          # the archive watcher is still overlapping. It is compared with any
+          # restored cache so a cache older than the archive cannot hide a
+          # reversal after a cache-save failure.
           releases=$(GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/releases?per_page=100" --paginate -q '.[] | select(.tag_name | startswith("reward-baselines-")) | .tag_name')
           if [ -z "$releases" ]; then
             echo "::error::No private reward-baseline release found for watcher continuity"
@@ -102,8 +101,9 @@ jobs:
           asset=$(printf '%s' "$best" | cut -d' ' -f1)
           tag=$(printf '%s' "$best" | cut -d' ' -f2)
           GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$tag" -R "$DATA_REPO" -p "$asset" --clobber -D bootstrap
-          python pmliq/reward_watch.py --bootstrap-from-raw "bootstrap/$asset" --state reward-state/snapshot.json.gz
-          echo "::notice::Bootstrapped watcher state from $tag/$asset"
+          python pmliq/reward_watch.py --bootstrap-from-raw "bootstrap/$asset" --state bootstrap/raw-state.json.gz
+          python pmliq/reward_watch.py --select-newest-state bootstrap/raw-state.json.gz $files --state reward-state/snapshot.json.gz
+          echo "::notice::Selected the newest watcher state from the cache and $tag/$asset"
       - name: Snapshot and compare reward terms
         id: watch
         run: |
