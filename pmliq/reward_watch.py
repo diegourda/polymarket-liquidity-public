@@ -253,6 +253,23 @@ def bootstrap_from_raw(raw_path, state_path):
     return dict(bootstrapped=True, markets=len(state["markets"]))
 
 
+def select_newest_state(paths, state_path):
+    """Copy the newest readable snapshot among recovery candidates."""
+    states = []
+    for name in paths:
+        try:
+            state = load(name)
+        except (OSError, EOFError, json.JSONDecodeError):
+            continue
+        if state is not None and "fetched_at" in state and "markets" in state:
+            states.append(state)
+    if not states:
+        raise ValueError("No readable watcher-state snapshot")
+    newest = max(states, key=lambda state: state["fetched_at"])
+    write_snapshot(state_path, newest)
+    return dict(bootstrapped=True, fetched_at=newest["fetched_at"], markets=len(newest["markets"]))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", default="reward-state/snapshot.json.gz")
@@ -266,10 +283,19 @@ def main(argv=None):
         "--bootstrap-from-raw",
         help="Write watcher state from this raw reward baseline asset and exit",
     )
+    parser.add_argument(
+        "--select-newest-state",
+        nargs="+",
+        help="Write the newest readable candidate watcher state and exit",
+    )
     parser.add_argument("--levels", type=int, default=20)
     args = parser.parse_args(argv)
     if args.bootstrap_from_raw:
         result = bootstrap_from_raw(args.bootstrap_from_raw, args.state)
+        print(json.dumps(result))
+        return result
+    if args.select_newest_state:
+        result = select_newest_state(args.select_newest_state, args.state)
         print(json.dumps(result))
         return result
     now = (

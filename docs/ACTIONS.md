@@ -84,9 +84,11 @@ manifests:
 - `reward-changes-YYYYMM-raw`: fallback change-log-only assets with SHA-256
   manifests when the monthly baseline cap would otherwise discard a reward
   diff. The large reward/book snapshots remain subject to the monthly cap.
-- `reward-watcher-state`: one overwritten `snapshot.json.gz` operational cache.
-  It is the watcher's logical comparison state, written only after any capture
-  dispatch succeeds; it is not evidence and has no manifest.
+- `reward-watcher-state`: timestamped `snapshot-<stamp>.json.gz` operational
+  cache assets. They hold the watcher's logical comparison state, written only
+  after any capture dispatch succeeds; they are not evidence and have no
+  manifest. The newest ten are kept so an interrupted upload cannot remove the
+  previous recovery state.
 - `reward-change-captures-raw`: per window, `<pilot_id>.tar` with the whole
   data directory, including the derived config under `configs/`, and
   `<pilot_id>.json` with per-file hashes.

@@ -55,10 +55,24 @@ jobs:
           fi
           state_tag="reward-watcher-state"
           if GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$state_tag" -R "$DATA_REPO" >/dev/null 2>&1; then
-            GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$state_tag" -R "$DATA_REPO" -p snapshot.json.gz --clobber -D bootstrap
-            cp bootstrap/snapshot.json.gz reward-state/snapshot.json.gz
-            echo "::notice::Bootstrapped watcher state from $state_tag/snapshot.json.gz"
-            exit 0
+            state_assets=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$state_tag" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("snapshot-"))] | sort | reverse | .[0:3] | .[]')
+            if [ -n "$state_assets" ]; then
+              files=""
+              while read -r asset; do
+                if [ -z "$asset" ]; then continue; fi
+                if GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$state_tag" -R "$DATA_REPO" -p "$asset" --clobber -D bootstrap 2>/dev/null; then
+                  files="$files bootstrap/$asset"
+                fi
+              done <<< "$state_assets"
+              if [ -z "$files" ]; then
+                echo "::error::Watcher-state snapshots exist but none could be downloaded"
+                exit 1
+              fi
+              python pmliq/reward_watch.py --select-newest-state $files --state reward-state/snapshot.json.gz
+              echo "::notice::Bootstrapped watcher state from $state_tag"
+              exit 0
+            fi
+            echo "::notice::Watcher-state release has no snapshot; trying the cutover baseline"
           fi
           # The raw-baseline fallback is for the one-time archive cutover, while
           # the archive watcher is still overlapping. Afterwards the uploaded
@@ -173,8 +187,24 @@ jobs:
         run: |
           tag="reward-watcher-state"
           GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
-            GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$tag" -R "$DATA_REPO" --prerelease               --title "Reward watcher state (private)"               --notes "Latest logical watcher comparison state, used only to recover a missing public Actions cache. This operational cache is overwritten; raw evidence releases remain immutable."
-          GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" reward-state/snapshot.json.gz --clobber
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$tag" -R "$DATA_REPO" --prerelease \
+              --title "Reward watcher state (private)" \
+              --notes "Recent logical watcher comparison states, used only to recover a missing public Actions cache. These operational snapshots are not evidence and have no manifest."
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          cp reward-state/snapshot.json.gz "reward-state/snapshot-$stamp.json.gz"
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" "reward-state/snapshot-$stamp.json.gz"
+          if ! old=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("snapshot-"))] | sort | reverse | .[10:] | .[]'); then
+            echo "::warning::Could not list old watcher-state assets for pruning"
+            old=""
+          fi
+          if [ -n "$old" ]; then
+            while read -r asset; do
+              if [ -n "$asset" ]; then
+                GH_TOKEN="$DATA_REPO_TOKEN" gh release delete-asset "$tag" "$asset" -R "$DATA_REPO" --yes ||
+                  echo "::warning::Could not prune old watcher-state asset $asset"
+              fi
+            done <<< "$old"
+          fi
       - name: Save snapshot
         uses: actions/cache/save@v4
         with:
