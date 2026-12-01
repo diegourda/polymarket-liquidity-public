@@ -69,10 +69,18 @@ jobs:
             echo "::error::No private reward-baseline release found for watcher continuity"
             exit 1
           fi
-          best=$(while read -r candidate; do
-            name=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$candidate" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("rewards-"))] | sort | .[-1] // empty')
-            if [ -n "$name" ]; then printf '%s %s\n' "$name" "$candidate"; fi
-          done <<< "$releases" | sort -r | head -1)
+          best=""
+          while read -r candidate; do
+            if [ -z "$candidate" ]; then continue; fi
+            if ! name=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$candidate" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("rewards-"))] | sort | .[-1] // empty'); then
+              echo "::error::Failed to inspect private release $candidate"
+              exit 1
+            fi
+            if [ -n "$name" ]; then
+              line="$name $candidate"
+              if [ -z "$best" ] || [[ "$line" > "$best" ]]; then best="$line"; fi
+            fi
+          done <<< "$releases"
           if [ -z "$best" ]; then
             echo "::error::No raw reward baseline asset found for watcher continuity"
             exit 1
