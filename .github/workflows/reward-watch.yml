@@ -89,10 +89,10 @@ jobs:
               note="Monthly baseline cap prevented reward/book snapshot upload"),
               indent=1))
           PY
-              changes_tag="reward-changes-raw"
+              changes_tag="reward-changes-$(date -u +%Y%m)-raw"
               GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$changes_tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
                 GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$changes_tag" -R "$DATA_REPO" --prerelease \
-                  --title "Reward change logs (private)" \
+                  --title "Reward change logs $(date -u +%Y-%m) (private)" \
                   --notes "Fallback reward-change logs preserved when a monthly baseline release reaches its raw cap. Not for redistribution."
               GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$changes_tag" -R "$DATA_REPO" "$change" "$fallback"
               echo "::warning::Change log preserved in $changes_tag"
