@@ -1,12 +1,13 @@
 name: Watch liquidity-reward changes
 on:
   # Best-effort crons: hourly inside the 08:00-12:30 UTC capture band, four
-  # times outside it; about 2 billed minutes per poll (~480 min/month). Each
-  # poll stores the reward table and one book snapshot per rewarded token as
-  # event-study baselines. A material change inside the band dispatches
-  # capture.yml, which enforces the monthly minute budgets itself.
-  # Only failures wake Devin. The snapshot is saved last, so a failed step
-  # leaves the previous baseline and the next poll re-detects the change.
+  # times outside it. Each poll stores the reward table and one book snapshot
+  # per rewarded token in the private data repository as event-study baselines.
+  # A capture-eligible change inside the band dispatches capture.yml; because
+  # the public code repository does not consume billed Actions minutes, no
+  # monthly minute budget suppresses eligible captures. Only failures wake
+  # Devin. The snapshot is saved last, so a failed step leaves the previous
+  # baseline and the next poll re-detects the change.
   schedule:
     - cron: '15 8-11 * * *'
     - cron: '15 1,5,14,19 * * *'
@@ -30,6 +31,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
       MIN_CHANGED: ${{ inputs.min_changed || '1' }}
+      DATA_REPO: diegourda/polymarket-liquidity-data
+      DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,16 +66,17 @@ jobs:
               storage_decision="research/decisions/2026-11-21-post-pilot-raw-data-storage.md"),
               indent=1))
           PY
-          gh release view "$tag" >/dev/null 2>&1 ||
-            gh release create "$tag" --prerelease --title "Reward baselines $(date -u +%Y-%m) (private)" \
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$tag" -R "$DATA_REPO" --prerelease \
+              --title "Reward baselines $(date -u +%Y-%m) (private)" \
               --notes "Per-poll reward tables and public order-book snapshots for rewarded markets, each with a SHA-256 manifest. Not for redistribution."
-          used=$(gh release view "$tag" --json assets -q '[.assets[].size] | add // 0')
+          used=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" --json assets -q '[.assets[].size] | add // 0')
           new=$(du -cb raw/* | tail -1 | cut -f1)
           if [ $((used + new)) -gt "$cap" ]; then
             echo "::warning::Monthly raw cap reached ($used bytes); baselines not stored"
             echo "stored=false" >> "$GITHUB_OUTPUT"
           else
-            gh release upload "$tag" raw/*
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" raw/*
             echo "stored=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/upload-artifact@v4
@@ -85,18 +89,9 @@ jobs:
         if: steps.watch.outputs.capture == 'true' && steps.store.outputs.stored == 'true'
         run: |
           window=$(python pmliq/event_capture.py --band-window)
-          busy=$(gh run list --workflow capture.yml --json status \
-            -q '[.[] | select(.status != "completed")] | length')
-          budget=$(python pmliq/actions_minutes.py --needed "$((window + 20))" --ceiling \
-            "$(python -c 'import json;print(json.load(open("configs/event/reward-change.json"))["monthly_capture_minutes"])')" \
-            --workflow capture.yml --pace)
-          echo "window=$window busy=$busy $budget"
+          echo "window=$window"
           if [ "$window" = "0" ]; then
             echo "::notice::Change recorded; outside the capture band, no capture"
-            exit 0
-          fi
-          if [ "$busy" != "0" ] || ! grep -q '"allowed": true' <<<"$budget"; then
-            echo "::notice::Change recorded in the run artifact; no capture (busy or monthly budget spent)"
             exit 0
           fi
           gh label create reward-change --color FBCA04 --description "Material reward change" 2>/dev/null || true

@@ -468,7 +468,7 @@ not proven missing execution counts; it does not alter old truncation flags.
 document. Do not feed pilot rows to the legacy analyze command.**
 
 Files: `data/{fees,quotes,fills,fee_regimes,markets,gaps,runs}/date=YYYY-MM-DD/<run_id>.csv.gz` on the
-**data branch**, not main. Local runs use the same layout. UTF-8 gzip CSV with
+private data repository's **`data` branch**, not main. Local runs use the same layout. UTF-8 gzip CSV with
 header; empty cell = null (never infer zero). Numbers are decimal text;
 IDs are strings, especially token IDs (do not cast to floating point).
 Each file is immutable, appended as a new unique filename. Date partition is
