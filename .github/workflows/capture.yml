@@ -19,9 +19,9 @@ permissions:
   actions: read
   contents: write
   issues: write
-concurrency:
-  group: liquidity-capture
-  cancel-in-progress: false
+# Capture runs do not share a workflow concurrency group: with
+# cancel-in-progress false, GitHub replaces an older pending run when a newer
+# run enters the same group. Independent windows must not drop reward events.
 env:
   GH_TOKEN: ${{ github.token }}
   GITHUB_TOKEN: ${{ github.token }}

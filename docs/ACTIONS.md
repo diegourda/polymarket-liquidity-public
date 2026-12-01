@@ -45,8 +45,9 @@ A poll alerts when at least one market changes materially (`min_changed`), or
 any market in `configs/watch/reward_watchlist.json` (optional,
 `{"condition_ids": [...]}`) does. A capture-eligible poll inside the band opens
 a `reward-change` issue with the diff and dispatches `capture.yml` with the
-change stamp. Concurrent captures queue under the workflow concurrency group;
-they are not suppressed for a monthly Actions-minute budget. The capture
+change stamp. Capture runs do not share a workflow concurrency group: independent
+windows run independently rather than a newer dispatch replacing a pending
+capture, and no monthly Actions-minute budget suppresses them. The capture
 downloads the current and previous reward snapshots plus the full change log
 from the private baseline release, freezes up to 20 eligible treated markets
 (largest absolute rate moves, at most 3 per Gamma event family) and up to 40
