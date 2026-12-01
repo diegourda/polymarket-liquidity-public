@@ -1,8 +1,10 @@
 # Unattended collection on GitHub Actions
 
 Collection runs on GitHub Actions with no Devin session attached. Devin is
-woken only by an issue labelled `devin-wake`, which a workflow opens when it
-fails.
+woken only by an issue labelled `devin-wake` in the private data repository.
+Public watcher and capture failures send a small non-secret
+`repository_dispatch` payload there with `DATA_REPO_TOKEN`; a private receiver
+workflow opens or comments on the issue.
 
 ## Repository split
 
@@ -16,6 +18,8 @@ restricted PMData files, release assets and data-bearing branches live there.
 Workflows in the public repository use the `DATA_REPO_TOKEN` Actions secret only
 for release and data-branch access to that private repository; public-repository
 issues, cache and workflow dispatches continue to use the workflow `GITHUB_TOKEN`.
+The token's Contents write permission also lets it send the failure dispatch;
+it carries no issue payload or credential material.
 
 ## Workflows
 
@@ -111,5 +115,6 @@ post-dispatch raw baseline from being mistaken for the watcher state.
 - Rotate the data credential: create a fine-grained token limited to
   `diegourda/polymarket-liquidity` with Contents read/write, then replace
   the public repository's `DATA_REPO_TOKEN` Actions secret.
-- Failures: every workflow opens a `devin-wake` issue on failure; the watcher
-  comments on its open failure issue instead of opening another.
+- Failures: watcher and capture failures dispatch `devin-wake` to the private
+  data repository, whose receiver opens the issue; the watcher comments on its
+  open failure issue instead of opening another.
