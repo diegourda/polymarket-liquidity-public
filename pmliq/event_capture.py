@@ -9,6 +9,7 @@ preceding watcher interval.
 import argparse
 import json
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -28,7 +29,7 @@ def band_window(template, now, min_minutes=30):
     return minutes if minutes >= min_minutes else 0
 
 
-def derive(template, now, window_minutes, trigger):
+def derive(template, now, window_minutes, trigger, run_id=None):
     if not 30 <= window_minutes <= template["max_window_minutes"]:
         raise ValueError("Window outside 30..max_window_minutes")
     start = now.astimezone(timezone.utc).replace(second=0, microsecond=0)
@@ -38,8 +39,13 @@ def derive(template, now, window_minutes, trigger):
         for k, v in template.items()
         if k not in ("pilot_id_prefix", "max_window_minutes", "purpose")
     }
+    pilot_id = f"{template['pilot_id_prefix']}-{start:%Y%m%dT%H%MZ}"
+    if run_id is not None:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", str(run_id)):
+            raise ValueError("run_id must be filename-safe")
+        pilot_id += f"-r{run_id}"
     config.update(
-        pilot_id=f"{template['pilot_id_prefix']}-{start:%Y%m%dT%H%MZ}",
+        pilot_id=pilot_id,
         start_utc=f"{start:%Y-%m-%dT%H:%M:%SZ}",
         end_utc=f"{end:%Y-%m-%dT%H:%M:%SZ}",
         window_trigger=trigger,
@@ -56,6 +62,7 @@ def main(argv=None):
         "--band-window", action="store_true", help="Print band_window minutes for now"
     )
     parser.add_argument("--trigger", default="manual")
+    parser.add_argument("--run-id", help="Unique workflow run id to include in pilot_id")
     parser.add_argument("--out")
     args = parser.parse_args(argv)
     template = json.loads(Path(args.template).read_text())
@@ -64,7 +71,7 @@ def main(argv=None):
         print(minutes)
         return minutes
     config = derive(
-        template, datetime.now(timezone.utc), args.window_minutes, args.trigger
+        template, datetime.now(timezone.utc), args.window_minutes, args.trigger, args.run_id
     )
     Path(args.out).write_text(json.dumps(config, indent=2) + "\n")
     output = os.environ.get("GITHUB_OUTPUT")

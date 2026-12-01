@@ -56,7 +56,7 @@ jobs:
         if: env.skip != 'true'
         run: |
           python pmliq/event_capture.py --window-minutes "$WINDOW" \
-            --trigger "$TRIGGER" --out "$RUNNER_TEMP/config.json"
+            --trigger "$TRIGGER" --run-id "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --out "$RUNNER_TEMP/config.json"
           pilot_id=$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["pilot_id"])' "$RUNNER_TEMP/config.json")
           echo "pilot_id=$pilot_id" >> "$GITHUB_OUTPUT"
           mkdir -p data/configs && cp "$RUNNER_TEMP/config.json" "data/configs/$pilot_id.json"

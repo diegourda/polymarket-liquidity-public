@@ -197,6 +197,8 @@ def test_event_config_window_starts_at_dispatch_and_is_bounded():
     assert (
         "max_window_minutes" not in config and config["window_trigger"] == "issue-url"
     )
+    unique = event_capture.derive(template, now, 60, "issue-url", "12345")
+    assert unique["pilot_id"] == "rwc-20261203T1407Z-r12345"
     for bad in (29, 61):
         with pytest.raises(ValueError):
             event_capture.derive(template, now, bad, "manual")
