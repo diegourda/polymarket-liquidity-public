@@ -214,10 +214,23 @@ jobs:
           key: reward-snapshot-${{ github.run_id }}
       - name: Report watcher failure
         if: failure()
+        env:
+          ALERT_TITLE: "Reward watcher failing"
+          ALERT_BODY: "Failed run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
-          gh label create devin-wake --color B60205 --description "Wakes Devin" 2>/dev/null || true
-          title="Reward watcher failing"
-          url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          open=$(gh issue list --label devin-wake --state open --search "\"$title\" in:title" --json number -q '.[0].number')
-          if [ -n "$open" ]; then gh issue comment "$open" --body "Failed again: $url"
-          else gh issue create --label devin-wake --title "$title" --body "Failed run: $url"; fi
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          payload = {
+              "event_type": "devin-wake",
+              "client_payload": {
+                  "title": os.environ["ALERT_TITLE"],
+                  "body": os.environ["ALERT_BODY"],
+                  "source": "reward-watch",
+              },
+          }
+          Path(os.environ["RUNNER_TEMP"], "devin-wake-payload.json").write_text(json.dumps(payload))
+          PY
+          GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/dispatches" -X POST --input "$RUNNER_TEMP/devin-wake-payload.json"
