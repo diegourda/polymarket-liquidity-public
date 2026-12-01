@@ -74,6 +74,29 @@ jobs:
           new=$(du -cb raw/* | tail -1 | cut -f1)
           if [ $((used + new)) -gt "$cap" ]; then
             echo "::warning::Monthly raw cap reached ($used bytes); baselines not stored"
+            if compgen -G "raw/changes-*.json.gz" >/dev/null; then
+              change=$(echo raw/changes-*.json.gz)
+              stamp=$(basename "$change" .json.gz | sed 's/^changes-//')
+              fallback="raw/manifest-$stamp-changes-only.json"
+          python - "$change" "$fallback" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          change, fallback = map(Path, sys.argv[1:])
+          fallback.write_text(json.dumps(dict(
+              files=[dict(name=change.name, bytes=change.stat().st_size,
+                          sha256=hashlib.sha256(change.read_bytes()).hexdigest())],
+              storage_decision="research/decisions/2026-11-21-post-pilot-raw-data-storage.md",
+              note="Monthly baseline cap prevented reward/book snapshot upload"),
+              indent=1))
+          PY
+              changes_tag="reward-changes-raw"
+              GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$changes_tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
+                GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$changes_tag" -R "$DATA_REPO" --prerelease \
+                  --title "Reward change logs (private)" \
+                  --notes "Fallback reward-change logs preserved when a monthly baseline release reaches its raw cap. Not for redistribution."
+              GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$changes_tag" -R "$DATA_REPO" "$change" "$fallback"
+              echo "::warning::Change log preserved in $changes_tag"
+            fi
             echo "stored=false" >> "$GITHUB_OUTPUT"
           else
             GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" raw/*

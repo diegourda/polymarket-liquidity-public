@@ -81,6 +81,9 @@ manifests:
   start/finish times, and per-batch request/receipt epochs so baseline
   contamination windows are measurable; older files lack those fields, so the
   window is unknown rather than zero.
+- `reward-changes-raw`: fallback change-log-only assets with SHA-256 manifests
+  when the monthly baseline cap would otherwise discard a reward diff. The
+  large reward/book snapshots remain subject to the monthly cap.
 - `reward-change-captures-raw`: per window, `<pilot_id>.tar` with the whole
   data directory, including the derived config under `configs/`, and
   `<pilot_id>.json` with per-file hashes.
