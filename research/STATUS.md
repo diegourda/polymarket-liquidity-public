@@ -2,7 +2,7 @@
 
 ## 1 December 2026 UTC — public code / private raw-data split
 
-Diego approved making the code repository public so public-repository Actions minutes do not constrain reward-change captures. Raw release assets, the pilot `data` branch, PMData files and the widened-roster census branch are moving to the private `diegourda/polymarket-liquidity-data` repository before the visibility flip; public workflows use a least-privilege `DATA_REPO_TOKEN` only for that repository. No registered research parameter, eligibility rule, capture window, roster size, threshold or outcome definition changes.
+Diego approved making the code repository public so public-repository Actions minutes do not constrain reward-change captures. The existing private repository is renamed `diegourda/polymarket-liquidity-data` and keeps the raw release assets, pilot `data` branch, PMData files and widened-roster census branch; a fresh public `diegourda/polymarket-liquidity` receives only audited code/research history. Public workflows use a least-privilege `DATA_REPO_TOKEN` only for the private data repository. No registered research parameter, eligibility rule, capture window, roster size, threshold or outcome definition changes.
 
 ## 29 November 2026 UTC — PMData historical-book pipeline (exploratory)
 

@@ -88,7 +88,7 @@ manifests:
   data directory, including the derived config under `configs/`, and
   `<pilot_id>.json` with per-file hashes.
 - `public-postchange-20261123-raw` and
-  `pmdata-exploratory-20261105-raw`: migrated historical raw shards and PMData
+  `pmdata-exploratory-20261105-raw`: preserved historical raw shards and PMData
   files. PMData raw data are not redistributable; keep the repository private.
 
 The previous reward snapshot used for diffing lives in the public repository's

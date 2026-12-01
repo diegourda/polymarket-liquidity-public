@@ -4,12 +4,14 @@
 
 ## Decision
 
-`diegourda/polymarket-liquidity` becomes the public code repository. Raw and restricted data move to private `diegourda/polymarket-liquidity-data` before the visibility flip:
+`diegourda/polymarket-liquidity` becomes a fresh public code repository containing only the audited code/research `main` history. The existing private repository is renamed `diegourda/polymarket-liquidity-data` and remains the archive for:
 
 - all existing raw release assets, with their SHA-256 manifests;
 - the pilot `data` branch;
 - the `devin/1795304112-widened-matched-roster` branch, preserved because it may hold market-level data;
 - PMData raw files. Existing aggregate PMData statistics and charts remain in the public research record only because the recorded PMData terms review classifies non-substitute derived outputs as shareable; raw files never enter git.
+
+The raw artifacts stay where they already are when the archive is renamed; no copy, deletion, visibility flip, or server-side purge is needed. Data-bearing objects never enter the fresh public repository because only `main` and code-only pull-request branches are pushed there.
 
 Public workflows continue to write raw watcher baselines and capture shards only to the private data repository. They use a fine-grained `DATA_REPO_TOKEN` limited to that repository with Contents read/write. Public-repository issues, caches and workflow dispatches continue to use the workflow `GITHUB_TOKEN`.
 
@@ -19,4 +21,4 @@ This is a storage and billing-layout change only. It does not change reward-even
 
 ## Public-history rule
 
-Before the visibility flip, the public code repository must not reference a reachable data-bearing ref in the code repository. The pilot data branch and widened-roster branch are deleted there after migration. No history rewrite is needed for the pilot data branch or release assets because they were never part of `main`; the pre-flip audit must confirm that `main` history contains no PMData raw files, no redistributable-restricted raw payloads, and no high-confidence secrets.
+Before the initial public push, the exported `main` history must contain no PMData raw files, no redistributable-restricted raw payloads, and no high-confidence secrets. The fresh repository must not receive the pilot data branch, widened-roster branch, raw release tags, or `refs/pull/*/head` entries from the old archive.
