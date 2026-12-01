@@ -49,6 +49,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p bootstrap reward-state
+          if [ -f reward-state/snapshot.json.gz ]; then
+            echo "::notice::Restored watcher state from the public cache"
+            exit 0
+          fi
           releases=$(GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/releases?per_page=100" --paginate -q '.[] | select(.tag_name | startswith("reward-baselines-")) | .tag_name')
           if [ -z "$releases" ]; then
             echo "::error::No private reward-baseline release found for watcher continuity"
