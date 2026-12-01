@@ -92,7 +92,9 @@ manifests:
   files. PMData raw data are not redistributable; keep the repository private.
 
 The previous reward snapshot used for diffing lives in the public repository's
-Actions cache (`reward-snapshot-*`), not in git.
+Actions cache (`reward-snapshot-*`), not in git. On a cache miss, the watcher
+rebuilds that comparison state from the newest private raw reward baseline so
+migration or cache eviction does not silently drop a reward change.
 
 ## Operating
 

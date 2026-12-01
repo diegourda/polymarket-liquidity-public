@@ -13,7 +13,7 @@
 
 The raw artifacts stay where they already are when the archive is renamed; no copy, deletion, visibility flip, or server-side purge is needed. Data-bearing objects never enter the fresh public repository because only `main` and code-only pull-request branches are pushed there.
 
-Public workflows continue to write raw watcher baselines and capture shards only to the private data repository. They use a fine-grained `DATA_REPO_TOKEN` limited to that repository with Contents read/write. Public-repository issues, caches and workflow dispatches continue to use the workflow `GITHUB_TOKEN`.
+Public workflows continue to write raw watcher baselines and capture shards only to the private data repository. When the public watcher cache is absent, the watcher seeds its comparison state from the newest raw reward baseline in the archive so the cutover cannot silently drop a reward change. They use a fine-grained `DATA_REPO_TOKEN` limited to that repository with Contents read/write. Public-repository issues, caches and workflow dispatches continue to use the workflow `GITHUB_TOKEN`.
 
 ## Research invariance
 

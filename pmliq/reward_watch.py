@@ -237,6 +237,22 @@ def load(path):
         return json.load(f)
 
 
+def write_snapshot(path, state):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "wt") as f:
+        json.dump(state, f, sort_keys=True)
+
+
+def bootstrap_from_raw(raw_path, state_path):
+    """Seed watcher state from a raw reward baseline asset."""
+    with gzip.open(raw_path, "rt") as f:
+        payload = json.load(f)
+    state = snapshot(payload["rows"], payload["fetched_at"])
+    write_snapshot(state_path, state)
+    return dict(bootstrapped=True, markets=len(state["markets"]))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", default="reward-state/snapshot.json.gz")
@@ -246,8 +262,16 @@ def main(argv=None):
     parser.add_argument(
         "--raw-dir", help="Also write raw reward and book snapshots here"
     )
+    parser.add_argument(
+        "--bootstrap-from-raw",
+        help="Write watcher state from this raw reward baseline asset and exit",
+    )
     parser.add_argument("--levels", type=int, default=20)
     args = parser.parse_args(argv)
+    if args.bootstrap_from_raw:
+        result = bootstrap_from_raw(args.bootstrap_from_raw, args.state)
+        print(json.dumps(result))
+        return result
     now = (
         datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     )
@@ -307,9 +331,7 @@ def main(argv=None):
     old = load(args.state)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    Path(args.state).parent.mkdir(parents=True, exist_ok=True)
-    with gzip.open(args.state, "wt") as f:
-        json.dump(new, f, sort_keys=True)
+    write_snapshot(args.state, new)
     if old is None:
         result = dict(alert=False, reason="first_snapshot", markets=len(new["markets"]))
     else:

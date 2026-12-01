@@ -109,6 +109,17 @@ def test_main_first_run_seeds_snapshot_then_alerts(tmp_path, monkeypatch):
         assert json.load(f)["markets"]["a"]["rate_per_day"] == 30.0
 
 
+def test_bootstrap_from_raw_rewards_asset_seeds_state(tmp_path):
+    raw = tmp_path / "rewards.json.gz"
+    state = tmp_path / "state" / "snapshot.json.gz"
+    with gzip.open(raw, "wt") as f:
+        json.dump(dict(fetched_at="2026-12-01T04:44:45Z", rows=[row("a")]), f)
+    assert reward_watch.main(
+        ["--bootstrap-from-raw", str(raw), "--state", str(state)]
+    ) == dict(bootstrapped=True, markets=1)
+    assert reward_watch.load(state)["markets"]["a"]["rate_per_day"] == 10.0
+
+
 def test_raw_snapshots_record_reward_to_book_fetch_times(tmp_path, monkeypatch):
     state, out, raw = tmp_path / "state.json.gz", tmp_path / "out", tmp_path / "raw"
     monkeypatch.setattr(reward_watch, "fetch_all", lambda: [row("a")])

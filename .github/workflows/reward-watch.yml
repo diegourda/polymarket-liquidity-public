@@ -38,11 +38,35 @@ jobs:
         with:
           fetch-depth: 1
       - name: Restore previous snapshot
+        id: cache
         uses: actions/cache/restore@v4
         with:
           path: reward-state
           key: reward-snapshot-${{ github.run_id }}
           restore-keys: reward-snapshot-
+      - name: Bootstrap watcher state from the private archive
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p bootstrap reward-state
+          releases=$(GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/releases?per_page=100" --paginate -q '.[] | select(.tag_name | startswith("reward-baselines-")) | .tag_name')
+          if [ -z "$releases" ]; then
+            echo "::error::No private reward-baseline release found for watcher continuity"
+            exit 1
+          fi
+          best=$(while read -r candidate; do
+            name=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$candidate" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("rewards-"))] | sort | .[-1] // empty')
+            if [ -n "$name" ]; then printf '%s %s\n' "$name" "$candidate"; fi
+          done <<< "$releases" | sort -r | head -1)
+          if [ -z "$best" ]; then
+            echo "::error::No raw reward baseline asset found for watcher continuity"
+            exit 1
+          fi
+          asset=$(printf '%s' "$best" | cut -d' ' -f1)
+          tag=$(printf '%s' "$best" | cut -d' ' -f2)
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$tag" -R "$DATA_REPO" -p "$asset" --clobber -D bootstrap
+          python pmliq/reward_watch.py --bootstrap-from-raw "bootstrap/$asset" --state reward-state/snapshot.json.gz
+          echo "::notice::Bootstrapped watcher state from $tag/$asset"
       - name: Snapshot and compare reward terms
         id: watch
         run: |
