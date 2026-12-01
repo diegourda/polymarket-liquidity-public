@@ -55,7 +55,7 @@ jobs:
           fi
           state_tag="reward-watcher-state"
           if GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$state_tag" -R "$DATA_REPO" >/dev/null 2>&1; then
-            state_assets=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$state_tag" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("snapshot-"))] | sort | reverse | .[0:3] | .[]')
+            state_assets=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$state_tag" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("snapshot-"))] | sort | reverse | .[0:10] | .[]')
             if [ -n "$state_assets" ]; then
               files=""
               while read -r asset; do
