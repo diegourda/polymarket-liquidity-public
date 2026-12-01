@@ -14,8 +14,8 @@ set -euo pipefail
 
 src=$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)
 work=$(realpath -m "${1:-$src/../polymarket-liquidity-rebuild}")
-slug=diegourda/polymarket-liquidity
-data_slug=diegourda/polymarket-liquidity-data
+slug=diegourda/polymarket-liquidity-public
+data_slug=diegourda/polymarket-liquidity
 pilot_commit=7f926bf41ba95c566b5c196053b8b6a116b32c07
 tags=(public-postchange-20261123-raw reward-baselines-202611-raw reward-change-captures-raw)
 

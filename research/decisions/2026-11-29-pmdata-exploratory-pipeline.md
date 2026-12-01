@@ -9,7 +9,7 @@
 - Frozen sample: [`configs/pmdata/exploratory-20261105.json`](../../configs/pmdata/exploratory-20261105.json), frozen before any PMData book or trade file for these markets was opened. 24 binary Yes/No markets (12 in the Gamma `feesEnabled=true` frame, 12 in the `false` frame, as read on 2026-11-29), UTC dates 2026-11-05 and 2026-11-06, `l2` for both outcomes plus `trades`.
 - Exclusions: every condition id appearing in the registered reward-change study rosters and manifests (release assets `reward-change-captures-raw`, `public-postchange-20261123-raw`, `reward-baselines-202611-raw`), the 48-hour pilot roster and `research/` records (271 ids; SHA-256 in the sample file). The dates are 17 days before the 23 November window, so no study market or window is used.
 - Downloads: 144 requested, 139 files (30,992,883 bytes), 5 trade-file 404s (no trades that day; no quota used). 139 of 600 free quota units spent.
-- Raw storage: private pre-release [`pmdata-exploratory-20261105-raw`](https://github.com/diegourda/polymarket-liquidity-data/releases/tag/pmdata-exploratory-20261105-raw) with the tar, its SHA-256 (`a550906d…5d79`) and the per-file download manifest (URL without key, HTTP status, bytes, SHA-256, ETag, retrieval time). Nothing raw is in git.
+- Raw storage: private pre-release [`pmdata-exploratory-20261105-raw`](https://github.com/diegourda/polymarket-liquidity/releases/tag/pmdata-exploratory-20261105-raw) with the tar, its SHA-256 (`a550906d…5d79`) and the per-file download manifest (URL without key, HTTP status, bytes, SHA-256, ETag, retrieval time). Nothing raw is in git.
 
 ## Verification of the source before use
 

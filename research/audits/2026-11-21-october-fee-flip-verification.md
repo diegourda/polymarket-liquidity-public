@@ -84,11 +84,11 @@ Only public pages, archive metadata and issuer market/reward metadata were check
 [cti]: https://www.copytradeinsider.com/blog/polymarket-zero-fees-october-2026/
 [pistons]: https://web.archive.org/web/20261015054551id_/https://polymarket.com/sports/nba/nba-bos-det-2026-10-20
 [rewards]: https://docs.polymarket.com/api-reference/rewards/get-raw-rewards-for-a-specific-market
-[audit]: https://github.com/diegourda/polymarket-liquidity/blob/ea5053a01/research/audits/2026-11-19-october-fee-holiday.md
+[audit]: https://github.com/diegourda/polymarket-liquidity-public/blob/ea5053a01/research/audits/2026-11-19-october-fee-holiday.md
 [slug]: https://docs.polymarket.com/api-reference/markets/get-market-by-slug
 [l2]: https://pmdata.dev/docs/schemas/polymarket/l2
 [trades]: https://pmdata.dev/docs/schemas/polymarket/trades
-[receipts]: https://github.com/diegourda/polymarket-liquidity/blob/ea5053a01/research/audits/2026-11-19-one-receipt-scope.md
+[receipts]: https://github.com/diegourda/polymarket-liquidity-public/blob/ea5053a01/research/audits/2026-11-19-one-receipt-scope.md
 [pmdata]: https://pmdata.dev/docs/api-reference
 
 

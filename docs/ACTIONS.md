@@ -6,12 +6,12 @@ fails.
 
 ## Repository split
 
-`diegourda/polymarket-liquidity` is the public code repository. GitHub Actions
-usage for public repositories is not billed against the account's private-repository
-minutes, so the watcher and capture workflows no longer suppress eligible work
-to fit a monthly Actions allowance.
+`diegourda/polymarket-liquidity-public` is the public code repository. GitHub
+Actions usage for public repositories is not billed against the account's
+private-repository minutes, so the watcher and capture workflows no longer
+suppress eligible work to fit a monthly Actions allowance.
 
-`diegourda/polymarket-liquidity-data` is the private data repository. Raw data,
+`diegourda/polymarket-liquidity` is the private data repository. Raw data,
 restricted PMData files, release assets and data-bearing branches live there.
 Workflows in the public repository use the `DATA_REPO_TOKEN` Actions secret only
 for release and data-branch access to that private repository; public-repository
@@ -69,7 +69,7 @@ about 08:20-11:30 UTC; it is a scheduling default to revisit with data.
 
 Raw data never goes to git. Following
 `research/decisions/2026-11-21-post-pilot-raw-data-storage.md`, it goes to
-private release assets in `diegourda/polymarket-liquidity-data` with SHA-256
+private release assets in `diegourda/polymarket-liquidity` with SHA-256
 manifests:
 
 - `reward-baselines-YYYYMM-raw`: per poll, `rewards-<stamp>.json.gz`
@@ -109,7 +109,7 @@ post-dispatch raw baseline from being mistaken for the watcher state.
   workflow, with `window_minutes` 30-60. The window starts at dispatch.
 - Pause everything: disable `reward-watch.yml` in the Actions tab.
 - Rotate the data credential: create a fine-grained token limited to
-  `diegourda/polymarket-liquidity-data` with Contents read/write, then replace
+  `diegourda/polymarket-liquidity` with Contents read/write, then replace
   the public repository's `DATA_REPO_TOKEN` Actions secret.
 - Failures: every workflow opens a `devin-wake` issue on failure; the watcher
   comments on its open failure issue instead of opening another.

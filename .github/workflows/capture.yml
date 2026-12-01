@@ -30,7 +30,7 @@ env:
   TRIGGER: ${{ inputs.trigger }}
   CHANGE_STAMP: ${{ inputs.change_stamp }}
   RELEASE_TAG: reward-change-captures-raw
-  DATA_REPO: diegourda/polymarket-liquidity-data
+  DATA_REPO: diegourda/polymarket-liquidity
   DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
 jobs:
   capture:

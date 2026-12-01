@@ -139,7 +139,7 @@ trade timestamp and a book timestamp strictly before the trade's second\claim{ME
 job~11\claim{CLK-04}. Its server-minus-local offsets
 were $-0.12$/$+0.24$~ms for Google (stratum~1) and $-0.12$/$+4.7$~ms for
 the NTP pool \epi{verified, rounded}\claim{CLK-01}, in the
-\href{https://github.com/diegourda/polymarket-liquidity-data/blob/5c8be50f8e1064b5b6a751b04c4ec80f4196c9fd/data/run_manifests/4b43ebb31c5e4e22ba8e7dd0eacf5f71.json}{job~11 clock record}.
+\href{https://github.com/diegourda/polymarket-liquidity/blob/5c8be50f8e1064b5b6a751b04c4ec80f4196c9fd/data/run_manifests/4b43ebb31c5e4e22ba8e7dd0eacf5f71.json}{job~11 clock record}.
 HTTP Date medians were $-0.48$~s for trades and $-0.72$~s for books
 \epi{verified, rounded}\claim{CLK-02}; these are coarse, one-second-resolution checks,
 not offset measurements. Truncation alone gives an expected bias of about
@@ -156,7 +156,7 @@ alone is a robustness check. That the Data API and CLOB clocks agree is
 \epi{assumption, not verified}. The primary tolerance is $\Delta_{\max}=30$~s,
 two REST checkpoint intervals of 15~s; the legacy log contract's 180~s is a
 robustness check. Both were fixed before any outcome was inspected
-(\href{https://github.com/diegourda/polymarket-liquidity/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026})\claim{MEAS-02}.
+(\href{https://github.com/diegourda/polymarket-liquidity-public/blob/main/research/decisions/2026-11-21-measurement-parameters.md}{measurement-parameter decision of 21~November~2026})\claim{MEAS-02}.
 
 \paragraph{Receipt and exchange time of fills.} A fill carries its exchange time
 $\tau_i$ and the receipt time of the poll page that returned it. Polls can

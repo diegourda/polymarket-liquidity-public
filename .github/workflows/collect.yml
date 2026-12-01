@@ -11,7 +11,7 @@ concurrency:
   group: liquidity-data
   cancel-in-progress: false
 env:
-  DATA_REPO: diegourda/polymarket-liquidity-data
+  DATA_REPO: diegourda/polymarket-liquidity
   DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
 jobs:
   collect:
@@ -37,7 +37,7 @@ jobs:
         if: steps.gate.outputs.collect == 'true'
         uses: actions/checkout@v4
         with:
-          repository: diegourda/polymarket-liquidity-data
+          repository: diegourda/polymarket-liquidity
           ref: data
           path: data-repo
           token: ${{ secrets.DATA_REPO_TOKEN }}

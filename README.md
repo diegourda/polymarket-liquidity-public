@@ -25,7 +25,7 @@ closed and its schedule is removed. Unattended reward watching and
 watcher-triggered capture windows on GitHub Actions are documented in
 [docs/ACTIONS.md](docs/ACTIONS.md).
 Collection files belong only on the `data` branch of the private
-`diegourda/polymarket-liquidity-data` repository, never main. The research record above remains authoritative for scientific claims.
+`diegourda/polymarket-liquidity` repository, never main. The research record above remains authoritative for scientific claims.
 Acquisition bounds and cited, explicitly uncertain regime boundaries live in
 `configs/pilot/public.json`; `python -m pmliq pilot` reads only a previously frozen
 roster and enforces a 30-minute/1,800-Actions-minute/2-GB ceiling with durable STOP

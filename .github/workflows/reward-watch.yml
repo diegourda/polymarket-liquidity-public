@@ -31,7 +31,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
       MIN_CHANGED: ${{ inputs.min_changed || '1' }}
-      DATA_REPO: diegourda/polymarket-liquidity-data
+      DATA_REPO: diegourda/polymarket-liquidity
       DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
     steps:
       - uses: actions/checkout@v4
