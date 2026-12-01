@@ -191,8 +191,8 @@ jobs:
               --title "Reward watcher state (private)" \
               --notes "Recent logical watcher comparison states, used only to recover a missing public Actions cache. These operational snapshots are not evidence and have no manifest."
           stamp=$(date -u +%Y%m%dT%H%M%SZ)
-          cp reward-state/snapshot.json.gz "reward-state/snapshot-$stamp.json.gz"
-          GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" "reward-state/snapshot-$stamp.json.gz"
+          cp reward-state/snapshot.json.gz "$RUNNER_TEMP/snapshot-$stamp.json.gz"
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" "$RUNNER_TEMP/snapshot-$stamp.json.gz"
           if ! old=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("snapshot-"))] | sort | reverse | .[10:] | .[]'); then
             echo "::warning::Could not list old watcher-state assets for pruning"
             old=""
@@ -205,6 +205,8 @@ jobs:
               fi
             done <<< "$old"
           fi
+      - name: Remove watcher-state upload copies
+        run: rm -f reward-state/snapshot-*.json.gz
       - name: Save snapshot
         uses: actions/cache/save@v4
         with:
