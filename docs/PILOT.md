@@ -27,7 +27,7 @@ using the immutable data snapshot, not silently changed in the source log.
 
 ### Final snapshot reconciliation
 
-Read-only Git-object audit of `origin/data` at
+Read-only Git-object audit of the private data repository's `data` branch at
 `7f926bf41ba95c566b5c196053b8b6a116b32c07` finds **33 manifests** in
 `data/run_manifests/`: 32 with non-null capture starts (31 completed, one
 deadline) and one stopped before capture. Thus the dispatcher's "job 32"
@@ -283,7 +283,7 @@ pilot ID fails instead of silently rebuilding. It stores built_at UTC, rule and
 version, snapshot hash/count/limit, selected list and its canonical JSON SHA-256,
 stratum/category counts, YES token ID, volume, Gamma metadata, and exclusions.
 The collector reads this file and verifies its hashes; it never discovers
-or replaces the roster. Data belongs on the separate data branch, never main.
+or replaces the roster. Data belongs on the private data repository's `data` branch, never main.
 
 All exact Gamma page/event response bytes are retained alongside it as
 `<pilot-id>.gamma.json.gz`, a gzip JSON archive with format
@@ -482,7 +482,7 @@ but an enabled 15-minute cron still bills no-op runners after the window.
 Workflow timeout remains 35 minutes. Run records have actual start/end UTC,
 row counts, covered/uncovered tokens, errors, config/lock/code/roster hashes and
 an immutable JSON manifest under data/run_manifests. An always-run persistence
-step commits only data to the data branch, including STOP/logs after a failure.
+step commits only data to the private data repository's data branch, including STOP/logs after a failure.
 Run rows and immutable manifests also record Actions event, run ID, attempt,
 matched schedule and manual status with individual unknown flags. Outside Actions
 all are null/unknown; legacy rows must not be classified from their timing.

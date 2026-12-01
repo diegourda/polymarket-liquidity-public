@@ -1,9 +1,8 @@
 name: Capture reward-change window
 # One continuous-mode capture window, normally dispatched by reward-watch.yml
-# after a material reward change. Two minute gates run before any setup:
-# month-to-date repo minutes stay under the free-allowance ceiling, and this
-# workflow's own minutes stay under the template's monthly capture budget.
-# Raw shards go to a private release with a SHA-256 manifest, never to git.
+# after a material reward change. The public code repository does not consume
+# billed Actions minutes. Raw shards go to a private data-repository release
+# with a SHA-256 manifest, never to git.
 on:
   workflow_dispatch:
     inputs:
@@ -20,9 +19,9 @@ permissions:
   actions: read
   contents: write
   issues: write
-concurrency:
-  group: liquidity-capture
-  cancel-in-progress: false
+# Capture runs do not share a workflow concurrency group: with
+# cancel-in-progress false, GitHub replaces an older pending run when a newer
+# run enters the same group. Independent windows must not drop reward events.
 env:
   GH_TOKEN: ${{ github.token }}
   GITHUB_TOKEN: ${{ github.token }}
@@ -31,6 +30,8 @@ env:
   TRIGGER: ${{ inputs.trigger }}
   CHANGE_STAMP: ${{ inputs.change_stamp }}
   RELEASE_TAG: reward-change-captures-raw
+  DATA_REPO: diegourda/polymarket-liquidity
+  DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
 jobs:
   capture:
     runs-on: ubuntu-latest
@@ -39,19 +40,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - name: Check Actions minutes before setup
+      - name: Validate capture window before setup
         run: |
           if ! [[ "$WINDOW" =~ ^[0-9]{2,3}$ ]] || [ "$WINDOW" -lt 30 ] || [ "$WINDOW" -gt 60 ]; then
             echo "::error::window_minutes must be an integer in 30..60"; exit 1
-          fi
-          read -r ceiling monthly <<<"$(python -c 'import json,os;t=json.load(open(os.environ["TEMPLATE"]));print(t["budget_ceiling_minutes"],t["monthly_capture_minutes"])')"
-          need=$((WINDOW + 20))
-          repo=$(python pmliq/actions_minutes.py --needed "$need" --ceiling "$ceiling")
-          mine=$(python pmliq/actions_minutes.py --needed "$need" --ceiling "$monthly" --workflow capture.yml --pace)
-          echo "$repo"; echo "$mine"
-          if ! grep -q '"allowed": true' <<<"$repo" || ! grep -q '"allowed": true' <<<"$mine"; then
-            echo "::notice::Skipped: monthly minutes budget would be exceeded"
-            echo "skip=true" >> "$GITHUB_ENV"
           fi
       - uses: actions/setup-python@v5
         if: env.skip != 'true'
@@ -64,18 +56,20 @@ jobs:
         if: env.skip != 'true'
         run: |
           python pmliq/event_capture.py --window-minutes "$WINDOW" \
-            --trigger "$TRIGGER" --out "$RUNNER_TEMP/config.json"
+            --trigger "$TRIGGER" --run-id "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --out "$RUNNER_TEMP/config.json"
           pilot_id=$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["pilot_id"])' "$RUNNER_TEMP/config.json")
           echo "pilot_id=$pilot_id" >> "$GITHUB_OUTPUT"
           mkdir -p data/configs && cp "$RUNNER_TEMP/config.json" "data/configs/$pilot_id.json"
           if [ -n "$CHANGE_STAMP" ]; then
             tag="reward-baselines-${CHANGE_STAMP:0:6}-raw"
             mkdir -p "$RUNNER_TEMP/event-input"
-            gh release download "$tag" -p "changes-$CHANGE_STAMP.json.gz" \
-              -p "rewards-$CHANGE_STAMP.json.gz" --clobber -D "$RUNNER_TEMP/event-input"
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$tag" -R "$DATA_REPO" \
+              -p "changes-$CHANGE_STAMP.json.gz" -p "rewards-$CHANGE_STAMP.json.gz" \
+              --clobber -D "$RUNNER_TEMP/event-input"
             prev_stamp=$(python -c 'import gzip,json,sys; print(json.load(gzip.open(sys.argv[1], "rt"))["previous_fetched_at"].replace("-", "").replace(":", ""))' "$RUNNER_TEMP/event-input/changes-$CHANGE_STAMP.json.gz")
             prev_tag="reward-baselines-${prev_stamp:0:6}-raw"
-            gh release download "$prev_tag" -p "rewards-$prev_stamp.json.gz" --clobber -D "$RUNNER_TEMP/event-input"
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$prev_tag" -R "$DATA_REPO" \
+              -p "rewards-$prev_stamp.json.gz" --clobber -D "$RUNNER_TEMP/event-input"
             roster_result=$(python -m pmliq.event_roster --data-dir data --pilot-id "$pilot_id" \
               --changes "$RUNNER_TEMP/event-input/changes-$CHANGE_STAMP.json.gz" \
               --current-rewards "$RUNNER_TEMP/event-input/rewards-$CHANGE_STAMP.json.gz" \
@@ -127,10 +121,11 @@ jobs:
               storage_decision="research/decisions/2026-11-21-post-pilot-raw-data-storage.md",
               files=files), indent=1))
           PY
-          gh release view "$RELEASE_TAG" >/dev/null 2>&1 ||
-            gh release create "$RELEASE_TAG" --prerelease --title "Reward-change capture shards (private)" \
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$RELEASE_TAG" -R "$DATA_REPO" >/dev/null 2>&1 ||
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$RELEASE_TAG" -R "$DATA_REPO" --prerelease \
+              --title "Reward-change capture shards (private)" \
               --notes "One tar per watcher-triggered window, each with a per-file SHA-256 manifest. Not for redistribution."
-          gh release upload "$RELEASE_TAG" "$shard.tar" "$shard.json" --clobber
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$RELEASE_TAG" -R "$DATA_REPO" "$shard.tar" "$shard.json" --clobber
       - name: Open a devin-wake issue on failure
         if: failure()
         run: |

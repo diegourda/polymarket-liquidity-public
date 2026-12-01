@@ -109,6 +109,39 @@ def test_main_first_run_seeds_snapshot_then_alerts(tmp_path, monkeypatch):
         assert json.load(f)["markets"]["a"]["rate_per_day"] == 30.0
 
 
+def test_bootstrap_from_raw_rewards_asset_seeds_state(tmp_path):
+    raw = tmp_path / "rewards.json.gz"
+    state = tmp_path / "state" / "snapshot.json.gz"
+    with gzip.open(raw, "wt") as f:
+        json.dump(dict(fetched_at="2026-12-01T04:44:45Z", rows=[row("a")]), f)
+    assert reward_watch.main(
+        ["--bootstrap-from-raw", str(raw), "--state", str(state)]
+    ) == dict(bootstrapped=True, markets=1)
+    assert reward_watch.load(state)["markets"]["a"]["rate_per_day"] == 10.0
+
+
+def test_select_newest_state_skips_missing_or_corrupt_candidates(tmp_path):
+    older = tmp_path / "older.json.gz"
+    newer = tmp_path / "newer.json.gz"
+    corrupt = tmp_path / "corrupt.json.gz"
+    selected = tmp_path / "state" / "snapshot.json.gz"
+    reward_watch.write_snapshot(older, reward_watch.snapshot([row("a")], "2026-12-01T04:00:00Z"))
+    reward_watch.write_snapshot(newer, reward_watch.snapshot([row("b")], "2026-12-01T05:00:00Z"))
+    corrupt.write_bytes(b"not gzip")
+    assert reward_watch.main(
+        [
+            "--select-newest-state",
+            str(tmp_path / "missing.json.gz"),
+            str(corrupt),
+            str(older),
+            str(newer),
+            "--state",
+            str(selected),
+        ]
+    ) == dict(bootstrapped=True, fetched_at="2026-12-01T05:00:00Z", markets=1)
+    assert "b" in reward_watch.load(selected)["markets"]
+
+
 def test_raw_snapshots_record_reward_to_book_fetch_times(tmp_path, monkeypatch):
     state, out, raw = tmp_path / "state.json.gz", tmp_path / "out", tmp_path / "raw"
     monkeypatch.setattr(reward_watch, "fetch_all", lambda: [row("a")])
@@ -197,6 +230,8 @@ def test_event_config_window_starts_at_dispatch_and_is_bounded():
     assert (
         "max_window_minutes" not in config and config["window_trigger"] == "issue-url"
     )
+    unique = event_capture.derive(template, now, 60, "issue-url", "12345")
+    assert unique["pilot_id"] == "rwc-20261203T1407Z-r12345"
     for bad in (29, 61):
         with pytest.raises(ValueError):
             event_capture.derive(template, now, bad, "manual")

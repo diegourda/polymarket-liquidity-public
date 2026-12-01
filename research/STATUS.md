@@ -1,5 +1,9 @@
 # STATUS
 
+## 1 December 2026 UTC — public code / private raw-data split
+
+Diego approved making the code repository public so public-repository Actions minutes do not constrain reward-change captures. The existing private `diegourda/polymarket-liquidity` repository keeps its name and the raw release assets, pilot `data` branch, PMData files and widened-roster census branch; a fresh public `diegourda/polymarket-liquidity-public` receives only audited code/research history. Public workflows use a least-privilege `DATA_REPO_TOKEN` only for the private data repository. No registered research parameter, eligibility rule, capture window, roster size, threshold or outcome definition changes.
+
 ## 29 November 2026 UTC — PMData historical-book pipeline (exploratory)
 
 An exploratory PMData pipeline downloads a frozen 24-market, two-day sample (5–6 November 2026, off every registered study market and window), keeps raw files in a private release with SHA-256 manifests, replays L2 into validated 10-second book states and matches trades to prevailing books. Source checks, sample rule and limits are in the [decision record](decisions/2026-11-29-pmdata-exploratory-pipeline.md); outputs are in `output/pmdata-exploratory-20261105/`. Exploratory only: no reward or fee causal claim, and Gate 0 and Gate 2 remain **OPEN**.

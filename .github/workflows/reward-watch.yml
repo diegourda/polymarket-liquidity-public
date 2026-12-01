@@ -1,12 +1,13 @@
 name: Watch liquidity-reward changes
 on:
   # Best-effort crons: hourly inside the 08:00-12:30 UTC capture band, four
-  # times outside it; about 2 billed minutes per poll (~480 min/month). Each
-  # poll stores the reward table and one book snapshot per rewarded token as
-  # event-study baselines. A material change inside the band dispatches
-  # capture.yml, which enforces the monthly minute budgets itself.
-  # Only failures wake Devin. The snapshot is saved last, so a failed step
-  # leaves the previous baseline and the next poll re-detects the change.
+  # times outside it. Each poll stores the reward table and one book snapshot
+  # per rewarded token in the private data repository as event-study baselines.
+  # A capture-eligible change inside the band dispatches capture.yml; because
+  # the public code repository does not consume billed Actions minutes, no
+  # monthly minute budget suppresses eligible captures. Only failures wake
+  # Devin. The snapshot is saved last, so a failed step leaves the previous
+  # baseline and the next poll re-detects the change.
   schedule:
     - cron: '15 8-11 * * *'
     - cron: '15 1,5,14,19 * * *'
@@ -30,16 +31,79 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
       MIN_CHANGED: ${{ inputs.min_changed || '1' }}
+      DATA_REPO: diegourda/polymarket-liquidity
+      DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
       - name: Restore previous snapshot
+        id: cache
         uses: actions/cache/restore@v4
         with:
           path: reward-state
           key: reward-snapshot-${{ github.run_id }}
           restore-keys: reward-snapshot-
+      - name: Bootstrap watcher state from the private archive
+        run: |
+          set -euo pipefail
+          mkdir -p bootstrap reward-state
+          files=""
+          if [ -f reward-state/snapshot.json.gz ]; then
+            cp reward-state/snapshot.json.gz bootstrap/cache-snapshot.json.gz
+            files=" bootstrap/cache-snapshot.json.gz"
+          fi
+          state_tag="reward-watcher-state"
+          state_assets=""
+          if GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$state_tag" -R "$DATA_REPO" >/dev/null 2>&1; then
+            state_assets=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$state_tag" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("snapshot-"))] | sort | reverse | .[0:10] | .[]')
+          fi
+          if [ -n "$state_assets" ]; then
+            while read -r asset; do
+              if [ -z "$asset" ]; then continue; fi
+              if GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$state_tag" -R "$DATA_REPO" -p "$asset" --clobber -D bootstrap 2>/dev/null; then
+                files="$files bootstrap/$asset"
+              fi
+            done <<< "$state_assets"
+            if [ -z "$files" ]; then
+              echo "::error::Watcher-state snapshots exist but none could be downloaded"
+              exit 1
+            fi
+            python pmliq/reward_watch.py --select-newest-state $files --state reward-state/snapshot.json.gz
+            echo "::notice::Selected the newest watcher state from the cache and $state_tag"
+            exit 0
+          fi
+          # The raw-baseline fallback is for the one-time archive cutover, while
+          # the archive watcher is still overlapping. It is compared with any
+          # restored cache so a cache older than the archive cannot hide a
+          # reversal after a cache-save failure.
+          releases=$(GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/releases?per_page=100" --paginate -q '.[] | select(.tag_name | startswith("reward-baselines-")) | .tag_name')
+          if [ -z "$releases" ]; then
+            echo "::error::No private reward-baseline release found for watcher continuity"
+            exit 1
+          fi
+          best=""
+          while read -r candidate; do
+            if [ -z "$candidate" ]; then continue; fi
+            if ! name=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$candidate" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("rewards-"))] | sort | .[-1] // empty'); then
+              echo "::error::Failed to inspect private release $candidate"
+              exit 1
+            fi
+            if [ -n "$name" ]; then
+              line="$name $candidate"
+              if [ -z "$best" ] || [[ "$line" > "$best" ]]; then best="$line"; fi
+            fi
+          done <<< "$releases"
+          if [ -z "$best" ]; then
+            echo "::error::No raw reward baseline asset found for watcher continuity"
+            exit 1
+          fi
+          asset=$(printf '%s' "$best" | cut -d' ' -f1)
+          tag=$(printf '%s' "$best" | cut -d' ' -f2)
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$tag" -R "$DATA_REPO" -p "$asset" --clobber -D bootstrap
+          python pmliq/reward_watch.py --bootstrap-from-raw "bootstrap/$asset" --state bootstrap/raw-state.json.gz
+          python pmliq/reward_watch.py --select-newest-state bootstrap/raw-state.json.gz $files --state reward-state/snapshot.json.gz
+          echo "::notice::Selected the newest watcher state from the cache and $tag/$asset"
       - name: Snapshot and compare reward terms
         id: watch
         run: |
@@ -63,40 +127,49 @@ jobs:
               storage_decision="research/decisions/2026-11-21-post-pilot-raw-data-storage.md"),
               indent=1))
           PY
-          gh release view "$tag" >/dev/null 2>&1 ||
-            gh release create "$tag" --prerelease --title "Reward baselines $(date -u +%Y-%m) (private)" \
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$tag" -R "$DATA_REPO" --prerelease \
+              --title "Reward baselines $(date -u +%Y-%m) (private)" \
               --notes "Per-poll reward tables and public order-book snapshots for rewarded markets, each with a SHA-256 manifest. Not for redistribution."
-          used=$(gh release view "$tag" --json assets -q '[.assets[].size] | add // 0')
+          used=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" --json assets -q '[.assets[].size] | add // 0')
           new=$(du -cb raw/* | tail -1 | cut -f1)
           if [ $((used + new)) -gt "$cap" ]; then
             echo "::warning::Monthly raw cap reached ($used bytes); baselines not stored"
+            if compgen -G "raw/changes-*.json.gz" >/dev/null; then
+              change=$(echo raw/changes-*.json.gz)
+              stamp=$(basename "$change" .json.gz | sed 's/^changes-//')
+              fallback="raw/manifest-$stamp-changes-only.json"
+          python - "$change" "$fallback" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          change, fallback = map(Path, sys.argv[1:])
+          fallback.write_text(json.dumps(dict(
+              files=[dict(name=change.name, bytes=change.stat().st_size,
+                          sha256=hashlib.sha256(change.read_bytes()).hexdigest())],
+              storage_decision="research/decisions/2026-11-21-post-pilot-raw-data-storage.md",
+              note="Monthly baseline cap prevented reward/book snapshot upload"),
+              indent=1))
+          PY
+              changes_tag="reward-changes-$(date -u +%Y%m)-raw"
+              GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$changes_tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
+                GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$changes_tag" -R "$DATA_REPO" --prerelease \
+                  --title "Reward change logs $(date -u +%Y-%m) (private)" \
+                  --notes "Fallback reward-change logs preserved when a monthly baseline release reaches its raw cap. Not for redistribution."
+              GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$changes_tag" -R "$DATA_REPO" "$change" "$fallback"
+              echo "::warning::Change log preserved in $changes_tag"
+            fi
             echo "stored=false" >> "$GITHUB_OUTPUT"
           else
-            gh release upload "$tag" raw/*
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" raw/*
             echo "stored=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('reward-report/report.json') != ''
-        with:
-          name: reward-report-${{ github.run_id }}
-          path: reward-report
-          retention-days: 30
       - name: Record the change and dispatch a capture window
         if: steps.watch.outputs.capture == 'true' && steps.store.outputs.stored == 'true'
         run: |
           window=$(python pmliq/event_capture.py --band-window)
-          busy=$(gh run list --workflow capture.yml --json status \
-            -q '[.[] | select(.status != "completed")] | length')
-          budget=$(python pmliq/actions_minutes.py --needed "$((window + 20))" --ceiling \
-            "$(python -c 'import json;print(json.load(open("configs/event/reward-change.json"))["monthly_capture_minutes"])')" \
-            --workflow capture.yml --pace)
-          echo "window=$window busy=$busy $budget"
+          echo "window=$window"
           if [ "$window" = "0" ]; then
             echo "::notice::Change recorded; outside the capture band, no capture"
-            exit 0
-          fi
-          if [ "$busy" != "0" ] || ! grep -q '"allowed": true' <<<"$budget"; then
-            echo "::notice::Change recorded in the run artifact; no capture (busy or monthly budget spent)"
             exit 0
           fi
           gh label create reward-change --color FBCA04 --description "Material reward change" 2>/dev/null || true
@@ -110,6 +183,30 @@ jobs:
           stamp=$(basename raw/changes-*.json.gz .json.gz | sed 's/^changes-//')
           gh workflow run capture.yml -f trigger="$issue" -f window_minutes="$window" -f change_stamp="$stamp"
           gh issue comment "$issue" --body "Dispatched a capture window."
+      - name: Store watcher state in the private archive
+        run: |
+          tag="reward-watcher-state"
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$tag" -R "$DATA_REPO" --prerelease \
+              --title "Reward watcher state (private)" \
+              --notes "Recent logical watcher comparison states, used only to recover a missing public Actions cache. These operational snapshots are not evidence and have no manifest."
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          cp reward-state/snapshot.json.gz "$RUNNER_TEMP/snapshot-$stamp.json.gz"
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" "$RUNNER_TEMP/snapshot-$stamp.json.gz"
+          if ! old=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" --json assets -q '[.assets[].name | select(startswith("snapshot-"))] | sort | reverse | .[10:] | .[]'); then
+            echo "::warning::Could not list old watcher-state assets for pruning"
+            old=""
+          fi
+          if [ -n "$old" ]; then
+            while read -r asset; do
+              if [ -n "$asset" ]; then
+                GH_TOKEN="$DATA_REPO_TOKEN" gh release delete-asset "$tag" "$asset" -R "$DATA_REPO" --yes ||
+                  echo "::warning::Could not prune old watcher-state asset $asset"
+              fi
+            done <<< "$old"
+          fi
+      - name: Remove watcher-state upload copies
+        run: rm -f reward-state/snapshot-*.json.gz
       - name: Save snapshot
         uses: actions/cache/save@v4
         with:
