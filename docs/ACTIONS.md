@@ -84,6 +84,9 @@ manifests:
 - `reward-changes-YYYYMM-raw`: fallback change-log-only assets with SHA-256
   manifests when the monthly baseline cap would otherwise discard a reward
   diff. The large reward/book snapshots remain subject to the monthly cap.
+- `reward-watcher-state`: one overwritten `snapshot.json.gz` operational cache.
+  It is the watcher's logical comparison state, written only after any capture
+  dispatch succeeds; it is not evidence and has no manifest.
 - `reward-change-captures-raw`: per window, `<pilot_id>.tar` with the whole
   data directory, including the derived config under `configs/`, and
   `<pilot_id>.json` with per-file hashes.
@@ -93,8 +96,10 @@ manifests:
 
 The previous reward snapshot used for diffing lives in the public repository's
 Actions cache (`reward-snapshot-*`), not in git. On a cache miss, the watcher
-rebuilds that comparison state from the newest private raw reward baseline so
-migration or cache eviction does not silently drop a reward change.
+first restores the logical state from `reward-watcher-state`. The raw-baseline
+fallback exists only for the one-time archive cutover, while the archive
+watcher is still overlapping; afterwards the logical state release prevents a
+post-dispatch raw baseline from being mistaken for the watcher state.
 
 ## Operating
 

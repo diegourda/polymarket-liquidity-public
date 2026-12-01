@@ -53,6 +53,17 @@ jobs:
             echo "::notice::Restored watcher state from the public cache"
             exit 0
           fi
+          state_tag="reward-watcher-state"
+          if GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$state_tag" -R "$DATA_REPO" >/dev/null 2>&1; then
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$state_tag" -R "$DATA_REPO" -p snapshot.json.gz --clobber -D bootstrap
+            cp bootstrap/snapshot.json.gz reward-state/snapshot.json.gz
+            echo "::notice::Bootstrapped watcher state from $state_tag/snapshot.json.gz"
+            exit 0
+          fi
+          # The raw-baseline fallback is for the one-time archive cutover, while
+          # the archive watcher is still overlapping. Afterwards the uploaded
+          # watcher state above is authoritative because it is written only
+          # after any capture dispatch succeeds.
           releases=$(GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/releases?per_page=100" --paginate -q '.[] | select(.tag_name | startswith("reward-baselines-")) | .tag_name')
           if [ -z "$releases" ]; then
             echo "::error::No private reward-baseline release found for watcher continuity"
@@ -150,6 +161,12 @@ jobs:
           stamp=$(basename raw/changes-*.json.gz .json.gz | sed 's/^changes-//')
           gh workflow run capture.yml -f trigger="$issue" -f window_minutes="$window" -f change_stamp="$stamp"
           gh issue comment "$issue" --body "Dispatched a capture window."
+      - name: Store watcher state in the private archive
+        run: |
+          tag="reward-watcher-state"
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
+            GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$tag" -R "$DATA_REPO" --prerelease               --title "Reward watcher state (private)"               --notes "Latest logical watcher comparison state, used only to recover a missing public Actions cache. This operational cache is overwritten; raw evidence releases remain immutable."
+          GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" reward-state/snapshot.json.gz --clobber
       - name: Save snapshot
         uses: actions/cache/save@v4
         with:
