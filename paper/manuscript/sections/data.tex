@@ -1,14 +1,18 @@
 \section{Data}\label{sec:data}
 
-All data come from Polymarket's public, read-only endpoints: CLOB REST books,
-the CLOB market WebSocket, the Data API \texttt{/v2/trades} feed, Gamma market
-metadata, and the CLOB fee and reward-setting fields. No account, credential,
-order or own-account record is used\claim{DATA-01}. Three collections exist: a
+Most project data come from Polymarket's public, read-only endpoints: CLOB REST
+books, the CLOB market WebSocket, the Data API \texttt{/v2/trades} feed, Gamma
+market metadata, and the CLOB fee and reward-setting fields. A separate
+exploratory historical sample uses licensed PMData level-2 and trade files
+under terms that prohibit raw redistribution. No account, credential,
+order or own-account record is used\claim{DATA-01}\claim{PMD-01}. Four collections exist: a
 48-hour pilot, a post-change capture that followed the 23~November reward
-changes, and a live reward watcher, merged to the main branch on 25~November\claim{WATCH-01}. This section
-describes how each was logged and where each has gaps. It reports coverage
-only. A coverage count is not evidence of an incentive effect, and no outcome
-(spread, depth, cost, markout) is reported while Gate~0 is open.
+changes, a live reward watcher merged to the main branch on 25~November, and
+the PMData exploratory sample\claim{WATCH-01}. This section
+describes how each was logged and where each has gaps. Coverage counts for the
+reward-change collections are not evidence of an incentive effect, and no
+reward-event outcome (spread, depth, cost, markout) is reported while Gate~0
+is open.
 Bracketed tags such as \claim{DATA-01} point to rows in
 \texttt{research/claim\_evidence.csv}.
 
@@ -155,6 +159,29 @@ the change, so the pre-change state is the previous poll's snapshot, not
 continuous data\claim{WATCH-03}. Some rewarded markets return no tokens (14 of
 8{,}562 in the first stored poll, 25~November 23:00~UTC; 2 to 88 across the
 11 stored polls to 29~November); these are listed, not filled in\claim{WATCH-04}.
+
+
+\subsection{Exploratory PMData historical sample (5--6 November 2026)}
+
+The PMData sample is separate from every registered reward-change market and
+window. Its sample file froze 24 binary Yes/No markets before any selected
+book or trade file was opened: 12 in the Gamma \texttt{feesEnabled=true} frame
+and 12 in the false frame as read on 29~November, with both outcome level-2
+files and public trade files for 5--6~November~2026. It excluded every
+condition in the registered reward-change rosters and manifests, the 48-hour
+pilot roster and the research record. The raw files are private licensed inputs;
+only non-substitute derived aggregates and figures are committed\claim{PMD-01}.
+
+The replay uses exchange timestamps in provider file order, samples 10-second
+states, validates against the exchange best bid/ask carried on price-change
+rows, invalidates states after a mismatch until the next full snapshot, marks
+states stale after 600~s without a row, and matches trades only to non-stale
+valid states. The source has no sequence numbers, so completeness cannot be
+proven. The No book is the mirrored Yes book and supplies no independent
+liquidity measure. Aggregate outputs and reproduction commands are in
+\texttt{output/pmdata-exploratory-20261105/}; the resulting descriptive
+measures are in \S\ref{sec:pmdata-results}, with their limits in
+\S\ref{sec:limitations}\claim{PMD-02}.
 
 \subsection{Exploratory forward-roster check}
 Under the unchanged Geopolitics clause rules (the v2 builder), no fee/zero pair

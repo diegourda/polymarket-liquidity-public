@@ -1,0 +1,60 @@
+\section{Limitations}\label{sec:limitations}
+
+The limitations are part of the result. They constrain both the exploratory
+PMData read and the prospective reward-change design.
+
+\paragraph{No incentive effect is identified yet.} Gate~0 and Gate~2 remain
+open. The registered stacked design is associational even after those gates
+close, because reward allocations can respond to attention, liquidity, news or
+expected volatility. Fee-enabled and zero-fee markets are sampling frames and
+controls, not randomized treatments. The 23--25~November reward changes are
+excluded from the stacked sample, and no outcome from the new event windows has
+been opened. The paper therefore currently supplies measurement infrastructure,
+descriptive PMData evidence and a registered design, not an answer to the title
+question\claim{MEAS-05}\claim{PWR-01}.
+
+\paragraph{The PMData sample is small and selected.} It covers 24 high-volume,
+still-open binary markets over two UTC days. Selection used lifetime volume and
+market status observed on 29~November, so it is subject to survivorship and
+volume selection. Twelve markets per fee-flag frame are too few for frame-level
+inference even before confounding. One sports market accounts for 99.0\% of
+all trades, making trade-weighted summaries unrepresentative by construction;
+the market-equal means used here still weight very different markets equally.
+Two November days need not represent stressed markets, resolution periods,
+low-attention markets or later incentive regimes\claim{PMD-05}.
+
+\paragraph{Book reconstruction cannot prove completeness.} PMData level-2 rows
+have no sequence numbers. A quiet market and an unobserved feed outage are
+observationally equivalent. The pipeline validates replay against exchange
+best bid/ask fields and invalidates mismatched states, but it cannot recover
+messages missing from the file. Ten-second grid states also miss within-grid
+quote lifecycles. The mirrored No book adds no independent information, and
+book-walk cost is conditional on retained displayed depth; it is not a
+guarantee that an actual order would have filled\claim{PMD-05}.
+
+\paragraph{Public trades do not reveal roles, charges or reward incidence.}
+The public trade side is an aggressor proxy. Public data do not identify maker
+and taker accounts, actual fees charged, maker rebates, taker rebates, quote
+scores or reward payments. Realized spread and price impact are therefore
+gross, role-agnostic measurements. They cannot say who received a liquidity
+incentive, whether a rebate compensated adverse selection, or whether a reward
+changed the behavior of the account that supplied liquidity\claim{PMD-05}.
+
+\paragraph{The prospective design has power and dependence limits.} The
+registered minimum of 24 independent event-window clusters is only a floor.
+The synthetic power study indicates that 24 clusters provide about 80\% power
+only for effects near 0.4 standard deviations under the baseline dependence
+scenario, while 40--48 clusters are needed for a 0.3 standard-deviation effect.
+The study accordingly targets 40 contributing clusters and about 45 dispatches
+for the first pooled cut-direction outcome read. That target does not solve
+endogenous treatment assignment, clustered news shocks, spillovers across
+markets, informative missingness or few-cluster inference; it only prevents an
+underpowered early read from being overinterpreted\claim{PWR-01}.
+
+\paragraph{Replication is restricted by data rights.} PMData terms do not
+permit redistribution of raw files. Public replication materials can contain
+code, manifests, hashes and non-substitute derived outputs, but another
+researcher must obtain the raw files independently. Raw capture shards from
+the project's own watcher and continuous captures also remain in the private
+data repository. This preserves licensing and operational constraints at the
+cost of immediate public end-to-end reproduction\claim{PMD-05}.

@@ -33,8 +33,9 @@ only a market's current reward allocation: a change can be bounded between two
 observations of the settings but not dated, so a study has to observe changes
 as they happen\claim{WATCH-01}\claim{WATCH-02}\claim{WATCH-03}.
 
-This draft is a measurement and methods paper. It reports no liquidity
-outcome. Its contributions are narrow and conditional:
+This draft is a measurement and methods paper with one exploratory,
+non-study microstructure read. It reports no incentive effect and no
+reward-change outcome. Its contributions are narrow and conditional:
 \begin{enumerate}
   \item \emph{Measurement.} It fixes vocabulary and units that keep quote
   rewards, taker fees and fee-funded rebates apart, and defines a fixed-size
@@ -52,15 +53,21 @@ outcome. Its contributions are narrow and conditional:
   pilot failed and why. Gate~1 failed on the registered matching criterion,
   so the pilot is not a fill-quality panel and fill measures are restricted to
   verified continuous coverage\claim{MEAS-06}.
+  \item \emph{Exploratory measurement.} It reports a licensed PMData
+  historical-book replay outside every registered reward-change market and
+  window, as validation and descriptive context rather than an incentive
+  contrast (\S\ref{sec:pmdata-results})\claim{PMD-01}.
 \end{enumerate}
 An answer to the title question waits on the stacked study collecting enough
-events. Until then no treatment effect, fee-versus-no-fee contrast or
-conclusion about fill quality is stated.
+events. Until then no treatment effect, causal fee-versus-no-fee contrast or
+conclusion about incentive-induced fill quality is stated; descriptive
+frame differences in the exploratory sample are not such evidence.
 
 Section~\ref{sec:related} places the paper against work on maker-taker fees and
 contracted liquidity provision, on Polymarket market quality and fees, on
 quote rewards, and on staggered and stacked difference-in-differences.
 Section~\ref{sec:definitions} sets out definitions and measurement,
-Section~\ref{sec:data} the data and their gaps, and Section~\ref{sec:methods}
-the methods and the registered design. Appendix~\ref{app:october-audit} keeps
+Section~\ref{sec:data} the data and their gaps, Section~\ref{sec:methods}
+the methods and the registered design, Section~\ref{sec:pmdata-results} the
+exploratory PMData read, and Section~\ref{sec:limitations} the limitations. Appendix~\ref{app:october-audit} keeps
 the October 2026 fee change as a policy and settlement audit only.

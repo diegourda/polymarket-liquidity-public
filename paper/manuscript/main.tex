@@ -1,5 +1,6 @@
 % Draft manuscript skeleton. Gate 0 is OPEN: this draft contains data, definitions,
-% methods and an institutional audit only. It reports no liquidity results.
+% methods, exploratory PMData measurement results and an institutional audit.
+% It reports no incentive-effect results.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
@@ -13,19 +14,45 @@
 \newcommand{\1}{\mathbf{1}}
 
 \title{Does Paying for Quotes or Paying for Fills Buy Real Liquidity in Prediction Markets?\\[4pt]
-\large Draft: data, measurement, methods and institutional audit}
+\large Draft: data, measurement, methods, exploratory results and institutional audit}
 \author{Working draft}
-\date{Draft of 26 November 2026}
+\date{Draft of 2 December 2026}
 
 \begin{document}
 \maketitle
 
+\begin{abstract}
+Polymarket pays some liquidity providers for displayed quotes and charges or
+compensates other participants around executed fills. This draft asks whether
+those incentives buy liquidity that a trader can actually execute, rather than
+liquidity that is only displayed. It separates displayed depth, fixed-size
+book-walk cost, execution cost after adverse selection and resilience, and it
+registers a stacked event study of watcher-detected quote-reward rate changes
+against rewarded markets whose terms remain stable. No reward-change outcome
+has been opened, Gate~0 and Gate~2 remain open, and the first pooled
+cut-direction read is targeted at 40 contributing event-window
+clusters\claim{PWR-01}. As a measurement feasibility exercise, we reconstruct
+an exploratory sample of 24 high-volume Polymarket markets on 5--6 November
+2026 from licensed PMData level-2 files: 97.2\% of 829{,}344 ten-second book
+states are valid, 19 markets have some two-sided Yes-book states, and matched
+public trades can be decomposed into realized spread and short-horizon price
+impact\claim{PMD-02}\claim{PMD-03}. The fee-enabled and no-fee groups in that
+sample are sampling frames, not treatments; because they differ in category,
+volume, price level and selection, their descriptive differences are not fee
+or reward effects. The present contribution is therefore a measurement
+pipeline, a data-collection design, a power-aware pre-outcome target and a
+clear statement of what public data cannot yet identify.
+\end{abstract}
+
+
 \paragraph{Status of this draft.}
 Gate~0 (institutional truth) is \emph{open}. Under the project constitution no
-treatment or comparison group may be constructed, and no liquidity result may be stated,
-until it closes. This draft therefore fixes vocabulary, units and measurement
-procedures, with an institutional policy and settlement audit in the appendix.
-It reports no liquidity results. Statements carry an epistemic label (\epi{verified},
+treatment or comparison group may be constructed, and no reward-event or
+incentive-effect result may be stated, until it closes. This draft therefore
+fixes vocabulary, units and measurement procedures, reports an exploratory
+non-study PMData measurement sample, and keeps an institutional policy and
+settlement audit in the appendix. It reports no incentive-effect or
+reward-event outcome results. Statements carry an epistemic label (\epi{verified},
 \epi{supported}, \epi{hypothesis}, \epi{assumption}, \epi{unknown}), and
 factual statements carry a tag pointing to their row in
 \texttt{research/claim\_evidence.csv}. The 48-hour public pilot
@@ -38,6 +65,8 @@ changes on 25~November~2026.
 \input{sections/definitions}
 \input{sections/data}
 \input{sections/methods}
+\input{sections/pmdata-results}
+\input{sections/limitations}
 
 \input{sections/references}
 

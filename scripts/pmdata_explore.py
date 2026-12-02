@@ -140,6 +140,8 @@ def trade_measures(raw, sample, states):
         both = tr.m0.notna().to_numpy() & ~np.isnan(mh)
         tr[f"impact_{h}s"] = np.where(both, 2 * d * (mh - tr.m0), np.nan)
         tr[f"realized_{h}s"] = np.where(both, 2 * d * (tr.price - mh), np.nan)
+        # Same-sample effective spread for the exact decomposition at horizon h.
+        tr[f"eff_spread_{h}s"] = np.where(both, tr.eff_spread, np.nan)
     keep = [
         "market_slug",
         "date",
@@ -153,12 +155,12 @@ def trade_measures(raw, sample, states):
         "fees_enabled",
         "m0",
         "eff_spread",
-    ] + [f"{k}_{h}s" for h in HORIZONS_S for k in ("impact", "realized")]
+    ] + [f"{k}_{h}s" for h in HORIZONS_S for k in ("impact", "realized", "eff_spread")]
     return tr[keep]
 
 
 TRADE_COLS = ["eff_spread"] + [
-    f"{k}_{h}s" for h in HORIZONS_S for k in ("realized", "impact")
+    f"{k}_{h}s" for h in HORIZONS_S for k in ("realized", "impact", "eff_spread")
 ]
 
 

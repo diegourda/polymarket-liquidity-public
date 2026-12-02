@@ -1,0 +1,66 @@
+\section{Exploratory PMData microstructure results}\label{sec:pmdata-results}
+
+This section reports a historical-book feasibility sample, not a reward-change
+or fee-change result. The sample, code and aggregate outputs were produced in
+the exploratory PMData pipeline of 29~November~2026. The sample was frozen
+before any PMData book or trade file for these markets was opened: 24 binary
+Yes/No markets, UTC dates 5--6~November~2026, both outcome books and public
+trades, with 12 markets in the Gamma \texttt{feesEnabled=true} frame and 12 in
+the \texttt{false} frame as read on 29~November. Every condition appearing in
+the registered reward-change rosters and manifests, the 48-hour pilot roster or
+the research record was excluded, and the dates precede the 23~November reward
+window\claim{PMD-01}. The fee flag is a sampling frame measured after the sample
+dates. It is not a treatment, and no fee-versus-no-fee or reward effect is
+estimated.
+
+\paragraph{Reconstruction validity.} The pipeline replays PMData level-2 rows
+in file order and samples the reconstructed book on a 10-second grid. Across
+829{,}344 grid states, 97.2\% are valid. The exchange's own top-of-book fields
+on \texttt{price\_change} rows supply 2{,}107{,}554 validation checks; 712
+(0.034\%) mismatch the replay and invalidate the state until the next full
+snapshot. There are 322 such resynchronizations and no crossed states. States
+more than 600~s after the last level-2 row are marked stale and are not used
+for trade matching\claim{PMD-02}. Because PMData rows carry no sequence numbers,
+a feed outage and a quiet book remain indistinguishable; reconstruction
+validation is therefore a consistency check, not proof of completeness.
+
+\input{tables/pmdata_book_summary}
+
+\paragraph{Displayed book liquidity.} Nineteen of the 24 markets have some
+two-sided Yes-book states; five long-shot markets sit at the 0.001 price floor
+with no bids and enter no spread or cost statistic\claim{PMD-03}.
+Table~\ref{tab:pmdata-book} reports state-level medians by sampling frame. In
+this sample the fee-enabled frame is concentrated at one-tick spreads: the
+median quoted spread is 0.001 price units and the median pre-fee cost of a
+100-share walk is 0.0005 price units per share on each side. The no-fee frame
+has a median spread of 0.002 and a median side cost of 0.0015. These are
+descriptive state distributions over different market sets, not a contrast in
+fee exposure. The No outcome book is exactly the mirrored Yes book in the
+source, so counting both outcomes would double-count the same displayed
+liquidity\claim{PMD-02}.
+
+\input{tables/pmdata_trade_summary}
+
+\paragraph{Matched public trades.} Table~\ref{tab:pmdata-trade} reports
+market-equal means of matched-trade measures. The fee-enabled frame has
+169{,}061 public trades across 11 markets with any trades, against 1{,}153 across
+11 no-fee-frame markets; the market-equal means use the 8 and 11 markets,
+respectively, with non-missing matched-trade measures. On the 60-second horizon-matched sample, its market-equal effective spread is
+0.0012 price units per share, with a realized component of 0.0009 and impact of
+0.0003. The no-fee frame's corresponding values are 0.0048, 0.0039 and 0.0008.
+At 10 and 300~s the same qualitative decomposition holds in the committed
+aggregate table: most of the effective spread is realized rather than
+impact in both frames\claim{PMD-04}. One fee-frame market, the Shakhtar Donetsk
+Champions League market, accounts for 168{,}518 of the 170{,}214 trades
+(99.0\%), so trade-count-weighted means would describe that one market rather
+than the frame. Market-equal means are reported instead\claim{PMD-04}.
+
+\paragraph{What the exploratory sample establishes.} The pipeline shows that
+PMData's historical level-2 files can be replayed into mostly valid book states
+and linked to public trades under a fixed, auditable rule. It also shows why
+the frames cannot answer the paper's incentive question: they differ by
+category, volume, price level, tick-size incidence and probably market-maker
+composition, and the fee flag itself was read after the sample window. The
+results above are best read as measurement validation and descriptive context
+for the registered reward-change design, not as evidence that either fill-side
+fees or quote rewards improve or harm liquidity.
