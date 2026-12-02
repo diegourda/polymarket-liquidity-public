@@ -1,5 +1,9 @@
 # STATUS
 
+## 2 December 2026 UTC — pre-outcome 40-window target and exploratory manuscript sections
+
+The [40-window target decision](decisions/2026-12-02-stacked-target-40-windows.md) is recorded before any reward-change event outcome data are opened: the first pooled cut-direction read targets 40 contributing independent event-window clusters, with about 45 dispatches as planning allowance; the registered 24-cluster floor remains a minimum, not the target. The manuscript now has an abstract, exploratory PMData results and limitations sections. PMData results are descriptive measurement validation only and make no fee or reward effect claim. Gate 0 and Gate 2 remain **OPEN**.
+
 ## 1 December 2026 UTC — public code / private raw-data split
 
 Diego approved making the code repository public so public-repository Actions minutes do not constrain reward-change captures. The existing private `diegourda/polymarket-liquidity` repository keeps its name and the raw release assets, pilot `data` branch, PMData files and widened-roster census branch; a fresh public `diegourda/polymarket-liquidity-public` receives only audited code/research history. Public workflows use a least-privilege `DATA_REPO_TOKEN` only for the private data repository. No registered research parameter, eligibility rule, capture window, roster size, threshold or outcome definition changes.
