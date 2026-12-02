@@ -91,23 +91,23 @@ def render_trade():
         "\\scriptsize",
         "\\begin{tabular}{@{}lrrrrrrr@{}}",
         "\\toprule",
-        "Sampling frame & Frame mkts & Mkts w. trades & Mkts in mean & Trades & Eff. spread & Realized 60s & Impact 60s\\\\",
+        "Sampling frame & Frame mkts & Mkts w. trades & Mkts in mean & Trades & Eff. 60s & Realized 60s & Impact 60s\\\\",
         "\\midrule",
     ]
     for key in ("True", "False"):
         row = next(r for r in summary if r["fees_enabled"] == key)
         mean_markets = sum(
-            1 for r in by_market if r["fees_enabled"] == key and r["eff_spread"]
+            1 for r in by_market if r["fees_enabled"] == key and r["eff_spread_60s"]
         )
         lines.append(
             f"{labels[key]} & {frame_count.get(key, 0)} & {int(float(row['markets']))} & {mean_markets} & "
-            f"{intfmt(row['trades'])} & {fmt(row['eff_spread'])} & "
+            f"{intfmt(row['trades'])} & {fmt(row['eff_spread_60s'])} & "
             f"{fmt(row['realized_60s'])} & {fmt(row['impact_60s'])}\\\\"
         )
     lines += [
         "\\bottomrule",
         "\\end{tabular}",
-        "\\caption{Exploratory PMData matched-trade means, 5--6 November 2026. Means are market-equal within each sampling frame, in price units per share; trade side is the public aggressor proxy. These descriptive frames are not treatments.}",
+        "\\caption{Exploratory PMData matched-trade means, 5--6 November 2026. Means are market-equal within each sampling frame, in price units per share. The effective-spread, realized-spread and impact columns use the same 60-second horizon-matched trades, so effective spread equals realized spread plus impact before rounding; trade side is the public aggressor proxy. These descriptive frames are not treatments.}",
         "\\label{tab:pmdata-trade}",
         "\\end{table}",
     ]
