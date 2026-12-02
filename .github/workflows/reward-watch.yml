@@ -1,16 +1,19 @@
 name: Watch liquidity-reward changes
 on:
-  # Best-effort crons: hourly inside the 08:00-12:30 UTC capture band, four
-  # times outside it. Each poll stores the reward table and one book snapshot
-  # per rewarded token in the private data repository as event-study baselines.
-  # A capture-eligible change inside the band dispatches capture.yml; because
-  # the public code repository does not consume billed Actions minutes, no
-  # monthly minute budget suppresses eligible captures. Only failures wake
-  # Devin. The snapshot is saved last, so a failed step leaves the previous
-  # baseline and the next poll re-detects the change.
+  # GitHub scheduled runs are best-effort and can be delayed or skipped under
+  # load. Wake often, then cheaply no-op unless the latest logical poll time
+  # (hourly at minute 15 in the 08:00-12:30 UTC capture band, plus four daily
+  # off-band baselines) is newer than the recovered watcher state. This gives
+  # every hourly slot repeated independent chances to run without multiplying
+  # expensive reward/book snapshots. Each real poll stores the reward table
+  # and one book snapshot per rewarded token in the private data repository as
+  # event-study baselines. A capture-eligible change inside the band dispatches
+  # capture.yml; because the public code repository does not consume billed
+  # Actions minutes, no monthly minute budget suppresses eligible captures.
+  # Only failures wake Devin. The snapshot is saved last, so a failed step
+  # leaves the previous baseline and the next poll re-detects the change.
   schedule:
-    - cron: '15 8-11 * * *'
-    - cron: '15 1,5,14,19 * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       min_changed:
@@ -44,7 +47,17 @@ jobs:
           path: reward-state
           key: reward-snapshot-${{ github.run_id }}
           restore-keys: reward-snapshot-
+      - name: Check whether a poll is due
+        id: due
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+            echo "reason=manual_dispatch" >> "$GITHUB_OUTPUT"
+          else
+            python pmliq/watch_schedule.py --github-output "$GITHUB_OUTPUT"
+          fi
       - name: Bootstrap watcher state from the private archive
+        if: steps.due.outputs.due != 'false'
         run: |
           set -euo pipefail
           mkdir -p bootstrap reward-state
@@ -104,14 +117,26 @@ jobs:
           python pmliq/reward_watch.py --bootstrap-from-raw "bootstrap/$asset" --state bootstrap/raw-state.json.gz
           python pmliq/reward_watch.py --select-newest-state bootstrap/raw-state.json.gz $files --state reward-state/snapshot.json.gz
           echo "::notice::Selected the newest watcher state from the cache and $tag/$asset"
+      - name: Recheck poll eligibility against recovered state
+        id: final_due
+        if: steps.due.outputs.due != 'false'
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+            echo "reason=manual_dispatch" >> "$GITHUB_OUTPUT"
+          else
+            python pmliq/watch_schedule.py --github-output "$GITHUB_OUTPUT"
+          fi
       - name: Snapshot and compare reward terms
         id: watch
+        if: steps.final_due.outputs.due == 'true'
         run: |
           python pmliq/reward_watch.py --min-changed "$MIN_CHANGED" --raw-dir raw
           echo "alert=$(python -c 'import json;print(str(json.load(open("reward-report/result.json"))["alert"]).lower())')" >> "$GITHUB_OUTPUT"
           echo "capture=$(python -c 'import json;print(str(json.load(open("reward-report/result.json")).get("capture", False)).lower())')" >> "$GITHUB_OUTPUT"
       - name: Store raw baselines in the monthly private release
         id: store
+        if: steps.final_due.outputs.due == 'true'
         run: |
           tag="reward-baselines-$(date -u +%Y%m)-raw"
           cap=$(python -c 'import json;print(json.load(open("configs/event/reward-change.json"))["raw_cap_bytes"])')
@@ -184,6 +209,7 @@ jobs:
           gh workflow run capture.yml -f trigger="$issue" -f window_minutes="$window" -f change_stamp="$stamp"
           gh issue comment "$issue" --body "Dispatched a capture window."
       - name: Store watcher state in the private archive
+        if: steps.final_due.outputs.due == 'true'
         run: |
           tag="reward-watcher-state"
           GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
@@ -206,8 +232,10 @@ jobs:
             done <<< "$old"
           fi
       - name: Remove watcher-state upload copies
+        if: steps.final_due.outputs.due == 'true'
         run: rm -f reward-state/snapshot-*.json.gz
       - name: Save snapshot
+        if: steps.final_due.outputs.due == 'true'
         uses: actions/cache/save@v4
         with:
           path: reward-state
