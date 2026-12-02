@@ -14,6 +14,28 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from render_october_settlement import INPUT, MANIFEST, ROOT, TABLE, candidate_charge, compute_results, load_receipts, preserve_table, record_run, render_table
 
+PUBLIC_SPLIT_AUDIT = Path("research/audits/2026-11-21-october-fee-flip-verification.md")
+PUBLIC_SPLIT_LINK_REWRITES = {
+    "https://github.com/diegourda/polymarket-liquidity-public/blob/ea5053a01/research/audits/2026-11-19-october-fee-holiday.md":
+        "https://github.com/diegourda/polymarket-liquidity/blob/ea5053a01/research/audits/2026-11-19-october-fee-holiday.md",
+    "https://github.com/diegourda/polymarket-liquidity-public/blob/ea5053a01/research/audits/2026-11-19-one-receipt-scope.md":
+        "https://github.com/diegourda/polymarket-liquidity/blob/ea5053a01/research/audits/2026-11-19-one-receipt-scope.md",
+}
+
+
+def manifest_artifact_bytes(path):
+    raw = (ROOT / path).read_bytes()
+    if Path(path) != PUBLIC_SPLIT_AUDIT:
+        return raw
+    # The public split rewrote exactly these two links. Reverse that publication-only
+    # rewrite so the immutable pre-split manifest is checked against its original bytes.
+    text = raw.decode()
+    for public_url, original_url in PUBLIC_SPLIT_LINK_REWRITES.items():
+        if text.count(public_url) != 1:
+            raise AssertionError(f"Expected one public-split link rewrite for {public_url}")
+        text = text.replace(public_url, original_url)
+    return text.encode()
+
 
 class OctoberSettlementTest(unittest.TestCase):
     def setUp(self):
@@ -64,7 +86,7 @@ class OctoberSettlementTest(unittest.TestCase):
         manifest = json.loads(MANIFEST.read_text())
         for field in ("input_manifests", "outputs"):
             for path, digest in manifest[field].items():
-                self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest)
+                self.assertEqual(hashlib.sha256(manifest_artifact_bytes(path)).hexdigest(), digest)
         self.assertEqual(manifest["results"], compute_results(self.rows))
         self.assertEqual(manifest["row_count"], len(self.rows))
 
