@@ -330,3 +330,60 @@ def test_paced_ceiling_spreads_capture_budget_over_the_month():
     assert not actions_minutes.decide(
         141, 140, actions_minutes.paced_ceiling(1240, at(1), 140)
     )["allowed"]
+
+
+def test_watch_schedule_latest_slot_inband_offband_and_midnight():
+    from datetime import datetime, timezone
+
+    from pmliq import watch_schedule
+
+    at = lambda h, m, day=3: datetime(2026, 12, day, h, m, tzinfo=timezone.utc)  # noqa: E731
+    fmt = lambda dt: dt.isoformat().replace("+00:00", "Z")  # noqa: E731
+    assert fmt(watch_schedule.latest_slot(at(8, 14))) == "2026-12-03T05:15:00Z"
+    assert fmt(watch_schedule.latest_slot(at(8, 15))) == "2026-12-03T08:15:00Z"
+    assert fmt(watch_schedule.latest_slot(at(12, 30))) == "2026-12-03T11:15:00Z"
+    assert fmt(watch_schedule.latest_slot(at(0, 10, day=4))) == "2026-12-03T19:15:00Z"
+
+
+def test_watch_schedule_due_only_for_latest_unpolled_slot():
+    from datetime import datetime, timezone
+
+    from pmliq import watch_schedule
+
+    now = datetime(2026, 12, 3, 9, 16, tzinfo=timezone.utc)
+    assert watch_schedule.assess("2026-12-03T08:20:00Z", now)["due"] is True
+    assert watch_schedule.assess("2026-12-03T09:15:00Z", now)["due"] is False
+    delayed = datetime(2026, 12, 3, 10, 1, tzinfo=timezone.utc)
+    assert watch_schedule.assess("2026-12-03T08:20:00Z", delayed)["due"] is True
+    assert (
+        watch_schedule.assess("2026-12-03T08:20:00Z", delayed)["slot"]
+        == "2026-12-03T09:15:00Z"
+    )
+
+
+def test_watch_schedule_missing_state_is_unknown_and_outputs_strings(tmp_path):
+    from pmliq import watch_schedule
+
+    output = tmp_path / "github-output"
+    result = watch_schedule.main(
+        [
+            "--state",
+            str(tmp_path / "missing.json.gz"),
+            "--github-output",
+            str(output),
+        ]
+    )
+    assert result == {"due": None, "reason": "missing_state"}
+    assert "due=unknown" in output.read_text()
+
+
+def test_watch_schedule_unreadable_state_is_unknown(tmp_path):
+    from datetime import datetime, timezone
+
+    from pmliq import watch_schedule
+
+    corrupt = tmp_path / "snapshot.json.gz"
+    corrupt.write_bytes(b"not gzip")
+    assert watch_schedule.assess_state_file(
+        corrupt, datetime.now(timezone.utc)
+    ) == {"due": None, "reason": "unreadable_state"}
