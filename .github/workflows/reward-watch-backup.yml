@@ -1,0 +1,88 @@
+name: Reward watcher backup dispatch
+
+on:
+  # Independent retry path for the logical watcher slots. Schedule events are
+  # registered per workflow, so a corrupted or dropped registration in
+  # reward-watch.yml cannot prevent this lightweight dispatcher from starting.
+  # The target workflow still uses recovered state and force=false, so duplicate
+  # backup dispatches cheaply no-op instead of multiplying reward/book snapshots.
+  schedule:
+    - cron: '16,21,26 1,5,8-11,14,19 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: reward-watch-backup
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DATA_REPO: diegourda/polymarket-liquidity
+      DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+    steps:
+      - name: Dispatch watcher if none is already running
+        id: dispatch
+        run: |
+          set -euo pipefail
+          active=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reward-watch.yml/runs?status=in_progress&per_page=1" --jq '.total_count')
+          queued=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reward-watch.yml/runs?status=queued&per_page=1" --jq '.total_count')
+          if [ "$active" != 0 ] || [ "$queued" != 0 ]; then
+            echo "Watcher already active or queued"
+            echo "dispatched=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reward-watch.yml/dispatches" \
+            -X POST -f ref=main -F 'inputs[force]=false' >/dev/null
+          echo "dispatched=true" >> "$GITHUB_OUTPUT"
+      - name: Alert when a backup dispatch does not create a run
+        if: steps.dispatch.outputs.dispatched == 'true'
+        run: |
+          set -euo pipefail
+          sleep 45
+          since=$(date -u -d '5 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reward-watch.yml/runs?per_page=5" \
+            --jq "[.workflow_runs[] | select(.created_at >= \"$since\")] | length")
+          if [ "$recent" != 0 ]; then
+            echo "Watcher run appeared after backup dispatch"
+            exit 0
+          fi
+          python - <<'PY'
+          import json, os
+          payload = {
+              "event_type": "devin-wake",
+              "client_payload": {
+                  "title": "Reward watcher backup dispatch did not start",
+                  "body": "The backup workflow dispatched reward-watch.yml, but no run appeared within 45 seconds. Backup run: %s/%s/actions/runs/%s" % (
+                      os.environ["GITHUB_SERVER_URL"], os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
+                  ),
+                  "source": "reward-watch-backup",
+              },
+          }
+          open(os.environ["RUNNER_TEMP"] + "/devin-wake-payload.json", "w").write(json.dumps(payload))
+          PY
+          GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/dispatches" -X POST --input "$RUNNER_TEMP/devin-wake-payload.json"
+          echo "::warning::Backup dispatch did not create a watcher run; wake alert sent"
+      - name: Report backup failure
+        if: failure()
+        run: |
+          python - <<'PY2'
+          import json, os
+          payload = {
+              "event_type": "devin-wake",
+              "client_payload": {
+                  "title": "Reward watcher backup failing",
+                  "body": "Failed backup run: %s/%s/actions/runs/%s" % (
+                      os.environ["GITHUB_SERVER_URL"], os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
+                  ),
+                  "source": "reward-watch-backup",
+              },
+          }
+          open(os.environ["RUNNER_TEMP"] + "/devin-wake-payload.json", "w").write(json.dumps(payload))
+          PY2
+          GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/dispatches" -X POST --input "$RUNNER_TEMP/devin-wake-payload.json"
