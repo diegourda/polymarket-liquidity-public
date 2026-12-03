@@ -25,7 +25,8 @@ it carries no issue payload or credential material.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `reward-watch.yml` | cron `7,22,37,52 * * * *` (UTC), or manual | Wakes every 15 minutes because GitHub cron is best-effort, cheaply skips slots already polled, and catches up the latest missed logical poll (hourly at minute 15 from 08:15 through 11:15 UTC plus 01:15, 05:15, 14:15 and 19:15). Each real poll reads `/rewards/markets/current` (all rewarded markets, ~8,500), diffs reward terms against the previous poll, and saves the raw reward table and one public book snapshot per rewarded outcome token (~17,000 tokens, top 20 levels per side) |
+| `reward-watch.yml` | cron `22,37,52,7 * * * *` (UTC), or manual | Wakes every 15 minutes because GitHub cron is best-effort, cheaply skips slots already polled, and catches up the latest missed logical poll (hourly at minute 15 from 08:15 through 11:15 UTC plus 01:15, 05:15, 14:15 and 19:15). Each real poll reads `/rewards/markets/current` (all rewarded markets, ~8,500), diffs reward terms against the previous poll, and saves the raw reward table and one public book snapshot per rewarded outcome token (~17,000 tokens, top 20 levels per side) |
+| `reward-watch-backup.yml` | cron `16,21,26 1,5,8-11,14,19 * * *` (UTC), or manual | Independently retries each logical watcher slot by dispatching `reward-watch.yml` with `force=false`; a separate schedule registration means a dropped registration in the primary workflow cannot silence every retry. If its dispatch produces no watcher run, it sends a private `devin-wake` alert. It cannot observe an outage in which the backup schedule itself never starts |
 | `capture.yml` | dispatched by the watcher, or manual | Freezes a targeted treated/comparator roster from the triggering reward diff, then runs the continuous collector for one window of at most 60 minutes inside the 08:00-12:30 UTC band |
 | `collect.yml` | manual only | The 21-23 Nov pilot collector. Its schedule is removed; raw writes target the private data repository's `data` branch |
 
@@ -70,7 +71,7 @@ GitHub schedules are not exact and can skip a cron slot. The frequent waking
 schedule is therefore only a retry mechanism: `pmliq/watch_schedule.py` treats
 a poll as due when the latest logical slot is newer than the recovered watcher
 state, so a delayed run can catch up but duplicate invocations exit before the
-expensive reward and book fetches. Manual dispatches always force a real poll.
+expensive reward and book fetches. Manual dispatches force a real poll by default; the backup dispatcher passes `force=false`, so duplicate invocations still follow the logical schedule.
 A run delayed beyond the band still cannot backdate a capture into the band.
 The band comes from the dispatcher's observation that changes so far landed
 about 08:20-11:30 UTC; it is a scheduling default to revisit with data.
@@ -117,7 +118,7 @@ post-dispatch raw baseline from being mistaken for the watcher state.
 
 - Start a capture by hand: Actions > Capture reward-change window > Run
   workflow, with `window_minutes` 30-60. The window starts at dispatch.
-- Pause everything: disable `reward-watch.yml` in the Actions tab.
+- Pause everything: disable both `reward-watch.yml` and `reward-watch-backup.yml` in the Actions tab.
 - Rotate the data credential: create a fine-grained token limited to
   `diegourda/polymarket-liquidity` with Contents read/write, then replace
   the public repository's `DATA_REPO_TOKEN` Actions secret.

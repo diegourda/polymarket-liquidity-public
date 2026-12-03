@@ -13,12 +13,16 @@ on:
   # Only failures wake Devin. The snapshot is saved last, so a failed step
   # leaves the previous baseline and the next poll re-detects the change.
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '22,37,52,7 * * * *'
   workflow_dispatch:
     inputs:
       min_changed:
         description: Alert when at least this many markets change materially (watched markets always alert)
         default: '1'
+      force:
+        description: Force a real poll even when the latest logical slot already ran
+        type: boolean
+        default: true
 permissions:
   contents: write
   issues: write
@@ -50,7 +54,7 @@ jobs:
       - name: Check whether a poll is due
         id: due
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" != "false" ]; then
             echo "due=true" >> "$GITHUB_OUTPUT"
             echo "reason=manual_dispatch" >> "$GITHUB_OUTPUT"
           else
@@ -121,7 +125,7 @@ jobs:
         id: final_due
         if: steps.due.outputs.due != 'false'
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" != "false" ]; then
             echo "due=true" >> "$GITHUB_OUTPUT"
             echo "reason=manual_dispatch" >> "$GITHUB_OUTPUT"
           else

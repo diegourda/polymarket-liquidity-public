@@ -387,3 +387,18 @@ def test_watch_schedule_unreadable_state_is_unknown(tmp_path):
     assert watch_schedule.assess_state_file(
         corrupt, datetime.now(timezone.utc)
     ) == {"due": None, "reason": "unreadable_state"}
+
+
+def test_backup_dispatcher_independently_retries_each_logical_watch_slot():
+    from pathlib import Path
+    import re
+
+    backup = Path(".github/workflows/reward-watch-backup.yml").read_text()
+    primary = Path(".github/workflows/reward-watch.yml").read_text()
+    cron = re.search(r"- cron: '([^']+)'", backup).group(1)
+    minutes, hours = cron.split()[:2]
+    assert minutes == "16,21,26"
+    assert hours == "1,5,8-11,14,19"
+    assert "-F 'inputs[force]=false'" in backup
+    assert "-F return_run_details=true" in backup
+    assert re.search(r"force:\n\s+description:.*\n\s+type: boolean\n\s+default: true", primary)
