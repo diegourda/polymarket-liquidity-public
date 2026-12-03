@@ -400,4 +400,5 @@ def test_backup_dispatcher_independently_retries_each_logical_watch_slot():
     assert minutes == "16,21,26"
     assert hours == "1,5,8-11,14,19"
     assert "-F 'inputs[force]=false'" in backup
+    assert "-F return_run_details=true" in backup
     assert re.search(r"force:\n\s+description:.*\n\s+type: boolean\n\s+default: true", primary)

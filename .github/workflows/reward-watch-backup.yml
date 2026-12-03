@@ -37,19 +37,17 @@ jobs:
             echo "dispatched=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reward-watch.yml/dispatches" \
-            -X POST -f ref=main -F 'inputs[force]=false' >/dev/null
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reward-watch.yml/dispatches" \
+            -X POST -f ref=main -F 'inputs[force]=false' -F return_run_details=true \
+            --jq '.workflow_run_id // empty')
           echo "dispatched=true" >> "$GITHUB_OUTPUT"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
       - name: Alert when a backup dispatch does not create a run
         if: steps.dispatch.outputs.dispatched == 'true'
         run: |
           set -euo pipefail
-          sleep 45
-          since=$(date -u -d '5 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
-          recent=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reward-watch.yml/runs?per_page=5" \
-            --jq "[.workflow_runs[] | select(.created_at >= \"$since\")] | length")
-          if [ "$recent" != 0 ]; then
-            echo "Watcher run appeared after backup dispatch"
+          if [ -n "${{ steps.dispatch.outputs.run_id }}" ]; then
+            echo "Watcher run ${{ steps.dispatch.outputs.run_id }} was created"
             exit 0
           fi
           python - <<'PY'
@@ -58,7 +56,7 @@ jobs:
               "event_type": "devin-wake",
               "client_payload": {
                   "title": "Reward watcher backup dispatch did not start",
-                  "body": "The backup workflow dispatched reward-watch.yml, but no run appeared within 45 seconds. Backup run: %s/%s/actions/runs/%s" % (
+                  "body": "The backup workflow dispatched reward-watch.yml, but the dispatch response carried no run id. Backup run: %s/%s/actions/runs/%s" % (
                       os.environ["GITHUB_SERVER_URL"], os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
                   ),
                   "source": "reward-watch-backup",
