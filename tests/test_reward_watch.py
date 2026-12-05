@@ -439,3 +439,54 @@ def test_watch_chain_dispatches_startup_poll_and_hands_off():
     assert calls[0] == ("reward-watch.yml", {"force": False})
     assert calls[-1] == ("reward-watch-chain.yml", None)
     assert result["successor"] == len(calls)
+
+
+def test_watch_chain_retries_current_slot_after_startup_dispatch_failure():
+    from datetime import datetime, timezone
+
+    from pmliq import watch_chain
+
+    calls = []
+    failures = [True]
+
+    def dispatch(repo, workflow, token, ref="main", inputs=None):
+        calls.append((workflow, inputs))
+        if failures and failures[0]:
+            failures.pop(0)
+            raise RuntimeError("temporary API failure")
+        return len(calls)
+
+    times = iter([datetime(2026, 12, 3, 8, 20, tzinfo=timezone.utc)] * 4)
+    clock = iter([100.0, 100.0, 100.0, 19300.0, 19300.0])
+    result = watch_chain.run_chain(
+        "owner/repo",
+        "token",
+        shift_minutes=320,
+        dispatch=dispatch,
+        now=lambda: next(times),
+        sleep=lambda seconds: None,
+        monotonic=lambda: next(clock),
+    )
+    watcher_calls = [c for c in calls if c[0] == "reward-watch.yml"]
+    assert len(watcher_calls) == 2
+    assert result["successor"] == len(calls)
+
+
+def test_watch_chain_once_fails_when_startup_dispatch_fails():
+    import pytest
+
+    from pmliq import watch_chain
+
+    def dispatch(repo, workflow, token, ref="main", inputs=None):
+        raise RuntimeError("temporary API failure")
+
+    with pytest.raises(RuntimeError, match="startup watcher dispatch failed"):
+        watch_chain.run_chain(
+            "owner/repo",
+            "token",
+            shift_minutes=320,
+            once=True,
+            dispatch=dispatch,
+            sleep=lambda seconds: None,
+            monotonic=lambda: 100.0,
+        )

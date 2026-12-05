@@ -112,16 +112,20 @@ def run_chain(
         if alert is not None:
             alert(title, body)
 
+    startup_error = None
     try:
         run_id = attempt("watcher dispatch", watcher, sleep=sleep)
         dispatches.append(("watcher", run_id))
     except Exception as exc:
+        startup_error = exc
         notify("Reward watcher chain cannot dispatch", str(exc))
 
-    last_slot_dispatched = latest_slot(now())
+    last_slot_dispatched = None if startup_error else latest_slot(now())
     failed_slots = set()
     while True:
         if once:
+            if startup_error:
+                raise RuntimeError(f"startup watcher dispatch failed: {startup_error}")
             return dict(dispatches=dispatches, once=True)
         remaining = deadline - monotonic()
         if remaining <= 0:
