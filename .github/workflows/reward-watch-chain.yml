@@ -1,0 +1,55 @@
+name: Reward watcher polling chain
+
+on:
+  workflow_dispatch:
+    inputs:
+      once:
+        description: Dispatch one catch-up watcher poll and exit without handing off
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: reward-watch-chain
+  cancel-in-progress: false
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DATA_REPO: diegourda/polymarket-liquidity
+      DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Run the polling chain
+        run: |
+          args="--shift-minutes 320"
+          if [ "${{ inputs.once }}" = "true" ]; then
+            args="$args --once"
+          fi
+          python pmliq/watch_chain.py $args
+      - name: Report chain failure
+        if: failure()
+        run: |
+          python - <<'PY'
+          import json, os
+          payload = {
+              "event_type": "devin-wake",
+              "client_payload": {
+                  "title": "Reward watcher polling chain failing",
+                  "body": "Failed chain run: %s/%s/actions/runs/%s" % (
+                      os.environ["GITHUB_SERVER_URL"], os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
+                  ),
+                  "source": "reward-watch-chain",
+              },
+          }
+          open(os.environ["RUNNER_TEMP"] + "/devin-wake-payload.json", "w").write(json.dumps(payload))
+          PY
+          GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/dispatches" -X POST --input "$RUNNER_TEMP/devin-wake-payload.json"

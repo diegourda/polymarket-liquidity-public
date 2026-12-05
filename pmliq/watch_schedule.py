@@ -38,6 +38,21 @@ def latest_slot(now):
     )
 
 
+def next_slot(now):
+    now = now.astimezone(timezone.utc)
+    today = [
+        datetime.combine(now.date(), time(hour, POLL_MINUTE, tzinfo=timezone.utc))
+        for hour in POLL_HOURS
+    ]
+    future = [slot for slot in today if slot > now]
+    if future:
+        return future[0]
+    tomorrow = now.date() + timedelta(days=1)
+    return datetime.combine(
+        tomorrow, time(POLL_HOURS[0], POLL_MINUTE, tzinfo=timezone.utc)
+    )
+
+
 def assess(fetched_at, now):
     slot = latest_slot(now)
     last = parse_instant(fetched_at)

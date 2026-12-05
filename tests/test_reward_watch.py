@@ -401,4 +401,41 @@ def test_backup_dispatcher_independently_retries_each_logical_watch_slot():
     assert hours == "1,5,8-11,14,19"
     assert "-F 'inputs[force]=false'" in backup
     assert "-F return_run_details=true" in backup
+    assert "reward-watch-chain.yml/dispatches" in backup
     assert re.search(r"force:\n\s+description:.*\n\s+type: boolean\n\s+default: true", primary)
+
+
+def test_watch_schedule_next_slot_rolls_within_and_across_days():
+    from datetime import datetime, timezone
+
+    from pmliq import watch_schedule
+
+    at = lambda h, m, day=3: datetime(2026, 12, day, h, m, tzinfo=timezone.utc)  # noqa: E731
+    fmt = lambda dt: dt.isoformat().replace("+00:00", "Z")  # noqa: E731
+    assert fmt(watch_schedule.next_slot(at(8, 14))) == "2026-12-03T08:15:00Z"
+    assert fmt(watch_schedule.next_slot(at(8, 15))) == "2026-12-03T09:15:00Z"
+    assert fmt(watch_schedule.next_slot(at(19, 15))) == "2026-12-04T01:15:00Z"
+
+
+def test_watch_chain_dispatches_startup_poll_and_hands_off():
+    from pmliq import watch_chain
+
+    calls = []
+    sleeps = []
+
+    def dispatch(repo, workflow, token, ref="main", inputs=None):
+        calls.append((workflow, inputs))
+        return len(calls)
+
+    clock = iter([100.0, 100.0, 100.0, 19300.0, 19300.0])
+    result = watch_chain.run_chain(
+        "owner/repo",
+        "token",
+        shift_minutes=320,
+        dispatch=dispatch,
+        sleep=lambda seconds: sleeps.append(seconds),
+        monotonic=lambda: next(clock),
+    )
+    assert calls[0] == ("reward-watch.yml", {"force": False})
+    assert calls[-1] == ("reward-watch-chain.yml", None)
+    assert result["successor"] == len(calls)
