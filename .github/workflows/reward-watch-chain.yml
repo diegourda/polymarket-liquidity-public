@@ -34,7 +34,7 @@ jobs:
           if [ "${{ inputs.once }}" = "true" ]; then
             args="$args --once"
           fi
-          python pmliq/watch_chain.py $args
+          python -m pmliq.watch_chain $args
       - name: Report chain failure
         if: failure()
         run: |
