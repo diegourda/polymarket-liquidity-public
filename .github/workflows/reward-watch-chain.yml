@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: reward-watch-chain
+  group: reward-watch-chain-${{ inputs.once == true && 'once' || 'main' }}
   cancel-in-progress: false
 
 jobs:

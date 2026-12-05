@@ -491,3 +491,10 @@ def test_watch_chain_once_fails_when_startup_dispatch_fails():
             sleep=lambda seconds: None,
             monotonic=lambda: 100.0,
         )
+
+
+def test_once_chain_runs_do_not_share_production_concurrency_group():
+    from pathlib import Path
+
+    chain = Path(".github/workflows/reward-watch-chain.yml").read_text()
+    assert "reward-watch-chain-${{ inputs.once == true && 'once' || 'main' }}" in chain
