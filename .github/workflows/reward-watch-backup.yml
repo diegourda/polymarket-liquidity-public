@@ -44,6 +44,7 @@ jobs:
           echo "::notice::Restarted polling chain as run $run_id"
       - name: Dispatch watcher if none is already running
         id: dispatch
+        if: always()
         run: |
           set -euo pipefail
           active=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reward-watch.yml/runs?status=in_progress&per_page=1" --jq '.total_count')

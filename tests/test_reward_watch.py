@@ -402,6 +402,7 @@ def test_backup_dispatcher_independently_retries_each_logical_watch_slot():
     assert "-F 'inputs[force]=false'" in backup
     assert "-F return_run_details=true" in backup
     assert "reward-watch-chain.yml/dispatches" in backup
+    assert "id: dispatch\n        if: always()" in backup
     assert re.search(r"force:\n\s+description:.*\n\s+type: boolean\n\s+default: true", primary)
 
 
