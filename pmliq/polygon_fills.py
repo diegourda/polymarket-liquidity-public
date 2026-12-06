@@ -252,6 +252,62 @@ def decode_receipt(receipt: dict, chain_id: int = POLYGON_CHAIN_ID) -> dict:
         fee_event_total = sum(event["amount_raw"] for event in fee_events)
         if order_fee_total != fee_event_total:
             raise ValueError("order fee fields and FeeCharged events disagree")
+        if len({order["token_id"] for order in [taker, *makers]}) > 2:
+            raise ValueError("more than two outcome tokens in one match batch")
+        direct_count = 0
+        matched_shares = 0
+        matched_consideration = 0
+        for maker in makers:
+            same_token = maker["token_id"] == taker["token_id"]
+            same_side = maker["side"] == taker["side"]
+            if same_token == same_side:
+                raise ValueError("inconsistent token and side across match legs")
+            shares = (
+                maker["taker_amount_raw"]
+                if maker["side"] == "BUY"
+                else maker["maker_amount_raw"]
+            )
+            consideration = (
+                maker["maker_amount_raw"]
+                if maker["side"] == "BUY"
+                else maker["taker_amount_raw"]
+            )
+            direct_count += int(same_token)
+            matched_shares += shares
+            # Complementary legs mint or merge one collateral unit per share;
+            # the remainder after the passive leg's consideration is the
+            # taker's contributed or received principal for that leg.
+            matched_consideration += (
+                consideration if same_token else shares - consideration
+            )
+        gross_received = (
+            matched_shares if taker["side"] == "BUY" else matched_consideration
+        )
+        matched_input = (
+            matched_consideration if taker["side"] == "BUY" else matched_shares
+        )
+        if gross_received != taker["taker_amount_raw"]:
+            raise ValueError("gross taker receipts do not balance with passive legs")
+        residual_input = taker["maker_amount_raw"] - matched_input
+        if residual_input < 0:
+            raise ValueError("passive legs exceed the taker order input")
+        if direct_count == len(makers):
+            route = "direct"
+            if residual_input:
+                raise ValueError("ordinary match order amounts do not balance")
+        else:
+            route = "mint" if taker["side"] == "BUY" else "merge"
+            if direct_count:
+                route = "direct_and_" + route
+        accounting = {
+            "route": route,
+            "matched_shares_raw": matched_shares,
+            "matched_consideration_raw": matched_consideration,
+            "offered_asset": "collateral"
+            if taker["side"] == "BUY"
+            else "taker_outcome",
+            "emitted_input_minus_matched_input_raw": residual_input,
+        }
         matches.append(
             {
                 "exchange": emitter,
@@ -261,6 +317,7 @@ def decode_receipt(receipt: dict, chain_id: int = POLYGON_CHAIN_ID) -> dict:
                 "maker_orders": makers,
                 "fee_events": fee_events,
                 "maker_fee_total_raw": sum(order["fee_raw"] for order in makers),
+                "order_accounting": accounting,
             }
         )
     return {
@@ -293,11 +350,19 @@ def decimal_units(raw: int) -> Decimal:
     return Decimal(raw) / UNIT
 
 
-def gross_price(order: dict) -> Decimal:
-    shares = shares_raw(order)
+def execution_shares_raw(match: dict) -> int:
+    return match["order_accounting"]["matched_shares_raw"]
+
+
+def execution_consideration_raw(match: dict) -> int:
+    return match["order_accounting"]["matched_consideration_raw"]
+
+
+def execution_gross_price(match: dict) -> Decimal:
+    shares = execution_shares_raw(match)
     if shares == 0:
-        raise ValueError("zero-share order")
-    return Decimal(gross_consideration_raw(order)) / Decimal(shares)
+        raise ValueError("zero-share match")
+    return Decimal(execution_consideration_raw(match)) / Decimal(shares)
 
 
 def decimal_value(value: Any) -> Decimal:
@@ -305,14 +370,15 @@ def decimal_value(value: Any) -> Decimal:
 
 
 def order_matches_public_trade(
-    order: dict, row: dict, size_tolerance: Decimal, price_tolerance: Decimal
+    match: dict, row: dict, size_tolerance: Decimal, price_tolerance: Decimal
 ) -> bool:
+    order = match["taker_order"]
     if order["token_id"] != str(row.get("token_id")) or order["side"] != str(
         row.get("side")
     ):
         return False
-    size = decimal_units(shares_raw(order))
-    price = gross_price(order)
+    size = decimal_units(execution_shares_raw(match))
+    price = execution_gross_price(match)
     return (
         abs(size - decimal_value(row.get("size"))) <= size_tolerance
         and abs(price - decimal_value(row.get("price"))) <= price_tolerance
@@ -340,11 +406,14 @@ def match_public_trade(
     }
     if receipt is None:
         return result
+    row_tx_hash = hex_bytes(result["transaction_hash"], 32)
+    if hex_bytes(receipt["transactionHash"], 32) != row_tx_hash:
+        raise ValueError("receipt transaction hash does not match the public trade row")
     decoded = decode_receipt(receipt, chain_id)
     candidates = []
     for match in decoded["matches"]:
         order = match["taker_order"]
-        if order_matches_public_trade(order, row, size_tolerance, price_tolerance):
+        if order_matches_public_trade(match, row, size_tolerance, price_tolerance):
             candidates.append((match, order))
     result["candidate_count"] = len(candidates)
     if len(candidates) != 1:
@@ -370,10 +439,14 @@ def match_public_trade(
             "maker_fees_raw": [maker["fee_raw"] for maker in maker_orders],
             "maker_fee_total_raw": match["maker_fee_total_raw"],
             "maker_order_count": len(maker_orders),
-            "chain_size": str(decimal_units(shares_raw(order))),
-            "chain_gross_price": str(gross_price(order)),
+            "route": match["order_accounting"]["route"],
+            "emitted_input_minus_matched_input_raw": match["order_accounting"][
+                "emitted_input_minus_matched_input_raw"
+            ],
+            "chain_size": str(decimal_units(execution_shares_raw(match))),
+            "chain_gross_price": str(execution_gross_price(match)),
             "chain_gross_consideration": str(
-                decimal_units(gross_consideration_raw(order))
+                decimal_units(execution_consideration_raw(match))
             ),
         }
     )
@@ -459,10 +532,12 @@ def main() -> None:
     parser.add_argument("--rpc-url", default=PUBLIC_RPC_URL)
     parser.add_argument("--batch-size", type=int, default=40)
     args = parser.parse_args()
+    if args.fills_csv.resolve() == args.out_jsonl.resolve():
+        parser.error("output path must differ from input CSV")
     with args.fills_csv.open(newline="") as handle:
         rows = list(csv.DictReader(handle))
     results = load_trade_matches(rows, args.rpc_url, args.batch_size)
-    with args.out_jsonl.open("w") as handle:
+    with args.out_jsonl.open("x") as handle:
         for result in results:
             handle.write(json.dumps(result, sort_keys=True) + "\n")
 

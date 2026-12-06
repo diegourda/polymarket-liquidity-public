@@ -12,8 +12,9 @@ All three emit the same `OrderFilled`, `OrdersMatched` and `FeeCharged` event si
 
 Amounts remain in raw six-decimal exchange units. For the aggregate taker order:
 
-- BUY shares are `takerAmountFilled`; gross collateral cost is `makerAmountFilled`.
-- SELL shares are `makerAmountFilled`; gross collateral proceeds are `takerAmountFilled`.
+- The aggregate `takerAmountFilled` is the asset the taker receives: shares for a BUY or gross collateral for a SELL.
+- The aggregate `makerAmountFilled` is the offered input. In a mint or merge route some input can be returned unspent, so it is not always executed shares or executed collateral cost.
+- The loader reconstructs `matched_shares_raw` and `matched_consideration_raw` from the passive legs and balances them against the aggregate output. Public-trade matching uses those execution amounts, not the unadjusted offered input.
 - Public trade `size` and `price` are gross quantity and gross price. They do not include the chain fee.
 - The per-order `fee` field is the payer-level charged amount in raw exchange units. BUY fees are collateral paid in addition to gross cost; SELL fees are deducted from gross proceeds.
 - `FeeCharged` names the receiver, not the payer. The loader uses it only as an accounting check: the sum of `FeeCharged` amounts in a batch must equal the sum of the batch's per-order fee fields.
@@ -28,7 +29,7 @@ Input CSV needs `transaction_hash`, `token_id`, `side`, `size` and `price` colum
 .venv/bin/python -m pmliq.polygon_fills fills.csv matches.jsonl
 ```
 
-The default endpoint is PublicNode's keyless Polygon RPC (`https://polygon-bor-rpc.publicnode.com`). Receipts are requested in JSON-RPC batches. A row is reported as matched only when exactly one aggregate taker order in the transaction agrees on token, side, size and gross price. Multiple same-sized executions in one transaction remain ambiguous rather than being assigned arbitrarily.
+The default endpoint is PublicNode's keyless Polygon RPC (`https://polygon-bor-rpc.publicnode.com`). Receipts are requested in JSON-RPC batches. A row is reported as matched only when exactly one aggregate taker order in the transaction agrees on token, side, size and gross price. Multiple same-sized executions in one transaction remain ambiguous rather than being assigned arbitrarily. The CLI refuses to overwrite an existing output file.
 
 ## Validation evidence and source availability
 
