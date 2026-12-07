@@ -16,7 +16,7 @@
 \title{Does Paying for Quotes or Paying for Fills Buy Real Liquidity in Prediction Markets?\\[4pt]
 \large Draft: data, measurement, methods, exploratory results and institutional audit}
 \author{Working draft}
-\date{Draft of 2 December 2026}
+\date{Draft of 7 December 2026}
 
 \begin{document}
 \maketitle
@@ -36,7 +36,12 @@ an exploratory sample of 24 high-volume Polymarket markets on 5--6 November
 2026 from licensed PMData level-2 files: 97.2\% of 829{,}344 ten-second book
 states are valid, 19 markets have some two-sided Yes-book states, and matched
 public trades can be decomposed into realized spread and short-horizon price
-impact\claim{PMD-02}\claim{PMD-03}. The fee-enabled and no-fee groups in that
+impact\claim{PMD-02}\claim{PMD-03}. Matching public trades to Polygon
+settlement receipts recovers verified maker/taker roles and the fee charged to
+each order: all 1{,}244 public trades in a held 4~December~2026 sample matched
+exactly across the three current exchange contracts\claim{OBS-06}. The charged fee is
+operator-supplied and does not prove the posted schedule, and maker rebates
+remain unobserved\claim{OBS-07}. The fee-enabled and no-fee groups in that
 sample are sampling frames, not treatments; because they differ in category,
 volume, price level and selection, their descriptive differences are not fee
 or reward effects. The present contribution is therefore a measurement

@@ -229,8 +229,12 @@ fixed in a dated plan before outcomes are inspected is labelled exploratory.
   \item \emph{Signing}: the public side may not identify the aggressor; the
   direction of the resulting bias depends on which fills are mis-signed.
   \item \emph{Unobserved roles and charges}: fees, rebates, roles and reward
-  payments are not in public data (\S\ref{sec:observability}); all fill
-  measures are gross and role-agnostic.
+  payments are not in public trade records (\S\ref{sec:observability}).
+  Polygon settlement receipts recover verified maker/taker roles and charged
+  per-order fees for exactly matched fills\claim{OBS-06}; fill measures without a
+  receipt match stay gross and role-agnostic. Charged fees are not proof of
+  the posted schedule, and maker rebates and reward payments remain
+  unobserved\claim{OBS-07}.
   \item \emph{Sampling cadence}: 15~s snapshots cannot show intra-interval
   book changes; watcher snapshots are hours apart and support only
   level measures.

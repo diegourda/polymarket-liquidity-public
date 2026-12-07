@@ -1,5 +1,9 @@
 # STATUS
 
+## 7 December 2026 UTC — manuscript: on-chain roles and charged fees
+
+The manuscript data, definitions, methods, limitations, introduction and abstract now describe Polygon settlement-receipt matching (`pmliq.polygon_fills`, [`docs/POLYGON_FILLS.md`](../docs/POLYGON_FILLS.md)): verified maker/taker roles and per-order charged fees for exactly matched public trades, validated 1,244/1,244 on one held 4 December 2026 sample. Claim rows OBS-06 and OBS-07 record the evidence and caveats (operator-supplied charged fees are not schedule proof; maker rebates are unobserved; ExchangeV3 PositionManager token ids; identical simultaneous fills can remain ambiguous). No outcome data were opened and no registered parameter changed. Gate 0 and Gate 2 remain **OPEN**.
+
 ## 2 December 2026 UTC — pre-outcome 40-window target and exploratory manuscript sections
 
 The [40-window target decision](decisions/2026-12-02-stacked-target-40-windows.md) is recorded before any reward-change event outcome data are opened: the first pooled cut-direction read targets 40 contributing independent event-window clusters, with about 45 dispatches as planning allowance; the registered 24-cluster floor remains a minimum, not the target. The manuscript now has an abstract, exploratory PMData results and limitations sections. PMData results are descriptive measurement validation only and make no fee or reward effect claim. Gate 0 and Gate 2 remain **OPEN**.

@@ -25,10 +25,12 @@ Each is reported separately; no index combines them.
 The question is hard to answer with public data for three reasons. First,
 reward allocations are chosen by the venue or by sponsors, so a rewarded
 market is not a randomly treated one, and fee status is confounded with
-market category, trader base and volume\claim{INST-03}. Second, public data do
+market category, trader base and volume\claim{INST-03}. Second, public API data do
 not reveal reward scores, payments, fees charged, rebates or maker and taker
 roles\claim{OBS-01}\claim{OBS-05}, and book data carry no sequence numbers, so
-only full snapshots can be used\claim{OBS-04}. Third, public endpoints return
+only full snapshots can be used\claim{OBS-04}. Polygon settlement receipts
+recover maker and taker roles and charged fees for exactly matched fills, but
+not rebates, quote scores or reward payments\claim{OBS-06}\claim{OBS-07}. Third, public endpoints return
 only a market's current reward allocation: a change can be bounded between two
 observations of the settings but not dated, so a study has to observe changes
 as they happen\claim{WATCH-01}\claim{WATCH-02}\claim{WATCH-03}.
@@ -41,6 +43,9 @@ reward-change outcome. Its contributions are narrow and conditional:
   rewards, taker fees and fee-funded rebates apart, and defines a fixed-size
   book-walk cost on both tokens of a binary market, with a fee-inclusive
   variant only where the fee schedule is verified (\S\ref{sec:definitions}).
+  It matches public trades to Polygon settlement receipts to recover verified
+  maker/taker roles and charged per-order fees, validated on one held sample
+  (\S\ref{sec:data-polygon})\claim{OBS-06}.
   \item \emph{Collection.} It documents a public, read-only collection design:
   a scheduled reward watcher that bounds each reward change between two polls
   and keeps a book snapshot from the last poll at the old terms, and short

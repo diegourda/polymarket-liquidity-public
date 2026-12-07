@@ -33,12 +33,27 @@ book-walk cost is conditional on retained displayed depth; it is not a
 guarantee that an actual order would have filled\claim{PMD-05}.
 
 \paragraph{Public trades do not reveal roles, charges or reward incidence.}
-The public trade side is an aggressor proxy. Public data do not identify maker
-and taker accounts, actual fees charged, maker rebates, taker rebates, quote
-scores or reward payments. Realized spread and price impact are therefore
-gross, role-agnostic measurements. They cannot say who received a liquidity
-incentive, whether a rebate compensated adverse selection, or whether a reward
-changed the behavior of the account that supplied liquidity\claim{PMD-05}.
+The public trade side is an aggressor proxy. Public trade records do not
+identify maker and taker accounts, actual fees charged, maker rebates, taker
+rebates, quote scores or reward payments. Realized spread and price impact in
+the exploratory PMData read are therefore gross, role-agnostic measurements.
+They cannot say who received a liquidity incentive, whether a rebate
+compensated adverse selection, or whether a reward changed the behavior of the
+account that supplied liquidity\claim{PMD-05}.
+
+\paragraph{Settlement receipts recover roles and charges, not incentives.}
+Polygon settlement receipts identify maker and taker orders and the fee
+charged to each order for fills that match exactly; all 1{,}244 public trades
+in one held 4~December sample matched\claim{OBS-06}. This is one validation sample, not
+coverage of every collection, and it has not been applied to the PMData
+replay. The receipt fee is operator-supplied: it shows what was charged, not
+that the posted schedule was applied. Maker rebates, quote scores and reward
+payments remain unobserved. ExchangeV3 token ids are PositionManager ids and
+need their own crosswalk, and identical simultaneous fills in one transaction
+can remain ambiguous. Receipt decoding also does not date off-chain order
+entry or prove chain finality\claim{OBS-07}. A verified role or charged fee is a better
+measurement, not an identification strategy: it does not make any frame or
+reward-change comparison causal.
 
 \paragraph{The prospective design has power and dependence limits.} The
 registered minimum of 24 independent event-window clusters is only a floor.
