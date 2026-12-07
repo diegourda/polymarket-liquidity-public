@@ -244,7 +244,12 @@ transaction may collapse, so counts are approximate\claim{OBS-02}.
 aggressor flag \epi{verified, LOG\_FORMAT.md}\claim{OBS-02}; $s_i$ is therefore a proxy.
 Dubach~\cite{dubach2026direction} matched public trade-print sides to the
 on-chain taker leg of settlement on selected days in April--August 2026; that
-validation is not repeated for the samples here, so $s_i$ stays a proxy\claim{LIT-03}.
+validation is not repeated for the samples analysed here, so $s_i$ stays a proxy\claim{LIT-03}.
+For fills matched to Polygon settlement receipts (\S\ref{sec:data-polygon}) the
+taker order and its side are observed directly; in the 4~December held sample
+every matched row agreed with the receipt's aggregate taker order on side,
+because side is one of the match keys\claim{OBS-06}. That check covers one sample
+and is not applied to the PMData replay or pilot fills.
 Sensitivity to signing is assessed with a quote rule
 ($s_i=\operatorname{sign}(p_i-m^-_i)$, undefined at the midpoint) against the
 public side. Direction inferred from the public order-book feed agreed with
@@ -343,7 +348,8 @@ Realized spread $r(h)$ & Supported, gross & Needs prevailing and horizon states,
 Price impact / adverse selection $\lambda(h)$ & Supported, gross & As for $r(h)$\\
 Resilience & Partly & Observed transitions at 15~s inside captures; interval-censored\\
 Quote score, reward recipient, payment & Not observed & Allocation settings only\\
-Per-fill fee, maker rebate, maker/taker role & Not observed & No public field\\
+Maker/taker role, per-fill charged fee & Not in public trades; Polygon receipts & Matched fills only; validated on one held sample; charged amount, not schedule proof\\
+Maker rebate & Not observed & Not in public trades or settlement receipts\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -354,9 +360,26 @@ not charges\claim{OBS-03}. Maker rebates are paid to makers from taker fees in e
 markets and are not attached to public trade records\claim{OBS-01}. The public side field
 is a trade direction, not a verified aggressor flag, and is used only as a
 proxy\claim{OBS-02}. Consequently no fee is assigned to a fill, no rebate to a maker, and no
-fill is classified as maker- or taker-initiated from public data. Net-of-fee
-and net-of-rebate measures are not computed from public data, and the maker
-and taker sides of a fill are not separated.
+fill is classified as maker- or taker-initiated from public trade records
+alone.
+
+Polygon settlement receipts supply what the trade records lack for matched
+fills. Decoding the exchange's \texttt{OrderFilled}, \texttt{OrdersMatched}
+and \texttt{FeeCharged} events identifies the taker order and wallet, the
+passive maker legs, and the fee charged to each order. On a held public-fill
+sample from 4~December~2026, 1{,}244 of 1{,}244 public trades matched exactly
+on transaction hash, token, side, gross size and gross price, across CTF
+Exchange~V2, Neg~Risk CTF Exchange~V2 and ExchangeV3 \epi{verified for that
+sample}\claim{OBS-06}. Four limits apply\claim{OBS-07}. The receipt fee is the charged amount
+supplied by the operator within exchange-validated bounds; it proves what was
+charged, not that the posted fee schedule was applied. Maker rebates are not
+paid in settlement receipts and remain unobserved. ExchangeV3 token ids are
+PositionManager position ids, not Conditional Tokens ids, so crosswalks to
+legacy ids must not equate them. Identical simultaneous executions in one
+transaction can remain ambiguous and are left unmatched rather than
+assigned. Net-of-rebate measures are therefore still not computed, and
+net-of-fee measures are restricted to receipt-matched fills
+(\S\ref{sec:fees}).
 
 \subsection{Fees and net measures}\label{sec:fees}
 
@@ -365,7 +388,11 @@ $F=C\,k\,[p(1-p)]^{\epsilon}$ with $(k,\epsilon)=(0.25,2)$ for covered crypto
 series and $(0.0175,1)$ for listed sports. The cash column of its worked tables
 is reproduced by $p\,F$ in all 42 printed rows, and by $F$ itself in 4 of 42
 \epi{supported for the printed tables only}\claim{FEE-01}. Production charges, other dates
-and market coverage are \epi{unknown}. Fee-adjusted measures (taker all-in
-cost, maker realized spread net of rebate) are therefore defined only for
-markets and dates whose schedule and charges are verified from records other
-than public trades, and are otherwise not computed.
+and market coverage are \epi{unknown}. Settlement receipts now give the fee
+actually charged to each order of a matched fill\claim{OBS-06}, so a taker's
+realized fee-inclusive execution cost can be measured for those fills. That
+charged amount is not evidence of the schedule: comparing it with $F$
+requires a dated, market-level fee rule, and the hypothetical
+$C^{\text{fee}}(Q)$ for an unexecuted order still requires a verified
+schedule\claim{OBS-07}. Maker realized spread net of rebate is not computed, because
+rebates are unobserved in public trades and settlement receipts alike.

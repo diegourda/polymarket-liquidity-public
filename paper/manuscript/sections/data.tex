@@ -195,6 +195,41 @@ retained only as a finished smoke test\claim{FR-11}. This is a feasibility findi
 rules on 22~November~2026, not a fee effect or liquidity outcome; see the
 \href{https://github.com/diegourda/polymarket-liquidity-public/blob/main/research/audits/2026-11-22-forward-roster-feasibility.md}{scoped feasibility audit}.
 
+\subsection{Polygon settlement receipts}\label{sec:data-polygon}
+Public trade records carry a transaction hash but no role or fee
+(\S\ref{sec:observability}). The project's receipt loader requests the
+receipt for each hash from PublicNode's keyless Polygon RPC and decodes
+settlement batches on the three current exchange contracts: CTF Exchange~V2,
+Neg~Risk CTF Exchange~V2 and Protocol~V2 ExchangeV3. All three emit the same
+\texttt{OrderFilled}, \texttt{OrdersMatched} and \texttt{FeeCharged} events.
+\texttt{OrdersMatched} names the taker order and wallet; the passive
+\texttt{OrderFilled} legs against that wallet are the maker legs; and each
+order's fee field is the amount charged to that order, in raw six-decimal
+units. The per-order fees in a batch must sum to its \texttt{FeeCharged}
+events. A public trade is matched only when exactly one aggregate taker order
+in its transaction agrees on token, side, gross size and gross price; public
+size and price are gross of the chain fee\claim{OBS-06}.
+
+On a held public-fill sample from 4~December~2026 (1{,}244 distinct
+transaction hashes), 1{,}244 of 1{,}244 rows matched exactly: 659 on CTF
+Exchange~V2, 535 on Neg~Risk CTF Exchange~V2 and 50 on ExchangeV3. 1{,}038
+matched rows had a nonzero taker fee and 2 a nonzero maker fee, and every
+decoded batch's per-order fees summed exactly to its \texttt{FeeCharged}
+events \epi{verified for that sample}\claim{OBS-06}. The check used settlement identity
+fields only; no spread, depth, cost, markout or other outcome was computed
+from that sample, and raw rows and receipts are not committed.
+
+The receipt fee is an operator-supplied match parameter that the exchange
+bounds-checks; it proves the amount charged, not that the posted schedule was
+applied. Maker rebates are paid outside settlement and do not appear.
+ExchangeV3 token ids are PositionManager position ids: public trades and the
+exchange events share them, so exact matching is valid, but they are not
+legacy Conditional Tokens ids. Identical simultaneous fills in one
+transaction remain ambiguous and are not assigned. The loader checks the
+receipt's internal consistency and the emitter's deployment block, not chain
+finality\claim{OBS-07}. Loader semantics are documented in
+\href{https://github.com/diegourda/polymarket-liquidity-public/blob/main/docs/POLYGON_FILLS.md}{\texttt{docs/POLYGON\_FILLS.md}}.
+
 \subsection{Data-quality pipeline}
 Each stage writes a manifest (input hashes, code commit, row counts):
 \begin{enumerate}
