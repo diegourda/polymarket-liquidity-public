@@ -525,13 +525,20 @@ def _fill_part(fills, valid_entries, window):
             near_boundary += 1
         sign = 1.0 if fill.side.upper() == "BUY" else -1.0
         for h, bucket in horizons.items():
+            # Coverage must hold through the matched horizon state; the unused
+            # end of the tolerance only matters when no state matches.
             limit = fill.tau + h + HORIZON_TOLERANCE_SECONDS
-            if limit > window.coverage_end or _gap_intersects(fill.tau, limit, gaps):
-                bucket["censored"] += 1
-                continue
             j = bisect_left(times, fill.tau + h)
             if j >= len(times) or times[j] > limit:
-                bucket["no_horizon"] += 1
+                if limit >= window.coverage_end or _gap_intersects(
+                    fill.tau, limit, gaps
+                ):
+                    bucket["censored"] += 1
+                else:
+                    bucket["no_horizon"] += 1
+                continue
+            if _gap_intersects(fill.tau, times[j], gaps):
+                bucket["censored"] += 1
                 continue
             bucket["matched"] += 1
             if not interior:
@@ -1276,12 +1283,17 @@ def _group_blocks(records, primary_activated):
             windows_with_eligible_episodes=len(per_window),
             counts=picked["counts"],
         )
-        if "window_equal_means" in picked:
-            resilience[name]["window_equal_means"] = picked["window_equal_means"]
-            resilience[name]["recovery_interval_seconds"] = descriptive[name][
-                "recovery_interval_seconds"
-            ]
     status = resilience_status(resilience)
+    # Pooled magnitudes need both the primary-cost gate and the resilience
+    # minimum (card "Resilience decision"); otherwise coverage counts only.
+    if status == "activated":
+        for name, block in resilience.items():
+            picked = _pick(descriptive[name], "resilience_")
+            if "window_equal_means" in picked:
+                block["window_equal_means"] = picked["window_equal_means"]
+                block["recovery_interval_seconds"] = descriptive[name][
+                    "recovery_interval_seconds"
+                ]
     receipts_present = any(
         r["counts"].get("receipt_columns_present_tokens") for r in records
     )
@@ -1453,7 +1465,7 @@ def run_study(
             if is_primary:
                 primary_activated[direction] = result["status"] == "activated"
             result["conditional_cost_support"] = _cost_support(
-                by_window, result["window_contrasts"], direction
+                by_window, result["window_contrasts"], direction, spec
             )
             if spec == "placebo":
                 result["placebo_interpretation"] = "requires_decision_record"
@@ -1518,30 +1530,33 @@ def run_study(
     return study
 
 
-def _cost_support(by_window, rows, direction):
+def _cost_support(by_window, rows, direction, spec="main"):
+    """Conditional-cost support over the markets and states the estimate uses:
+    interior markets only for the interior cell, and the prior and baseline
+    polls (not baseline and post) for the pre-poll placebo."""
     ids = {r["window_id"] for r in rows if r["contributing"]}
-    base = [0, 0]
-    post = [0, 0]
+    periods = ("prior", "baseline") if spec == "placebo" else ("baseline", "post")
+    tallies = {p: [0, 0] for p in periods}
     for window_id in ids:
         for rec in by_window.get(window_id, []):
             if rec["role"] == "treated" and rec["direction"] != direction:
                 continue
+            if spec == "interior" and not rec["interior"]:
+                continue
             for token in rec["tokens"]:
-                base[1] += 1
-                post[1] += 1
-                outcomes = token["baseline"]["outcomes"]
-                base[0] += int(
-                    token["baseline"]["status"] == "ok"
-                    and outcomes["cost_q100"] is not None
-                )
-                book = token["post"]["book"]
-                post[0] += int(
-                    token["post"]["book_supported"] and book["cost_q100"] is not None
-                )
-    return dict(
-        baseline=base[0] / base[1] if base[1] else None,
-        post=post[0] / post[1] if post[1] else None,
-    )
+                for period, tally in tallies.items():
+                    tally[1] += 1
+                    if period == "post":
+                        book = token["post"]["book"]
+                        ok = token["post"]["book_supported"]
+                        tally[0] += int(ok and book["cost_q100"] is not None)
+                    else:
+                        snap = token[period]
+                        tally[0] += int(
+                            snap["status"] == "ok"
+                            and snap["outcomes"]["cost_q100"] is not None
+                        )
+    return {p: t[0] / t[1] if t[1] else None for p, t in tallies.items()}
 
 
 def _token_accounting(records):

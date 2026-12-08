@@ -345,7 +345,11 @@ def render_figure(scenario, rows, path, source, script):
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--summary", default=str(DEFAULT_DIR / "summary.json"))
-    parser.add_argument("--event-time", default=str(DEFAULT_DIR / "event_time.csv"))
+    parser.add_argument(
+        "--event-time",
+        default=None,
+        help="event-time CSV of the same run; defaults to the summary's sibling",
+    )
     parser.add_argument("--out", default=str(DEFAULT_DIR))
     return parser
 
@@ -358,7 +362,8 @@ def main(argv=None):
     summary = json.loads(Path(args.summary).read_text(encoding="utf-8"))
     if summary.get("synthetic") is not True:
         raise SystemExit("real rendering is not enabled before an approved unblinding")
-    rows = load_event_time(args.event_time)
+    event_time = args.event_time or str(Path(args.summary).with_name("event_time.csv"))
+    rows = load_event_time(event_time)
     for scenario in SCENARIOS:
         data = summary["scenarios"][scenario]
         data = dict(data, registered_parameters=summary["registered_parameters"])
@@ -372,7 +377,7 @@ def main(argv=None):
             scenario,
             rows,
             out / "figures" / scenario / "event_time_cost_q100.png",
-            Path(args.event_time).name,
+            Path(event_time).name,
             "scripts/render_event_study_tables.py",
         )
     return 0

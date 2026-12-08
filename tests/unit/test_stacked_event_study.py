@@ -509,6 +509,45 @@ def test_placebo_requires_decision_record(synth):
         assert '"ci95"' not in text and '"estimate"' not in text
 
 
+def test_cost_support_follows_the_estimate_sample():
+    def snap(cost):
+        return dict(status="ok", outcomes=dict(cost_q100=cost))
+
+    def token(prior, base, post):
+        return dict(
+            prior=snap(prior),
+            baseline=snap(base),
+            post=dict(book_supported=True, book=dict(cost_q100=post)),
+        )
+
+    by_window = {
+        "W": [
+            dict(
+                role="treated",
+                direction="cut",
+                interior=True,
+                tokens=[token(None, 0.1, 0.1)],
+            ),
+            dict(
+                role="treated",
+                direction="cut",
+                interior=False,
+                tokens=[token(0.1, 0.1, None)],
+            ),
+        ]
+    }
+    rows = [dict(window_id="W", contributing=True)]
+    assert ses._cost_support(by_window, rows, "cut", "main") == dict(
+        baseline=1.0, post=0.5
+    )
+    assert ses._cost_support(by_window, rows, "cut", "interior") == dict(
+        baseline=1.0, post=1.0
+    )
+    assert ses._cost_support(by_window, rows, "cut", "placebo") == dict(
+        prior=0.5, baseline=1.0
+    )
+
+
 # --- 11: Monte Carlo ---------------------------------------------------------
 
 
@@ -600,6 +639,37 @@ def test_blinding_guard_and_runner_refusal(tmp_path, capsys, monkeypatch):
         runner.main(["--capture-dir", str(missing), "--unblind-approved"])
     with pytest.raises(NotImplementedError):
         ses.load_real_panel([str(missing)], unblind_approved=True)
+
+
+def test_runner_refuses_to_overwrite_without_approval(tmp_path, monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("simulation ran before the overwrite check")
+
+    monkeypatch.setattr(runner, "execute_synthetic", forbidden)
+    readme = tmp_path / "README.md"
+    readme.write_text("not a synthetic run\n", encoding="utf-8")
+    for flag in (False, True):
+        args = runner.build_parser().parse_args(["--synthetic", "--out", str(tmp_path)])
+        args.overwrite_synthetic = flag
+        with pytest.raises(SystemExit):
+            runner.run_synthetic(args)
+    assert readme.read_text(encoding="utf-8") == "not a synthetic run\n"
+
+
+def test_renderer_reads_event_time_beside_the_summary(tmp_path, monkeypatch):
+    summary_path = tmp_path / "run" / "summary.json"
+    summary_path.parent.mkdir()
+    summary_path.write_text(json.dumps(dict(synthetic=True)), encoding="utf-8")
+    seen = []
+
+    def load(path):
+        seen.append(Path(path))
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(renderer, "load_event_time", load)
+    with pytest.raises(RuntimeError):
+        renderer.main(["--summary", str(summary_path), "--out", str(tmp_path / "o")])
+    assert seen == [summary_path.parent / "event_time.csv"]
 
 
 # --- 14: deterministic JSON --------------------------------------------------
@@ -780,6 +850,15 @@ def test_horizon_tolerance_censoring_and_identity():
         slot_states(gapped, vary=True), [fill(CS + 900)], gapped
     )
     assert horizon(crossing)["censored"] == 1
+    before_end = ses.post_token_window(states, [fill(CS + 3460)], window)
+    assert horizon(before_end)["matched"] == 1
+    assert horizon(before_end)["censored"] == 0
+    late_gap = window_with((), gaps=((CS + 1030.0, CS + 1040.0),))
+    before_gap = ses.post_token_window(
+        slot_states(late_gap, vary=True), [fill(CS + 900)], late_gap
+    )
+    assert horizon(before_gap)["matched"] == 1
+    assert horizon(before_gap)["censored"] == 0
     boundary = slot_states(window, bid=0.02, ask=0.06)
     near_edge = ses.post_token_window(boundary, [fill(CS + 100)], window)
     assert near_edge["fills"]["n_near_boundary"] == 1
@@ -1040,9 +1119,11 @@ def test_gated_groups_are_reported_when_primary_activated(synth):
     assert study["fills"]["groups"]["increase_treated"]["status"] == ses.SUPPRESSED
     lam = study["fills"]["groups"]["cut_treated"]["window_equal_means"]
     assert lam["fill_lambda_equal_120"]["value"] is not None
-    intervals = study["resilience"]["groups"]["cut_treated"][
-        "recovery_interval_seconds"
-    ]
-    assert intervals["n"] > 0 and intervals["lower"]["p25"] <= intervals["upper"]["p75"]
+    resilience = study["resilience"]
+    assert resilience["status"] == "infeasible_descriptive_coverage_only"
+    for group in resilience["groups"].values():
+        assert "window_equal_means" not in group
+        assert "recovery_interval_seconds" not in group
+    assert resilience["groups"]["cut_treated"]["eligible_depleted_episodes"] > 0
     walk(study["estimates"]["increase"])
     assert study["estimates"]["increase"]["spread"]["main"]["status"] == ses.SUPPRESSED

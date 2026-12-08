@@ -1129,6 +1129,23 @@ def build_summary(cfg, studies, checks, mc, plan):
     )
 
 
+RUN_FILES = (
+    "summary.json",
+    "event_time.csv",
+    "window_contrasts.csv",
+    "README.md",
+    "run_manifest.json",
+)
+
+
+def is_synthetic_run(summary_path):
+    try:
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(summary, dict) and summary.get("synthetic") is True
+
+
 def run_synthetic(args, cfg=None):
     out = Path(args.out)
     if not out.is_absolute():
@@ -1137,10 +1154,16 @@ def run_synthetic(args, cfg=None):
     if out == MANUSCRIPT or MANUSCRIPT in out.parents:
         raise SystemExit("refusing to write synthetic output under paper/manuscript")
     summary_path = out / "summary.json"
-    if summary_path.exists() and not args.overwrite_synthetic:
-        raise SystemExit(
-            f"{summary_path} exists; pass --overwrite-synthetic to replace it"
-        )
+    existing = [out / name for name in RUN_FILES if (out / name).exists()]
+    if existing:
+        if not args.overwrite_synthetic:
+            raise SystemExit(
+                f"{existing[0]} exists; pass --overwrite-synthetic to replace it"
+            )
+        if not is_synthetic_run(summary_path):
+            raise SystemExit(
+                f"refusing to overwrite {existing[0]}: {out} is not a synthetic run"
+            )
     cfg = cfg or SyntheticConfig(seed=args.seed, mc_reps=args.mc_reps)
     summary, studies = execute_synthetic(cfg)
     write_text(summary_path, ses.dumps(summary))

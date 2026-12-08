@@ -30,7 +30,7 @@ Review independence is limited: implementation and review were done within one a
 - **Decision target:** the 2 December 40-window target is reported (`meets_decision_target_40`), not enforced.
 - **Inference:** 95% percentile bootstrap over event-window clusters, 10,000 replicates, seed 20261127, numpy `linear` percentiles. No wild-cluster or permutation inference is registered, so none is implemented.
 - **Falsification and robustness:** pre-poll placebo (L−1 → L); sign separation; interior-mid [0.05, 0.95] sensitivity; retained-depth exhaustion shares; legacy-roster exclusion; program-rule events reported separately.
-- **Fill measures:** effective spread, realized spread and price impact (λ, the adverse-selection component) at 120 s (primary) and 900 s, using the two-clock prevailing rule, 30 s tolerance, censoring at coverage end and gaps, and unmatched and censored fills kept in denominators. They are post-change descriptive group levels only, with no contrast and no interval.
+- **Fill measures:** effective spread, realized spread and price impact (λ, the adverse-selection component) at 120 s (primary) and 900 s, using the two-clock prevailing rule, 30 s tolerance, censoring when coverage ends or a gap falls before the matched horizon state (or, with no match, within the tolerance), and unmatched and censored fills kept in denominators. They are post-change descriptive group levels only, with no contrast and no interval.
 - **Receipts:** taker and maker fee per share and the fee-inclusive effective half-spread are computed only where receipt columns are present. Null fees are never coerced to zero.
 - **Resilience:** fixed-old-price, depleted-side resilience is secondary and descriptive. It reports incidence, depletion and censored shares, recovery-interval quartiles and recovery by 120 s. A pooled description needs ≥ 20 eligible depleted episodes per group across ≥ 8 windows.
 - **Blinding:** any real capture path raises `BlindingError` before filesystem access unless `--unblind-approved` is given; even then the raw capture → panel builder raises `NotImplementedError`.
@@ -76,7 +76,7 @@ These are implementation readings where the card is silent or ambiguous. The cod
 5. **Suppression below minimum.** If a direction's primary C(100) contrast is below the minimum, all of that direction's other estimates and descriptive magnitudes are suppressed. Comparator descriptives follow the cut primary.
 6. **Incomplete lifecycle screens.** An incomplete lifecycle/news screen on any rostered market of a contributing window blocks activation rather than silently excluding the market.
 7. **Both tokens required.** A market value needs both tokens defined.
-8. **Cost support.** There is no minimum conditional cost support per token-window: one defined checkpoint per side suffices. Support is reported alongside.
+8. **Cost support.** There is no minimum conditional cost support per token-window: one defined checkpoint per side suffices. Support is reported alongside, over each estimate's own sample (interior markets for the interior cell) and polls (prior and baseline for the placebo).
 9. **Checkpoint slots.** Receipts are binned into 15-second slots from `capture_start`, and the first valid state per slot is used. Locked books count as invalid.
 10. **Fillability.** The share excludes walks that exhaust retained levels from its denominator (reported separately).
 11. **Band depth.** Band depth is the mean of the bid and ask side means. Measurability ignores the tick grid (conservative).
