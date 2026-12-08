@@ -1,5 +1,9 @@
 # STATUS
 
+## 8 December 2026 UTC — blind stacked estimator and synthetic dry run
+
+The stacked reward-change estimator (`pmliq/stacked_event_study.py`), synthetic runner (`scripts/run_stacked_event_study.py`) and watermarked table/figure renderer (`scripts/render_event_study_tables.py`) implement the 27 November identification card and are verified on synthetic data only: exact recovery of injected effects, pre-trends and exclusions, and a 1,000-replication Monte Carlo with calibrated null size (6.2% at 40 clusters) and 94–95% coverage. All outputs in `output/stacked-event-study-synthetic-dryrun/` are labelled SYNTHETIC / BLIND DRY RUN. Real capture paths are refused without `--unblind-approved`, and the raw capture → panel builder is not yet written. No outcome data were opened and no registered parameter changed. Twenty implementation readings that need confirmation before unblinding are listed in the [audit](audits/2026-12-08-stacked-estimator-blind-dry-run.md). Gate 0 and Gate 2 remain **OPEN**.
+
 ## 7 December 2026 UTC — manuscript: on-chain roles and charged fees
 
 The manuscript data, definitions, methods, limitations, introduction and abstract now describe Polygon settlement-receipt matching (`pmliq.polygon_fills`, [`docs/POLYGON_FILLS.md`](../docs/POLYGON_FILLS.md)): verified maker/taker roles and per-order charged fees for exactly matched public trades, validated 1,244/1,244 on one held 4 December 2026 sample. Claim rows OBS-06 and OBS-07 record the evidence and caveats (operator-supplied charged fees are not schedule proof; maker rebates are unobserved; ExchangeV3 PositionManager token ids; identical simultaneous fills can remain ambiguous). No outcome data were opened and no registered parameter changed. Gate 0 and Gate 2 remain **OPEN**.

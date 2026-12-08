@@ -1,0 +1,37 @@
+label,scenario,direction,outcome,position,position_label,estimate,ci_lo,ci_hi,clusters,status
+SYNTHETIC,effect,cut,cost_q100,-1,L-1 (second-last pre poll),-8.0122431e-05,-0.000217118564,5.4468621e-05,41,activated
+SYNTHETIC,effect,cut,cost_q100,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,effect,cut,cost_q100,1,"post [0,60) min",0.004624341089,0.003879814383,0.005372208634,40,activated
+SYNTHETIC,effect,cut,spread,-1,L-1 (second-last pre poll),-9.2210229e-05,-0.000363654841,0.000164775367,41,activated
+SYNTHETIC,effect,cut,spread,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,effect,cut,spread,1,"post [0,60) min",0.009327761873,0.007854103981,0.010817632204,40,activated
+SYNTHETIC,effect,increase,cost_q100,-1,L-1 (second-last pre poll),0.000161238876,6.303021e-06,0.000324577602,41,activated
+SYNTHETIC,effect,increase,cost_q100,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,effect,increase,cost_q100,1,"post [0,60) min",0.005303862994,0.004534542685,0.006059915075,40,activated
+SYNTHETIC,effect,increase,spread,-1,L-1 (second-last pre poll),0.000300174216,1.4111498e-05,0.000595831882,41,activated
+SYNTHETIC,effect,increase,spread,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,effect,increase,spread,1,"post [0,60) min",0.0106128873,0.009115144074,0.012096804944,40,activated
+SYNTHETIC,null,cut,cost_q100,-1,L-1 (second-last pre poll),-8.0122431e-05,-0.000217118564,5.4468621e-05,41,activated
+SYNTHETIC,null,cut,cost_q100,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,null,cut,cost_q100,1,"post [0,60) min",-0.000375658911,-0.001120185617,0.000372208634,40,activated
+SYNTHETIC,null,cut,spread,-1,L-1 (second-last pre poll),-9.2210229e-05,-0.000363654841,0.000164775367,41,activated
+SYNTHETIC,null,cut,spread,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,null,cut,spread,1,"post [0,60) min",-0.000672238127,-0.002145896019,0.000817632204,40,activated
+SYNTHETIC,null,increase,cost_q100,-1,L-1 (second-last pre poll),0.000161238876,6.303021e-06,0.000324577602,41,activated
+SYNTHETIC,null,increase,cost_q100,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,null,increase,cost_q100,1,"post [0,60) min",0.000303862994,-0.000465457315,0.001059915075,40,activated
+SYNTHETIC,null,increase,spread,-1,L-1 (second-last pre poll),0.000300174216,1.4111498e-05,0.000595831882,41,activated
+SYNTHETIC,null,increase,spread,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,null,increase,spread,1,"post [0,60) min",0.0006128873,-0.000884855926,0.002096804944,40,activated
+SYNTHETIC,pretrend,cut,cost_q100,-1,L-1 (second-last pre poll),-0.002080122431,-0.002217118564,-0.001945531379,41,activated
+SYNTHETIC,pretrend,cut,cost_q100,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,pretrend,cut,cost_q100,1,"post [0,60) min",0.001624341089,0.000879814383,0.002372208634,40,activated
+SYNTHETIC,pretrend,cut,spread,-1,L-1 (second-last pre poll),-0.004092210229,-0.004363654841,-0.003835224633,41,activated
+SYNTHETIC,pretrend,cut,spread,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,pretrend,cut,spread,1,"post [0,60) min",0.003327761873,0.001854103981,0.004817632204,40,activated
+SYNTHETIC,pretrend,increase,cost_q100,-1,L-1 (second-last pre poll),-0.001838761124,-0.001993696979,-0.001675422398,41,activated
+SYNTHETIC,pretrend,increase,cost_q100,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,pretrend,increase,cost_q100,1,"post [0,60) min",0.002303862994,0.001534542685,0.003059915075,40,activated
+SYNTHETIC,pretrend,increase,spread,-1,L-1 (second-last pre poll),-0.003699825784,-0.003985888502,-0.003404168118,41,activated
+SYNTHETIC,pretrend,increase,spread,0,"L (last pre poll, baseline)",0.0,,,40,zero_by_construction
+SYNTHETIC,pretrend,increase,spread,1,"post [0,60) min",0.0046128873,0.003115144074,0.006096804944,40,activated
