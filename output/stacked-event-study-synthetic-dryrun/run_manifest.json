@@ -1,0 +1,41 @@
+{
+ "config_hash": "3bbed1ec25651d72e415ff56e524700903b2fa6a707c343805259ce409662db0",
+ "created_at_utc": "2026-12-08T20:30:24Z",
+ "environment_lock_hash": "d619386728137a9cd080951d8298fa3cde9c47f493321338c84ab8509f25ab1d",
+ "estimand": "Unweighted mean over event windows of treated-minus-comparator mean changes from the last pre-change watcher snapshot to the 60-minute post-detection capture (synthetic data)",
+ "estimator": "unweighted mean of window contrasts (pmliq.stacked_event_study)",
+ "git_commit": "e0c518d3df4950dc5fa508aae306dddae7a50ad2",
+ "git_dirty": true,
+ "inference": "95% percentile cluster bootstrap, 10000 replicates, seed 20261127",
+ "input_manifests": [],
+ "known_limitations": [
+  "Synthetic data only; no real outcome was read.",
+  "Tier 2 Monte Carlo acceptance bands are fixed and reported, not tuned.",
+  "The raw-capture panel builder is not implemented."
+ ],
+ "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
+ "mode": "synthetic-blind-dry-run",
+ "outcomes": [
+  "cost_q100",
+  "spread",
+  "fillable_q100",
+  "band_depth"
+ ],
+ "outputs": [
+  "summary.json",
+  "event_time.csv",
+  "window_contrasts.csv",
+  "README.md",
+  "run_manifest.json"
+ ],
+ "question": "Does the pipeline recover known synthetic effects and nulls?",
+ "random_seed": {
+  "bootstrap": 20261127,
+  "monte_carlo": 20261208,
+  "synthetic": 20261208
+ },
+ "research_plan_version": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md@sha256:c13efbd7a77e4aa7b0306a20fd34adb46167e640973ad1884001f46e2f2688cd",
+ "run_id": "synthetic-2026-12-08T203024Z-3bbed1ec",
+ "sample": "synthetic windows from scripts/run_stacked_event_study.py",
+ "treatment_definition": "synthetic; no policy ledger"
+}
