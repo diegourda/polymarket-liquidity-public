@@ -31,6 +31,7 @@ DIRECTION_NAMES = {"cut": "Cuts (primary)", "increase": "Increases (secondary)"}
 PLACEBO_FLAGS = {
     "pass": "pass",
     "fail_main_downgraded_to_descriptive": "fail",
+    "uninformative": "uninf.",
     "not_evaluable": "n/e",
 }
 MAIN_ROWS = (
@@ -125,8 +126,9 @@ def render_main(scenario, data):
         f"replicates, seed {params['bootstrap_seed']}. Rows below the registered "
         "minimum report counts only. Placebo: pre-poll placebo check of the same "
         "direction and outcome; a fail downgrades that main row to descriptive "
-        "evidence and n/e (not evaluable) is never a pass. Descriptive "
-        "association, not a causal effect."
+        "evidence, and uninf. (main estimate zero or its CI includes zero) and "
+        "n/e (not evaluable) are never a pass. Descriptive association, not a "
+        "causal effect."
     )
     return table(
         "llrcrrrrl",
@@ -143,7 +145,7 @@ def render_main(scenario, data):
 def render_balance(scenario, data):
     estimates = data["estimates"]
     body = [
-        "\\multicolumn{7}{@{}l}{\\emph{Pre-poll placebo (L-1 to L)}}\\\\",
+        "\\multicolumn{8}{@{}l}{\\emph{Pre-poll placebo (L-1 to L)}}\\\\",
     ]
     for direction in ("cut", "increase"):
         for outcome in ("cost_q100", "spread", "fillable_q100", "band_depth"):
@@ -153,15 +155,16 @@ def render_balance(scenario, data):
             body.append(
                 f"{OUTCOME_NAMES[outcome]} & {direction} & {est} & {ci} & "
                 f"{intfmt(result['clusters'])} & {fmt(check['ratio'], 2)} & "
+                f"{fmt(check['ratio_to_estimate'], 2)} & "
                 f"{PLACEBO_FLAGS[check['interpretation']]}\\\\"
             )
     body.append("\\midrule")
     body.append(
-        "\\multicolumn{7}{@{}l}{\\emph{Balance, cut direction (treated, comparator, difference)}}\\\\"
+        "\\multicolumn{8}{@{}l}{\\emph{Balance, cut direction (treated, comparator, difference)}}\\\\"
     )
     balance = data["balance"]
     if balance["status"] != "descriptive_no_tests":
-        body.append("\\multicolumn{7}{@{}l}{below minimum}\\\\")
+        body.append("\\multicolumn{8}{@{}l}{below minimum}\\\\")
     else:
         names = dict(
             log_rate_before="$\\log$ rate before",
@@ -175,27 +178,29 @@ def render_balance(scenario, data):
             row = balance["rows"][key]
             body.append(
                 f"{label} & cut & {fmt(row['treated'])} & {fmt(row['comparator'])} & "
-                f"{fmt(row['difference'])} & & \\\\"
+                f"{fmt(row['difference'])} & & & \\\\"
             )
     caption = (
         "The placebo repeats the contrast from the second-last to the last "
         "pre-change watcher snapshot over the windows of the main contrast for "
-        "the same direction and outcome. Ratio is $|$placebo$|$ divided by half "
-        "the width of that main 95\\% CI; the placebo fails when the ratio "
-        "exceeds 1, which downgrades the main contrast to descriptive evidence "
-        "(pre-unblinding decision of 11 December 2026); n/e means not evaluable, "
-        "never a pass. Balance rows are window-equal means over markets in the "
-        "main cost contrast, with no tests or intervals."
+        "the same direction and outcome. Ratio (CI) is $|$placebo$|$ over the "
+        "half-width of that main 95\\% CI; ratio (est.) is $|$placebo$|$ over "
+        "$|$main estimate$|$. The placebo passes only if the main CI excludes "
+        "zero and both ratios are below 0.5; otherwise it fails, which downgrades "
+        "the main contrast to descriptive evidence (pre-unblinding decision of "
+        "11 December 2026). uninf.\\ (main estimate zero or its CI includes zero) "
+        "and n/e (not evaluable) are never a pass. Balance rows are window-equal "
+        "means over markets in the main cost contrast, with no tests or intervals."
     )
     return table(
-        "llrrrrl",
+        "llrrrrrl",
         "Item & Direction & Estimate / treated & CI / comparator & "
-        "Windows / difference & Ratio & Placebo",
+        "Windows / difference & Ratio (CI) & Ratio (est.) & Placebo",
         body,
         caption,
         "stacked-pretrend-balance",
         scenario,
-        7,
+        8,
     )
 
 

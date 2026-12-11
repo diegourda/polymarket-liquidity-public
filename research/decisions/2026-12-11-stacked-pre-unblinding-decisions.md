@@ -2,7 +2,7 @@
 
 **Mode:** pre-outcome analysis decision record. Written on 11 December 2026 UTC, **before any reward-change event outcome data were opened**. No real capture, watcher book, trade, fill, receipt, markout or recovery data were read, loaded or summarized for this record or its code change. Its only inputs are the registered identification card, earlier decision and audit records, the estimator code and tests, synthetic dry-run outputs, operational capture metadata already recorded in this repository (window lengths and stop reasons), and the review thread of PR #26. Every number in this record is either a registered parameter, a design or simulation figure from an earlier audit, or a **SYNTHETIC / BLIND DRY RUN** value.
 
-**Disposition:** the six rules below are owner choices, given in the task brief of 11 December 2026. This record states each one, the options considered, the rule as implemented, its rationale and the exact code and test change. Gate 0 and Gate 2 remain **OPEN**. This record authorizes no outcome read and makes no claim about Polymarket.
+**Disposition:** the six rules below are owner choices, given in the task brief of 11 December 2026. This record states each one, the options considered, the rule as implemented, its rationale and the exact code and test change. Later the same day, after an adversarial review and still before any outcome data were opened, the owner tightened rule 1 and required suppressed resilience blocks to print window counts only (rule 6). Both amendments are folded into the rules below and marked where they apply. Gate 0 and Gate 2 remain **OPEN**. This record authorizes no outcome read and makes no claim about Polymarket.
 
 **Registered parameters are unchanged.** These stay as registered in the [27 November identification card](../identification_cards/2026-11-27-stacked-reward-change-event-study.md) and the [40-window target decision](2026-12-02-stacked-target-40-windows.md):
 
@@ -33,16 +33,18 @@ The brief also listed `research/decisions/2026-11-27-stacked-reward-change-event
 
 | # | Question | Rule | Code change |
 |---|---|---|---|
-| 1 | Placebo threshold | The placebo fails if \|placebo estimate\| > half the width of the main 95% CI for the same direction and outcome. The ratio and a pass/fail flag are reported. | `PLACEBO_RULE`, `placebo_check()`; `placebo_check` on every placebo cell and `placebo_status` on its main cell |
+| 1 | Placebo threshold | The placebo passes only if the main 95% CI excludes zero and \|placebo\| is under both half the main CI half-width and half of \|main estimate\|. A zero or non-significant main makes it uninformative. Both ratios and the flag are reported. | `PLACEBO_RULE`, `placebo_check()`; `placebo_check` on every placebo cell and `placebo_status` on its main cell |
 | 2 | Placebo sample | The placebo uses exactly the windows of the main contrast for the same direction and outcome. The synthetic run goes from 41 to 40 windows. | `run_study`: other windows get the reason `not_in_main_contrast` |
 | 3 | Small-cluster correction | None is added. The registered percentile cluster bootstrap is kept. | none |
 | 4 | Short windows | The 28–29 November windows (30 of 60 minutes) fail the 75% support rule. They are excluded and counted in sample accounting. | none (already implemented and tested) |
 | 5 | Program-rule events | There is no separate estimate. Frozen rosters never include them. This is a stated limitation and a possible future study. | none (existing `program_rule` block) |
-| 6 | Resilience minimum | The minimum applies per direction, each with its own comparator group. Resilience stays secondary and descriptive. | `_group_blocks`, `_resilience_block`; `resilience.directions` |
+| 6 | Resilience minimum | The minimum applies per direction, each with its own comparator group. A suppressed direction prints window counts only. Resilience stays secondary and descriptive. | `_group_blocks`, `_resilience_block`; `resilience.directions` |
 
 The pipeline version is bumped from `stacked-event-study-v1` to `stacked-event-study-v2` because rules 1, 2 and 6 change estimator output.
 
 ## Rule 1 — placebo threshold
+
+**Amendment.** The first draft of this rule, in PR #38 as opened, failed the placebo only when \|placebo\| exceeded the main CI half-width. The owner tightened it on 11 December 2026, after the adversarial review and still before any outcome data were opened. The rule below is the one in force; the first draft appears as option (d).
 
 **Question.** The card says that if the pre-poll placebo "shows economically meaningful pre-existing divergence, the main contrast is downgraded to descriptive event-time evidence". It does not quantify "economically meaningful". The shipped code therefore labelled every placebo `requires_decision_record` (audit item 2).
 
@@ -50,25 +52,43 @@ The pipeline version is bumped from `stacked-event-study-v1` to `stacked-event-s
 
 - *(a) Significance:* the placebo fails if its own 95% CI excludes zero. Rejected. A placebo change between two single watcher snapshots can be estimated much more tightly than the main contrast. In the synthetic null, the placebo CI is about one-fifth the width of the main CI. Under that rule, a divergence far too small to move the main estimate would still fail the check.
 - *(b) Absolute threshold in outcome units* (for example 0.1 cent of C(100)). Rejected. No outcome-blind variance source exists to calibrate it (power-simulation audit, "Limitations"). It would also need a separate number for each outcome's units: price, shares and shares of fills.
-- *(c) Relative to the main point estimate* (for example \|placebo\| > ½ \|main\|). Rejected. It ties the falsification check to the value it is meant to check. A main estimate near zero would fail any placebo, and a large main estimate would make the check lax.
-- *(d) Relative to the main interval* (chosen). The placebo fails if its absolute estimate exceeds half the width of the main 95% CI.
+- *(c) Relative to the main point estimate alone* (for example \|placebo\| > ½ \|main\|). Not adopted on its own. A main estimate near zero would fail almost any placebo.
+- *(d) Relative to the main interval alone* (the first draft: fail iff \|placebo\| > half-width). Not adopted on its own. It passes a placebo almost as large as a barely significant main estimate: about 0.9 × half-width, or about 90% of that estimate.
+- *(e) Both margins, at half strength, for an informative main only* (chosen by the owner). This combines (c) and (d) so that each covers the other's weakness. A main estimate of zero, or one whose CI includes zero, makes the check uninformative rather than a pass or a fail.
 
 **Rule.**
 
-1. **Scope.** The check runs for each direction (cuts, increases) and each outcome (C(100), spread, fillable share, band depth). The placebo of (direction, outcome) is compared with the main 95% CI of the same direction and outcome. The interior and excluding-legacy specifications have no placebo of their own.
-2. **Formula.** `half_width = (ci_high − ci_low) / 2` and `ratio = |placebo estimate| / half_width`. The placebo **fails iff \|placebo\| > half_width** (ratio > 1); equality passes. Every placebo cell reports `placebo_check` with `rule`, `main_ci_half_width`, `ratio`, `passed` and `interpretation`. The interpretation is one of `pass`, `fail_main_downgraded_to_descriptive` or `not_evaluable`.
-3. **Consequence of failure (card text, unchanged).** The main contrast of that direction and outcome is descriptive event-time evidence only. It cannot be read as even associational evidence of a reward response without a new decision record. No re-specification may be used to rescue it.
-4. **Not evaluable** *(implementation reading made by this record; conservative)*. The check is `not_evaluable` when the placebo or the main cell is not activated: below the registered minimum, or suppressed behind an unactivated primary. A `not_evaluable` check is **never a pass**: the main contrast then gets no associational reading either.
-5. **Degenerate interval.** A zero-width main interval leaves the ratio undefined (`None`). The flag still comes from the direct comparison, so only a placebo of exactly zero passes.
+1. **Scope.** The check runs for each direction (cuts, increases) and each outcome (C(100), spread, fillable share, band depth). The placebo of (direction, outcome) is compared with the main estimate and main 95% CI of the same direction and outcome. The interior and excluding-legacy specifications have no placebo of their own.
+2. **Quantities.**
+   - `half_width = (ci_high − ci_low) / 2`;
+   - `ratio = |placebo| / half_width`;
+   - `ratio_to_estimate = |placebo| / |main estimate|`;
+   - `main_significant` is true iff the main estimate is non-zero and the main CI excludes zero (`ci_low > 0` or `ci_high < 0`). A CI endpoint exactly at zero counts as including zero.
+3. **Pass.** The placebo **passes iff `main_significant` and \|placebo\| < half_width / 2 and \|placebo\| < \|main estimate\| / 2**, that is, both ratios are below 0.5. The inequalities are strict, so equality fails.
+4. **Fail.** The placebo fails iff `main_significant` and either margin is reached or exceeded.
+5. **Uninformative.** If the main estimate is zero or its CI includes zero, the placebo is `uninformative` whatever its size. Both ratios are still reported where defined; `ratio_to_estimate` is undefined when the main estimate is zero. `passed` is null.
+6. **Reported fields.** Every placebo cell reports `placebo_check` with `rule`, `main_ci_half_width`, `main_significant`, `ratio`, `ratio_to_estimate`, `passed` and `interpretation`. The interpretation is one of `pass`, `fail_main_downgraded_to_descriptive`, `uninformative` or `not_evaluable`. The main cell of the same direction and outcome carries the same value as `placebo_status`.
+7. **Consequence of failure (card text, unchanged).** The main contrast of that direction and outcome is descriptive event-time evidence only. It cannot be read as even associational evidence of a reward response without a new decision record. No re-specification may be used to rescue it.
+8. **Never a pass.**
+   - *Not evaluable* (implementation reading made by this record; conservative): the check is `not_evaluable` when the placebo or the main cell is not activated, that is, below the registered minimum or suppressed behind an unactivated primary. The main contrast then gets no associational reading.
+   - *Uninformative:* the main contrast is already non-significant. An uninformative placebo supports no reading of it in either direction. A non-significant main is reported with both placebo ratios beside it.
+9. **Degenerate interval.** A zero-width main interval leaves `ratio` undefined and the CI margin at zero. A significant main then fails every placebo, including one of exactly zero.
 
-**Reason.** The rule is scale-free across outcomes. It depends on the precision of the main contrast, not on its sign or size. In words, the placebo fails when the pre-existing divergence alone is larger than the main estimate's 95% margin of sampling error.
+**Reason.**
+
+- The CI margin keeps the check tied to the main contrast's sampling precision and scale-free across outcomes.
+- The estimate margin caps the tolerated pre-existing divergence at under half of the effect being checked. That closes the first draft's weakness.
+- With no detectable main contrast, the estimate margin is near zero. A pass or a fail would then mostly reflect noise in the main estimate, so the check is reported as uninformative instead.
 
 **Known limits.**
 
-- The threshold widens as the main contrast gets noisier, so a noisy main contrast tolerates a larger absolute divergence.
-- The rule ignores the placebo's own sampling noise. A true-null placebo could exceed the threshold by chance. That risk is small only if the placebo's interval is much narrower than the main interval, as it is in the synthetic DGP. The real-data ratio of the two widths is **UNKNOWN**.
+- A pass still allows a pre-existing divergence of up to just under half the main estimate, and up to just under a quarter of the main CI's width. Write-ups must report the placebo estimate beside the main estimate, not only the flag.
+- The CI margin still widens as the main contrast gets noisier, but the estimate margin now caps it.
+- An uninformative flag does not distinguish a negligible placebo from a large one; the ratios do. A large placebo beside a null main may mean that a pre-trend masks a response, and the flag alone will not say so.
+- The rule ignores the placebo's own sampling noise. A true-null placebo could reach the threshold by chance, and the tighter margins raise that risk compared with the first draft. The risk is small only if the placebo's interval is much narrower than the main interval, as it is in the synthetic DGP. The real-data ratio of the two widths is **UNKNOWN**.
+- Significance uses the registered percentile interval, which is mildly anti-conservative (rule 3). Borderline main contrasts are therefore classed as significant slightly more often than the nominal level implies.
+- The placebo is a treated-minus-comparator contrast. It cannot detect group-specific divergences that offset each other; the synthetic pre-trend band-depth case below is an example.
 - The eight checks (2 directions × 4 outcomes) are pre-specified screens, not a multiplicity-controlled family of tests. Interpretation centres on the primary cut-direction C(100) check.
-- **A pass does not show that the main contrast is free of pre-trend.** Take a barely significant main estimate, about equal to its CI half-width. A placebo of 0.9 × half-width passes, yet it is about 90% of that estimate. Any write-up must report the placebo estimate beside the main estimate, not only the flag.
 - The placebo spans a single watcher poll interval (L−1 → L). That is a different horizon from the main contrast (L → the 60-minute post window), and it cannot detect a curved pre-trend.
 - A failure downgrades only its own (direction, outcome). Other outcomes' main contrasts keep their reading, under their own placebo checks.
 
@@ -76,19 +96,22 @@ The pipeline version is bumped from `stacked-event-study-v1` to `stacked-event-s
 
 - adds `PLACEBO_RULE` and `placebo_check(placebo, main)`;
 - `run_study` attaches `result["placebo_check"]` to each placebo cell, replacing `placebo_interpretation = "requires_decision_record"`;
-- the main cell of the same direction and outcome carries `placebo_status`, the same interpretation, because the downgrade acts on the main contrast.
+- the main cell of the same direction and outcome carries `placebo_status`, because the downgrade acts on the main contrast.
 
-`scripts/render_event_study_tables.py`: the placebo/balance table gains *Ratio* and *Placebo* (pass/fail/n/e) columns, and its caption now states the rule. The main table gains a *Placebo* column on its main rows.
+`scripts/render_event_study_tables.py`: the placebo/balance table gains *Ratio (CI)*, *Ratio (est.)* and *Placebo* (pass/fail/uninf./n/e) columns, and its caption states the rule. The main table gains a *Placebo* column on its main rows.
 
 **Tests.**
 
-- `test_placebo_threshold_is_half_the_main_ci_width`:
-  - exact pass at ratio 1.0 for both signs;
-  - fail at half-width + 1e-12 and at ratio 1.5;
+- `test_placebo_needs_both_margins_and_an_informative_main`:
+  - CI margin binding: \|placebo\| at exactly half_width / 2 fails (strict) and a smaller placebo passes;
+  - estimate margin binding: \|placebo\| at exactly \|main\| / 2 fails although it is inside the CI margin, and a smaller placebo passes;
+  - a significant negative main uses \|main\|;
+  - `uninformative` when the main CI includes zero, touches zero or the estimate is zero, including for a placebo 20 times the main estimate, with both ratios reported;
   - `not_evaluable` without a placebo estimate or a main interval;
-  - the degenerate-interval case.
-- `test_placebo_flags_follow_the_synthetic_scenarios`: the cut-direction C(100) placebo passes in the null and effect scenarios and fails in the injected pre-trend scenario. The reported ratio equals \|placebo\| / half-width, and the main cell's `placebo_status` matches the check.
-- `test_below_minimum_study_reports_counts_only`: the forbidden-key walk now also requires `ratio`, `main_ci_half_width` and `passed` to be null below the minimum, and the check is `not_evaluable`.
+  - the zero-width-interval case.
+- `test_placebo_flags_follow_the_synthetic_scenarios`: the cut-direction C(100) placebo is `uninformative` in the null scenario (main CI includes zero), passes in the effect scenario and fails in the injected pre-trend scenario. Both ratios match their definitions, and the main cell's `placebo_status` matches the check.
+- `test_below_minimum_study_reports_counts_only`: the forbidden-key walk also requires `ratio`, `ratio_to_estimate`, `main_ci_half_width`, `main_significant` and `passed` to be null below the minimum, and the check is `not_evaluable`.
+- Mutation checks (not committed) confirmed that each of these fails at least one test: a CI margin of half_width instead of half_width / 2, dropping the estimate margin, non-strict comparisons, and ignoring the main CI's significance.
 
 ## Rule 2 — placebo sample
 
@@ -207,7 +230,7 @@ A second inferential procedure would add a forking path without a measured need 
 **Rule.**
 
 1. **Groups.** For each direction separately, the treated group is the eligible treated markets of that direction. Its comparator group is the eligible comparators in the windows that hold at least one eligible treated market of that direction. Resilience groups are not restricted to windows that contribute to the primary contrast; that matches the shipped treated-group definition.
-2. **Primary gate first.** The direction's primary C(100) gate still applies first. If that primary contrast is not activated, both blocks are `suppressed_primary_below_registered_minimum` and carry coverage counts only.
+2. **Primary gate first.** The direction's primary C(100) gate still applies first. If that primary contrast is not activated, both blocks are `suppressed_primary_below_registered_minimum` and print only `status` and `windows`. `windows` is the number of windows holding the group's eligible markets, a screen-derived count. *(Amended by the owner on 11 December 2026.)* Episode, depletion, recovery, censoring and recovery-by-120 s counts are post-change outcomes. While the direction is accumulating, the [40-window decision](2026-12-02-stacked-target-40-windows.md) (consequence 2) allows only window counts, so these are blanked. The shipped code and the first draft of this PR still printed them.
 3. **Minimum.** Otherwise, the treated group and the comparator group must each have at least 20 eligible depleted episodes across at least 8 distinct windows. If so, the pair is `activated` and gains:
    - window-equal depletion and censored shares;
    - interval-censored recovery-time quartiles.
@@ -220,7 +243,7 @@ A second inferential procedure would add a forking path without a measured need 
 
 **Known limit.** In windows that hold both cuts and increases, the same comparators appear in both directions' comparator groups, so the two descriptions are not independent. The groups are also not restricted to windows that contribute to the primary contrast.
 
-**Code.** `_group_blocks` evaluates `resilience_status` once per direction on `{treated, comparator}`. The new `_resilience_block` reports markets, windows, eligible episodes, windows with episodes and resilience counts. `_window_equal_means` is factored out and also used for the fill and receipt blocks. The unused `recovery_interval_seconds` on fill and receipt blocks is dropped.
+**Code.** `_group_blocks` evaluates `resilience_status` once per direction on `{treated, comparator}`. The new `_resilience_block` reports markets, windows, eligible episodes, windows with episodes and resilience counts for a reported direction, and only `status` and `windows` for a suppressed one. `_window_equal_means` is factored out and also used for the fill and receipt blocks. The unused `recovery_interval_seconds` on fill and receipt blocks is dropped.
 
 **Tests.**
 
@@ -229,8 +252,9 @@ A second inferential procedure would add a forking path without a measured need 
   - the comparator groups follow each direction's windows (8 vs 2 markets);
   - increases with 60 episodes in only 2 windows stay infeasible without vetoing cuts;
   - an unactivated increase primary suppresses only increases.
-- `test_gated_groups_are_reported_when_primary_activated`: this is the PR #26 cut-only fixture. The cut pair is now `activated` with magnitudes, and increases are suppressed.
-- `test_below_minimum_study_reports_counts_only`: both direction pairs are suppressed with no magnitudes.
+- `test_gated_groups_are_reported_when_primary_activated`: this is the PR #26 cut-only fixture. The cut pair is now `activated` with magnitudes, and the suppressed increase blocks are exactly `{status, windows: 0}`.
+- `test_suppressed_resilience_prints_window_counts_only`: with the cut primary suppressed, both cut blocks are exactly `{status, windows}`. The same groups print their episode, recovered and recovery-by-120 s counts once the primary is activated.
+- `test_below_minimum_study_reports_counts_only`: both direction pairs are suppressed, every block holds only `status` and `windows`, and no `resilience_*` count appears.
 - `test_resilience_activation_needs_twenty_episodes_in_eight_windows`: unchanged thresholds, now on a treated/comparator pair.
 
 ## Other implementation readings in the dry-run audit
@@ -243,7 +267,7 @@ Each of the 20 "Decisions needed before unblinding" in the [dry-run audit](../au
 | 2. Placebo threshold | `requires_decision_record`. | **Changed by this record** (rule 1). |
 | 3. Placebo sample | All stability-screened markets with defined L−1, L, in all dispatched windows. | **Changed by this record** (rule 2): main-contrast windows only. The within-window market set is confirmed as implemented. |
 | 4. Per-outcome samples | The 8-comparator rule and activation minimums are evaluated per (direction, outcome, specification). Composition can differ across outcomes and is reported. | **Confirmed as implemented.** Rules 1 and 2 are also per outcome. |
-| 5. Suppression below minimum | If a direction's primary C(100) contrast is below minimum, all of that direction's other estimates and descriptive magnitudes are suppressed. Comparator descriptives follow the cut primary. | **Confirmed as implemented** for estimates and for the fill and receipt blocks. **Changed by this record** for resilience only: each direction's comparator group follows that direction's primary (rule 6). Increase-window comparator resilience can therefore be described when the increase primary is activated and the cut primary is not. **Flagged, not changed:** suppressed resilience blocks still emit resilience outcome counts (see Limits). |
+| 5. Suppression below minimum | If a direction's primary C(100) contrast is below minimum, all of that direction's other estimates and descriptive magnitudes are suppressed. Comparator descriptives follow the cut primary. | **Confirmed as implemented** for estimates and for the fill and receipt blocks. **Changed by this record** for resilience only: each direction's comparator group follows that direction's primary (rule 6). Increase-window comparator resilience can therefore be described when the increase primary is activated and the cut primary is not. A suppressed direction's resilience blocks now print only window counts (owner amendment). Other post-capture counts still printed while suppressed are an open item (see Limits). |
 | 6. Incomplete lifecycle screens | An incomplete screen on any rostered market blocks activation of every cell that window contributes to. | **Confirmed as implemented.** |
 | 7. Both tokens required | A market value needs both tokens defined. | **Confirmed as implemented.** |
 | 8. Cost support | No minimum conditional cost support per token-window; one defined checkpoint per side suffices. Support is reported per cell over that cell's own sample. | **Confirmed as implemented.** |
@@ -290,25 +314,33 @@ Every absolute error is 0, within the 1e-9 tolerance. The Tier 2 Monte Carlo blo
 - In `window_contrasts.csv`, 48 rows differ from a rerun of `main` in the same environment: the placebo rows of `SYN-W40` and `SYN-W41` (3 scenarios × 2 directions × 4 outcomes × 2 windows). Nothing else differs.
 - The git diff against the checked-in 8 December file also shows 65 rows that differ by at most 1e-12. That is pre-existing floating-point drift between the environment that produced the 8 December file and the pinned `.venv` (numpy 2.1.3) used here. A rerun of `main` in this environment reproduces `summary.json` and `event_time.csv` byte for byte (after LF normalization) and shows the same 65-row drift.
 
-**What changed: the placebo check (rule 1).** Each cell shows the ratio and flag (ratio > 1 fails).
+**What changed: the placebo check (rule 1, as amended).** Each cell shows ratio (CI) / ratio (est.) and the flag. A pass needs a significant main and both ratios below 0.5.
 
 | Direction | Outcome | null | effect | pretrend |
 |---|---|---|---|---|
-| cut | C(100) | 0.12 pass | 0.12 pass | 2.80 **fail** |
-| cut | spread | 0.07 pass | 0.07 pass | 2.77 **fail** |
-| cut | fillable share | 0.19 pass | 0.19 pass | 0.19 pass |
-| cut | band depth | 1.09 **fail** | 0.82 pass | 0.78 pass |
-| increase | C(100) | 0.22 pass | 0.22 pass | 2.40 **fail** |
-| increase | spread | 0.20 pass | 0.20 pass | 2.48 **fail** |
-| increase | fillable share | 0.54 pass | 0.54 pass | 0.54 pass |
-| increase | band depth | 1.19 **fail** | 0.85 pass | 0.38 pass |
+| cut | C(100) | 0.12 / 0.23 uninf. | 0.12 / 0.02 pass | 2.80 / 1.29 **fail** |
+| cut | spread | 0.07 / 0.16 uninf. | 0.07 / 0.01 pass | 2.77 / 1.23 **fail** |
+| cut | fillable share | 0.19 / 0.56 uninf. | 0.19 / 0.56 uninf. | 0.19 / 0.56 uninf. |
+| cut | band depth | 1.09 / 1.10 uninf. | 0.82 / 0.19 **fail** | 0.78 / 0.32 **fail** |
+| increase | C(100) | 0.22 / 0.55 uninf. | 0.22 / 0.03 pass | 2.40 / 0.80 **fail** |
+| increase | spread | 0.20 / 0.49 uninf. | 0.20 / 0.03 pass | 2.48 / 0.80 **fail** |
+| increase | fillable share | 0.54 / 4.45 uninf. | 0.54 / 4.45 uninf. | 0.54 / 4.45 uninf. |
+| increase | band depth | 1.19 / 0.99 **fail** | 0.85 / 0.19 **fail** | 0.38 / 0.14 pass |
+
+Under the first draft, 14 of these 24 cells were different:
+
+- the six null cells other than band depth, now `uninf.`, were `pass`;
+- null cut band depth was `fail`;
+- the four effect and pretrend fillable cells were `pass`;
+- effect band depth (both directions) and pretrend cut band depth were `pass`.
 
 **Reading the table.**
 
-- The injected pre-trend widens treated half-spreads by 2 ticks at L (and 4 at post). The check flags it for C(100) and spread in both directions, as intended. The shift does not touch fillability by design.
-- **The null-scenario band-depth failures are a known artifact of the synthetic DGP, not a misfire of the rule.** The mechanism can be checked in the committed DGP: the `comp_thin_baseline` tag in `scripts/run_stacked_event_study.py` (`snapshots`, `thin_book`). The figures in the rest of this item come from a synthetic-only diagnostic that is not committed. They are **SUPPORTED**, not reproducible from committed artifacts. To exercise retained-depth handling, the DGP gives 80 rostered comparators a thin, truncated *baseline* book (`comp_thin_baseline`). For the 43 of them with measurable band depth in contributing cut windows, baseline depth is about 230 shares below both L−1 and post. Dropping them moves the null cut band-depth placebo from 8.28 [3.95, 12.72] to 1.19 [−2.24, 4.75].
-- The same baseline-only artifact biases the null main band-depth contrast: cut −7.49 [−15.04, 0.12]. Flagging it is therefore the correct outcome.
-- In the effect scenario the same placebo passes (ratio 0.82). That is only because the effect widens the main band-depth interval (half-width 10.04 against 7.58). This illustrates rule 1's stated limit: a noisier main contrast tolerates a larger absolute divergence.
+- In the null scenario every main contrast except increase band depth has a CI that includes zero, so those placebos are uninformative. Fillability is untouched by every injection, so its main contrast is non-significant, and its placebo uninformative, in all three scenarios.
+- The injected pre-trend widens treated half-spreads by 2 ticks at L (and 4 at post). The check fails it for C(100) and spread in both directions, as intended. The effect scenario's C(100) and spread placebos pass by wide margins.
+- **Every band-depth fail traces to a known artifact of the synthetic DGP; none is a misfire of the rule.** The mechanism can be checked in the committed DGP: the `comp_thin_baseline` tag in `scripts/run_stacked_event_study.py` (`snapshots`, `thin_book`). The figures in this item come from a synthetic-only diagnostic that is not committed. They are **SUPPORTED**, not reproducible from committed artifacts. To exercise retained-depth handling, the DGP gives 80 rostered comparators a thin, truncated *baseline* book. For the 43 of them with measurable band depth in contributing cut windows, baseline depth is about 230 shares below both L−1 and post. Dropping them moves the null cut band-depth placebo from 8.28 [3.95, 12.72] to 1.19 [−2.24, 4.75].
+- Because of common random numbers, the artifact is present in every scenario and biases every band-depth main contrast. The amended rule fails it wherever the main contrast is significant (null increases, both effect directions and pretrend cuts), with one exception: pretrend increases, below. Null cut band depth (main −7.49 [−15.04, 0.12]) is uninformative only because its CI reaches zero.
+- **Pretrend increase band depth passes (0.38 / 0.14) because two injected divergences offset each other.** The scenarios differ only in the treated shift, so the pretrend-minus-null placebo difference, −13.7 shares, is the treated pre-trend's effect on band depth. It cancels most of the null placebo of +9.75 shares, which the comparator artifact drives (shown above for cuts), and leaves a placebo of −3.94. This is the offsetting-divergence limit listed under rule 1.
 
 **What changed: resilience (rule 6).** In the full dry run every synthetic window holds both cuts and increases, and every group already met the minimum under the joint rule. The synthetic resilience numbers are therefore unchanged:
 
@@ -321,5 +353,13 @@ The rule's effect shows in the cut-only test fixture: the cut pair is now activa
 
 - These rules settle implementation readings only. They do not close Gate 0 or Gate 2 and do not authorize unblinding. Lifecycle, news and interference screens, data rights and the builder's independent review are still required before any outcome read.
 - The owner made the six choices. The agent wrote this record and the code in one session and also reviewed them, so independence is limited (AGENTS.md §1). A second agent instance in the same session, which did not write the code, ran a read-only adversarial review. It found no blocker. Its design objections to rules 1, 2 and 6 are recorded as known limits above, and its schema finding led to the main cell's `placebo_status`. That review is not an independent human review. An independent reviewer should check the rules against the card before the builder PR.
-- **Open item for the owner, not changed here** (pre-existing, outside the six rules). When a direction is suppressed or below its minimum, `_resilience_block` still emits that group's resilience outcome counts. These include recovered, not-depleted and censored episodes and recovery-by-120 s yes/no counts, as the shipped code did. They describe more than collection coverage. During accumulation, the [40-window decision](2026-12-02-stacked-target-40-windows.md) (consequence 2) allows only counts of dispatched, skipped, failed-screen and contributing windows. A dated pre-outcome decision should restrict suppressed resilience blocks to coverage counts before the real-data builder runs on captures.
-- Rule 1's threshold is calibrated to the main interval's width, not to the placebo's own noise. Its false-failure rate under a true null is **UNKNOWN** for real data.
+- **Resolved by owner amendment:** while a direction is suppressed, its resilience blocks now print window counts only (rule 6).
+- **Open item for the owner, not changed here.** These were checked on a synthetic below-minimum study. While a direction is suppressed, the output still prints other post-capture information, all pre-existing:
+  - the fill and receipt groups' `counts`: trades in window (`fill_n`), prevailing and horizon matches, censoring, receipt matches and fee rows;
+  - `accounting.tokens.cost_status`: per-checkpoint counts of fillable versus insufficient displayed or retained depth, at baseline and post. A Q=100 fillability share can be computed from these.
+  - `accounting.tokens.retained_exhaustion_share`;
+  - `accounting.tokens.fills_in_unsupported_token_windows`;
+  - every cell's `conditional_cost_support`, including post-state support.
+
+  Token availability and support counts, per-window treated and comparator counts, and window accounting are collection coverage. The 2 December decision, read literally, allows only window counts during accumulation. A dated pre-outcome decision should settle which of the items above may print before the real-data builder runs on captures.
+- Rule 1's margins are calibrated to the main interval and main estimate, not to the placebo's own noise. Its false-failure rate under a true null is **UNKNOWN** for real data.

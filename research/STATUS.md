@@ -4,14 +4,14 @@
 
 The [pre-unblinding decision record](decisions/2026-12-11-stacked-pre-unblinding-decisions.md) was written before any outcome data were opened. It settles the open readings from the [blind dry-run audit](audits/2026-12-08-stacked-estimator-blind-dry-run.md) with six owner choices:
 
-1. The pre-poll placebo fails when |placebo| exceeds half the width of the main 95% CI for the same direction and outcome. The ratio and flag are reported, and a check that is not evaluable is never a pass.
+1. The pre-poll placebo passes only if the main 95% CI of the same direction and outcome excludes zero and |placebo| is under both half the main CI half-width and half of |main estimate|. A zero or non-significant main makes it uninformative. Both ratios and the flag are reported, and neither an uninformative nor a non-evaluable check is ever a pass.
 2. The placebo uses exactly the main contrast's windows. The synthetic run goes from 41 to 40 windows.
 3. No small-cluster correction is added.
 4. The 30-of-60-minute windows of 28–29 November fail the 75% support rule and are counted as non-contributing.
 5. Program-rule events get no estimate, which is recorded as a stated limitation.
-6. The resilience minimum applies per direction, each direction with its own comparator group.
+6. The resilience minimum applies per direction, each direction with its own comparator group. A suppressed direction prints window counts only.
 
-Each of the audit's 20 items is marked confirmed or changed. `pmliq/stacked_event_study.py` (now `stacked-event-study-v2`), the renderer and the tests implement rules 1, 2 and 6. The identification card gains an appended, dated clarifications section; no registered text or parameter changed. The regenerated synthetic dry run keeps the headline recovery unchanged (0.005 on C(100), 0.010 on spread) and flags the injected pre-trend. The real-data panel builder is the next step and needs independent review. One flagged pre-existing gap needs an owner decision first: suppressed resilience blocks still emit resilience outcome counts. Gate 0 and Gate 2 remain **OPEN**.
+Each of the audit's 20 items is marked confirmed or changed. `pmliq/stacked_event_study.py` (now `stacked-event-study-v2`), the renderer and the tests implement rules 1, 2 and 6. The identification card gains an appended, dated clarifications section; no registered text or parameter changed. The regenerated synthetic dry run keeps the headline recovery unchanged (0.005 on C(100), 0.010 on spread) and flags the injected pre-trend. The real-data panel builder is the next step and needs independent review. One flagged pre-existing gap needs an owner decision first: while a direction is suppressed, fill and receipt counts, token cost-status counts and conditional cost support still print. Gate 0 and Gate 2 remain **OPEN**.
 
 ## 8 December 2026 UTC — blind stacked estimator and synthetic dry run
 

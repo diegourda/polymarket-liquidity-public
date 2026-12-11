@@ -499,47 +499,70 @@ def test_synthetic_exact_recovery_accounting_and_roster(synth):
 # --- 10b: placebo and interpretation flags ----------------------------------
 
 
-def test_placebo_threshold_is_half_the_main_ci_width():
-    main = dict(estimate=0.1, ci95=[-0.25, 0.75])
+def test_placebo_needs_both_margins_and_an_informative_main():
+    def check(value, estimate, ci):
+        return ses.placebo_check(dict(estimate=value), dict(estimate=estimate, ci95=ci))
 
-    def check(value):
-        return ses.placebo_check(dict(estimate=value), main)
-
-    at = check(0.5)
-    assert at["main_ci_half_width"] == 0.5 and at["ratio"] == 1.0
-    assert at["passed"] is True and at["interpretation"] == "pass"
-    assert check(-0.5)["passed"] is True
-    over = check(0.5 + 1e-12)
-    assert over["passed"] is False and over["ratio"] > 1.0
-    assert over["interpretation"] == "fail_main_downgraded_to_descriptive"
-    below = check(-0.75)
-    assert below["ratio"] == 1.5 and below["passed"] is False
-    assert check(0.0)["ratio"] == 0.0
-    for placebo, ci in ((None, [-0.25, 0.75]), (0.1, None)):
-        out = ses.placebo_check(dict(estimate=placebo), dict(ci95=ci))
+    # CI margin binds: half-width 1.0 gives 0.5; |estimate| / 2 gives 1.0.
+    ci_binds = (2.0, [1.0, 3.0])
+    at = check(0.5, *ci_binds)
+    assert at["main_ci_half_width"] == 1.0 and at["main_significant"] is True
+    assert at["ratio"] == 0.5 and at["ratio_to_estimate"] == 0.25
+    assert at["passed"] is False
+    assert at["interpretation"] == "fail_main_downgraded_to_descriptive"
+    inside = check(-0.25, *ci_binds)
+    assert inside["passed"] is True and inside["interpretation"] == "pass"
+    # Estimate margin binds: half-width 2.0 gives 1.0; |estimate| / 2 gives 0.5.
+    estimate_binds = (1.0, [0.5, 4.5])
+    edge = check(0.5, *estimate_binds)
+    assert edge["ratio"] == 0.25 and edge["ratio_to_estimate"] == 0.5
+    assert edge["passed"] is False
+    assert check(0.375, *estimate_binds)["passed"] is True
+    # A significant negative main uses |estimate|.
+    assert check(0.4, -2.0, [-3.0, -1.0])["passed"] is True
+    assert check(-0.6, -2.0, [-3.0, -1.0])["passed"] is False
+    # Uninformative main: CI includes zero, touches zero, or the estimate is zero.
+    for estimate, ci in ((0.25, [-0.25, 0.75]), (0.5, [0.0, 1.0]), (0.0, [-1.0, 1.0])):
+        out = check(0.01, estimate, ci)
+        assert out["interpretation"] == "uninformative"
+        assert out["passed"] is None and out["main_significant"] is False
+        assert out["ratio"] == pytest.approx(0.01 / ((ci[1] - ci[0]) / 2))
+    assert check(0.01, 0.0, [-1.0, 1.0])["ratio_to_estimate"] is None
+    assert check(5.0, 0.25, [-0.25, 0.75])["interpretation"] == "uninformative"
+    # Not evaluable without a placebo estimate or a main interval.
+    for value, estimate, ci in ((None, 2.0, [1.0, 3.0]), (0.1, None, None)):
+        out = check(value, estimate, ci)
         assert out["interpretation"] == "not_evaluable"
-        assert out["passed"] is None and out["ratio"] is None
+        assert out["passed"] is None and out["main_significant"] is None
+        assert out["ratio"] is None and out["ratio_to_estimate"] is None
         assert out["main_ci_half_width"] is None
-    flat = ses.placebo_check(dict(estimate=0.0), dict(ci95=[0.2, 0.2]))
-    assert flat["passed"] is True and flat["ratio"] is None
-    assert (
-        ses.placebo_check(dict(estimate=0.01), dict(ci95=[0.2, 0.2]))["passed"] is False
-    )
+    # A zero-width significant interval leaves no margin, so nothing passes.
+    flat = check(0.0, 0.2, [0.2, 0.2])
+    assert flat["passed"] is False and flat["ratio"] is None
 
 
 def test_placebo_flags_follow_the_synthetic_scenarios(synth):
     studies = synth[3]
-    for scenario, expected in (("null", True), ("effect", True), ("pretrend", False)):
+    expected = dict(
+        null="uninformative",
+        effect="pass",
+        pretrend="fail_main_downgraded_to_descriptive",
+    )
+    for scenario, interpretation in expected.items():
         estimates = studies[scenario]["estimates"]["cut"]["cost_q100"]
         check = estimates["placebo"]["placebo_check"]
-        low, high = estimates["main"]["ci95"]
-        assert check["ratio"] == pytest.approx(
-            abs(estimates["placebo"]["estimate"]) / ((high - low) / 2)
+        placebo, main = estimates["placebo"]["estimate"], estimates["main"]
+        low, high = main["ci95"]
+        assert check["ratio"] == pytest.approx(abs(placebo) / ((high - low) / 2))
+        assert check["ratio_to_estimate"] == pytest.approx(
+            abs(placebo) / abs(main["estimate"])
         )
-        assert check["passed"] is expected
-        assert estimates["main"]["placebo_status"] == check["interpretation"]
-    pretrend = studies["pretrend"]["estimates"]["cut"]["cost_q100"]["main"]
-    assert pretrend["placebo_status"] == "fail_main_downgraded_to_descriptive"
+        assert check["interpretation"] == interpretation
+        assert main["placebo_status"] == interpretation
+    null_low, null_high = studies["null"]["estimates"]["cut"]["cost_q100"]["main"][
+        "ci95"
+    ]
+    assert null_low <= 0 <= null_high
     study = studies["null"]
     assert study["accounting"]["program_rule"]["status"] == "not_in_frozen_rosters"
     for block in ("fills", "receipts", "resilience"):
@@ -1030,7 +1053,11 @@ def resilience_record(role, window, episodes, direction=None):
         direction=direction,
         window_id=window,
         metrics={"resilience_depletion_share": 0.5, "resilience_censored_share": 0.25},
-        counts={"resilience_eligible_depleted": episodes},
+        counts={
+            "resilience_eligible_depleted": episodes,
+            "resilience_outcome_recovered": episodes,
+            "resilience_by_120_yes": episodes,
+        },
         recovery_bounds=[(1.0, 15.0)] * episodes,
     )
 
@@ -1078,6 +1105,24 @@ def test_resilience_minimum_is_per_direction_with_own_comparators():
     assert reverse["cut"]["status"] == ses.SUPPRESSED
     assert "window_equal_means" not in reverse["cut"]["comparator"]
     assert reverse["increase"]["status"] == "infeasible_descriptive_coverage_only"
+
+
+def test_suppressed_resilience_prints_window_counts_only():
+    windows = [f"C{k}" for k in range(8)]
+    records = [resilience_record("treated", w, 3, "cut") for w in windows] + [
+        resilience_record("comparator", w, 3) for w in windows
+    ]
+    suppressed = ses._group_blocks(records, {"cut": False, "increase": False})
+    pair = suppressed["resilience"]["directions"]["cut"]
+    assert pair["status"] == ses.SUPPRESSED
+    for name in ("treated", "comparator"):
+        assert pair[name] == dict(status=ses.SUPPRESSED, windows=8)
+    # The same groups print their outcome counts once the primary is activated.
+    shown = ses._group_blocks(records, {"cut": True, "increase": False})
+    block = shown["resilience"]["directions"]["cut"]["treated"]
+    assert block["eligible_depleted_episodes"] == 24
+    assert block["counts"]["resilience_outcome_recovered"] == 24
+    assert block["counts"]["resilience_by_120_yes"] == 24
 
 
 # --- 19: both tokens required ------------------------------------------------
@@ -1195,7 +1240,9 @@ FORBIDDEN = {
     "comparator_mean",
     "contrast",
     "ratio",
+    "ratio_to_estimate",
     "main_ci_half_width",
+    "main_significant",
     "passed",
 }
 
@@ -1249,9 +1296,10 @@ def test_below_minimum_study_reports_counts_only(monkeypatch):
     for pair in study["resilience"]["directions"].values():
         assert pair["status"] == ses.SUPPRESSED
         for name in ("treated", "comparator"):
+            assert set(pair[name]) == {"status", "windows"}
             assert pair[name]["status"] == ses.SUPPRESSED
-            assert "window_equal_means" not in pair[name]
-            assert "recovery_interval_seconds" not in pair[name]
+    assert study["resilience"]["directions"]["cut"]["treated"]["windows"] > 0
+    assert "resilience_" not in json.dumps(study["resilience"]["directions"])
     assert study["accounting"]["tokens"]["fills_in_unsupported_token_windows"] > 0
     csv_rows = runner.window_contrast_rows(
         {"null": study, "effect": study, "pretrend": study}
@@ -1280,9 +1328,7 @@ def test_gated_groups_are_reported_when_primary_activated(synth):
         assert block["recovery_interval_seconds"]["n"] > 0
     increase = resilience["increase"]
     assert increase["status"] == ses.SUPPRESSED
-    assert increase["treated"]["markets"] == increase["comparator"]["markets"] == 0
     for name in ("treated", "comparator"):
-        assert "window_equal_means" not in increase[name]
-        assert "recovery_interval_seconds" not in increase[name]
+        assert increase[name] == dict(status=ses.SUPPRESSED, windows=0)
     walk(study["estimates"]["increase"])
     assert study["estimates"]["increase"]["spread"]["main"]["status"] == ses.SUPPRESSED

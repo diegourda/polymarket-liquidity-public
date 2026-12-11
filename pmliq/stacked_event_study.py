@@ -103,11 +103,12 @@ NEAR_BOUNDARY_MID = (0.05, 0.95)
 RESILIENCE_RECOVERY_SECONDS = 120
 RESILIENCE_MIN_EPISODES = 20
 RESILIENCE_MIN_CLUSTERS = 8
-# Decision 2026-12-11 rule 1: the placebo threshold is half the width of the
-# main 95% CI for the same direction and outcome.
+# Decision 2026-12-11 rule 1: the placebo must be small relative to both the
+# main 95% CI and the main estimate of the same direction and outcome.
 PLACEBO_RULE = (
-    "fail if |placebo estimate| > half the width of the main 95% CI "
-    "(same direction and outcome)"
+    "pass only if the main 95% CI excludes zero and |placebo estimate| is below "
+    "both half the main CI half-width and half of |main estimate| (same direction "
+    "and outcome); uninformative if the main estimate is zero or its CI includes zero"
 )
 
 DIRECTIONS = ("cut", "increase")
@@ -1050,30 +1051,47 @@ def evaluate_cell(
 
 
 def placebo_check(placebo: dict, main: dict) -> dict:
-    """Decision 2026-12-11 rule 1: the pre-poll placebo fails when its absolute
-    estimate exceeds half the width of the main 95% CI for the same direction
-    and outcome; a failure downgrades that main contrast to descriptive
-    event-time evidence (card "Aggregation, inference and falsification").
+    """Decision 2026-12-11 rule 1: the pre-poll placebo passes only if the main
+    95% CI of the same direction and outcome excludes zero and |placebo| is
+    strictly below both half of that CI's half-width and half of |main
+    estimate|; otherwise it fails, which downgrades that main contrast to
+    descriptive event-time evidence (card "Aggregation, inference and
+    falsification").
 
-    ``ratio`` is |placebo| / half-width. Without both an activated placebo
-    estimate and an activated main interval the check is not evaluable, which
-    is never a pass.
+    ``ratio`` is |placebo| / main CI half-width and ``ratio_to_estimate`` is
+    |placebo| / |main estimate|, so a pass needs both below 0.5. A main
+    estimate of zero or a main CI that includes zero makes the placebo
+    uninformative: the ratios are reported but it neither passes nor fails.
+    Without both an activated placebo estimate and an activated main interval
+    the check is not evaluable. Neither uninformative nor not evaluable is
+    ever a pass.
     """
     out = dict(
         rule=PLACEBO_RULE,
         main_ci_half_width=None,
+        main_significant=None,
         ratio=None,
+        ratio_to_estimate=None,
         passed=None,
         interpretation="not_evaluable",
     )
-    if placebo["estimate"] is None or main["ci95"] is None:
+    if placebo["estimate"] is None or main["estimate"] is None or main["ci95"] is None:
         return out
-    half = (main["ci95"][1] - main["ci95"][0]) / 2
-    size = abs(placebo["estimate"])
-    passed = size <= half
+    low, high = main["ci95"]
+    half = (high - low) / 2
+    size, effect = abs(placebo["estimate"]), abs(main["estimate"])
+    significant = effect > 0 and (low > 0 or high < 0)
     out.update(
         main_ci_half_width=half,
+        main_significant=significant,
         ratio=size / half if half > 0 else None,
+        ratio_to_estimate=size / effect if effect > 0 else None,
+    )
+    if not significant:
+        out["interpretation"] = "uninformative"
+        return out
+    passed = size < half / 2 and size < effect / 2
+    out.update(
         passed=passed,
         interpretation="pass" if passed else "fail_main_downgraded_to_descriptive",
     )
@@ -1368,7 +1386,15 @@ def _window_equal_means(recs, keys):
 
 
 def _resilience_block(recs, reported):
-    """Resilience coverage of one group: episodes and distinct windows."""
+    """Resilience coverage of one group: episodes and distinct windows.
+
+    While the direction's primary is suppressed only the group's window count
+    is printed (decision 2026-12-02, consequence 2): episode, depletion,
+    recovery and censoring counts are post-change outcomes.
+    """
+    windows = len({r["window_id"] for r in recs})
+    if not reported:
+        return dict(status=SUPPRESSED, windows=windows)
     per_window = Counter()
     counts = Counter()
     for r in recs:
@@ -1379,9 +1405,9 @@ def _resilience_block(recs, reported):
         if eligible:
             per_window[r["window_id"]] += eligible
     return dict(
-        status="reported" if reported else SUPPRESSED,
+        status="reported",
         markets=len(recs),
-        windows=len({r["window_id"] for r in recs}),
+        windows=windows,
         eligible_depleted_episodes=sum(per_window.values()),
         windows_with_eligible_episodes=len(per_window),
         counts=dict(sorted(counts.items())),

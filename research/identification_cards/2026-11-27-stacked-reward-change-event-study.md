@@ -96,11 +96,11 @@ If the placebo contrast shows economically meaningful pre-existing divergence, t
 
 *Appended after registration; the registered text above is unchanged.* The [pre-unblinding decision record](../decisions/2026-12-11-stacked-pre-unblinding-decisions.md) settles readings this card leaves open. It was written before any outcome data were opened and changes no registered parameter. That record controls the details:
 
-1. **Placebo threshold.** "Economically meaningful pre-existing divergence" means |placebo estimate| greater than half the width of the main 95% CI for the same direction and outcome. The ratio and a pass/fail flag are reported, and a check that is not evaluable is never a pass.
+1. **Placebo threshold.** The placebo passes only if the main 95% CI of the same direction and outcome excludes zero and |placebo estimate| is under both half the main CI half-width and half of |main estimate|. Otherwise it fails: the pre-existing divergence is "economically meaningful" and the main contrast is downgraded. If the main estimate is zero or its CI includes zero, the placebo is uninformative. Both ratios and the flag are reported. Neither an uninformative nor a non-evaluable check is ever a pass.
 2. **Placebo sample.** The pre-poll placebo uses exactly the event-window clusters that contribute to the main contrast of the same direction and outcome.
 3. **Inference.** No small-cluster correction is added; the registered percentile cluster bootstrap is the only interval.
 4. **Short windows.** Windows that stopped after 30 of 60 minutes fail the 75% checkpoint-support rule under the 60-minute denominator. They are excluded and counted in sample accounting.
 5. **Program-rule events.** Frozen rosters never include them, so this study reports no separate program-rule estimate. That gap is a stated limitation.
-6. **Resilience minimum.** The 20-episode / 8-window minimum applies per direction, each direction with its own comparator group: the eligible comparators in that direction's windows. Resilience stays secondary and descriptive.
+6. **Resilience minimum.** The 20-episode / 8-window minimum applies per direction, each direction with its own comparator group: the eligible comparators in that direction's windows. A suppressed direction prints window counts only. Resilience stays secondary and descriptive.
 
 Gate 0 and Gate 2 remain open.
