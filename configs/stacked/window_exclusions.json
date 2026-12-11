@@ -1,0 +1,19 @@
+{
+  "purpose": "Capture windows that the repository owner excluded from the stacked reward-change sample and from every count of it. The accounting script reads this file. The panel builder must read it too.",
+  "windows": [
+    {
+      "pilot_id": "rwc-20261204T0845Z-r47300272564-1",
+      "reason": "receipt_validation_read",
+      "decided": "2026-12-11",
+      "decision": "research/decisions/2026-12-11-owner-decisions-collection-and-design.md",
+      "note": "The public fills of this window were read on 6 December 2026 to validate settlement receipts (docs/POLYGON_FILLS.md)."
+    },
+    {
+      "pilot_id": "rwc-20261130T0955Z",
+      "reason": "venue_wide_cut",
+      "decided": "2026-12-11",
+      "decision": "research/decisions/2026-12-11-owner-decisions-collection-and-design.md",
+      "note": "The bracket holds a venue-wide cut of displayed rewards, so no comparator was untouched."
+    }
+  ]
+}

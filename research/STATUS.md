@@ -1,5 +1,22 @@
 # STATUS
 
+## 11 December 2026 UTC — collection accounting, owner decisions, sample close and stop rule
+
+A blind [collection accounting audit](audits/2026-12-11-stacked-collection-accounting.md) and an [adversarial review](audits/2026-12-11-stacked-adversarial-review-proposed.md) read private metadata only: reward tables, roster manifests, shard manifests and, by a later approval, five fields of the Gamma archives. No outcome data were opened and no registered parameter changed.
+
+- **Finding.** Captures completed at about three a day on 6–11 December, but under the registered ±24 h settings screen almost no rostered treated market qualifies. On 6–10 December, 201 of 209 clean large cuts fell outside the 08:00–12:30 UTC capture band.
+- **Owner decisions**, logged in the [owner decisions record](decisions/2026-12-11-owner-decisions-collection-and-design.md):
+  1. Poll and capture at every hour, all day UTC (pull request #40).
+  2. Exclude the windows of 30 November 09:55 and 4 December 08:45 UTC, and any window whose bracket shows the total displayed rate changing by 25% or more. After the exclusions the upper bound is 1 contributing cut window with 1 event.
+  3. [Sample close and inference](decisions/2026-12-11-stacked-sample-close-and-inference.md): the first read needs 40 contributing cut windows on 20 UTC days. A day-clustered interval is co-primary with the registered interval, and both must exclude zero. The placebo margin uses the day-clustered interval. A sign-flip check is a labelled secondary report.
+  4. [Stop rule](decisions/2026-12-11-stacked-stop-rule.md): interim check on 8 January 2027 (8 windows, 5 days) and stop date 5 February 2027 (24 windows, 12 days, 8 Gamma event families).
+  5. The stacked card and its ±24 h rule are kept. A [watcher-snapshot card](identification_cards/2026-12-11-watcher-snapshot-reward-change-study.md) is drafted and not registered. No watcher book has been opened for a price, size, spread, depth or cost.
+  6. The stacked study is the working design, and S1 to S3 are parked. This is a direction, not a Gate 2 decision.
+- **Code.** `scripts/blind_metadata_fetch.py`, `scripts/blind_collection_accounting.py` and `scripts/stacked_power_roster_cells.py`, with unit tests, recompute the audit's main tables.
+- **Not done.** The estimator does not yet compute the day-clustered interval or the sign-flip check. No panel builder, no lifecycle, news and interference procedure and no independent review exist. The manuscript is not updated.
+
+Gate 0 and Gate 2 remain **OPEN**.
+
 ## 11 December 2026 UTC — stacked study pre-unblinding decisions
 
 The [pre-unblinding decision record](decisions/2026-12-11-stacked-pre-unblinding-decisions.md) was written before any outcome data were opened. It settles the open readings from the [blind dry-run audit](audits/2026-12-08-stacked-estimator-blind-dry-run.md) with six owner choices:
