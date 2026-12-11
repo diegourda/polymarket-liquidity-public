@@ -94,7 +94,35 @@ def estimate_cells(result):
     if result["status"] != "activated":
         return "below minimum", "---"
     low, high = result["ci95"]
-    return fmt(result["estimate"]), f"[{fmt(low)}, {fmt(high)}]"
+    window = f"[{fmt(low)}, {fmt(high)}]"
+    if result.get("day_ci95") is None:
+        return fmt(result["estimate"]), f"\\shortstack{{W: {window}\\\\D: ---}}"
+    low, high = result["day_ci95"]
+    day = f"[{fmt(low)}, {fmt(high)}]"
+    days = result["windows_per_day"]
+    counts = "/".join(f"{days[key]:g}" for key in ("min", "median", "max"))
+    intervals = (
+        f"\\shortstack{{W: {window}\\\\D: {day}\\\\"
+        f"$G={result['day_clusters']}$ ({counts})}}"
+    )
+    return fmt(result["estimate"]), intervals
+
+
+def main_inference(result):
+    if result["status"] != "activated" or result.get("different_from_zero") is None:
+        return "---"
+    conclusion = (
+        "Different from zero"
+        if result["different_from_zero"]
+        else "Not distinguishable from zero"
+    )
+    lines = [conclusion]
+    if check := result.get("sign_flip"):
+        p, floor = check["p"], check["min_p"]
+        lines.append(f"Sign-flip: $p={p:.4g}$, min. $p={floor:.4g}$")
+        if note := check.get("interpretation"):
+            lines.append(note)
+    return "\\shortstack{" + r"\\".join(lines) + "}"
 
 
 def render_main(scenario, data):
@@ -103,7 +131,7 @@ def render_main(scenario, data):
     body = []
     for direction in ("cut", "increase"):
         body.append(
-            f"\\multicolumn{{9}}{{@{{}}l}}{{\\emph{{{DIRECTION_NAMES[direction]}}}}}\\\\"
+            f"\\multicolumn{{10}}{{@{{}}l}}{{\\emph{{{DIRECTION_NAMES[direction]}}}}}\\\\"
         )
         for outcome, spec, label in MAIN_ROWS:
             result = estimates[direction][outcome][spec]
@@ -118,30 +146,49 @@ def render_main(scenario, data):
             ]
             body.append(
                 f"{OUTCOME_NAMES[outcome]} & {label} & {est} & {ci} & "
-                f"{intfmt(result['clusters'])} & {' & '.join(counts)} & {flag}\\\\"
+                f"{intfmt(result['clusters'])} & {' & '.join(counts)} & {flag} & "
+                f"{main_inference(result)}\\\\"
             )
+    day_seed = params.get("day_bootstrap_seed")
+    inference = (
+        f"co-primary percentile bootstrap intervals over windows (W) and UTC days (D), "
+        f"{intfmt(params['bootstrap_replicates'])} replicates each, seeds "
+        f"{params['bootstrap_seed']} and {day_seed}, respectively. "
+        "$G$ gives the day count with min/median/max windows per day. Both intervals "
+        "must exclude zero to distinguish the contrast from zero; otherwise it is "
+        "descriptive. The sign-flip check is secondary. "
+        if day_seed is not None
+        else f"percentile bootstrap interval over windows (W), "
+        f"{intfmt(params['bootstrap_replicates'])} replicates, seed "
+        f"{params['bootstrap_seed']}. Day intervals (D) and co-primary inference "
+        "are not reported in this saved run. "
+    )
+    uninformative = (
+        "either CI includes zero"
+        if day_seed is not None
+        else "the window CI includes zero"
+    )
     caption = (
         "Costs and spread are in price units per share, band depth in shares and "
         "fillability is a share. Estimand: unweighted mean over event windows of "
         "treated-minus-comparator mean changes from the last pre-change watcher "
-        "snapshot to the 60-minute post-detection capture. Inference: 95\\% "
-        f"percentile cluster bootstrap over windows, {intfmt(params['bootstrap_replicates'])} "
-        f"replicates, seed {params['bootstrap_seed']}. Rows below the registered "
+        f"snapshot to the 60-minute post-detection capture. Inference: 95\\% {inference}"
+        "Rows below the registered "
         "minimum report window counts only. Placebo: pre-poll placebo check of the same "
         "direction and outcome; a fail downgrades that main row to descriptive "
-        "evidence, and uninf. (main estimate zero or its CI includes zero) and "
+        f"evidence, and uninf. (main estimate zero or {uninformative}) and "
         "n/e (not evaluable) are never a pass. Descriptive association, not a "
         "causal effect."
     )
     return table(
-        "llrcrrrrl",
-        "Outcome & Spec & Estimate & 95\\% CI & Windows & Treated & Families & "
-        "Comparators & Placebo",
+        "llrcrrrrlc",
+        "Outcome & Spec & Estimate & 95\\% CIs & Windows & Treated & Families & "
+        "Comparators & Placebo & Inference",
         body,
         caption,
         "stacked-main",
         scenario,
-        9,
+        10,
     )
 
 
@@ -185,21 +232,36 @@ def render_balance(scenario, data):
                 f"{label} & cut & {fmt(row['treated'])} & {fmt(row['comparator'])} & "
                 f"{fmt(row['difference'])} & & & \\\\"
             )
+    has_day_ci = "day_bootstrap_seed" in data.get("registered_parameters", {})
+    margin = "day-clustered" if has_day_ci else "window-clustered"
+    significance = (
+        "both main CIs exclude" if has_day_ci else "the main window CI excludes"
+    )
+    interval_note = (
+        "W and D are the window and day intervals; $G$ gives "
+        "the day count with min/median/max windows per day. "
+        if has_day_ci
+        else "W is the window interval; the day interval (D) is not reported. "
+    )
+    uninformative = (
+        "either CI includes zero" if has_day_ci else "the window CI includes zero"
+    )
     caption = (
         "The placebo repeats the contrast from the second-last to the last "
         "pre-change watcher snapshot over the windows of the main contrast for "
         "the same direction and outcome. Ratio (CI) is $|$placebo$|$ over the "
-        "half-width of that main 95\\% CI; ratio (est.) is $|$placebo$|$ over "
-        "$|$main estimate$|$. The placebo passes only if the main CI excludes "
+        f"half-width of that main {margin} 95\\% CI; ratio (est.) is $|$placebo$|$ over "
+        f"$|$main estimate$|$. The placebo passes only if {significance} "
         "zero and both ratios are below 0.5; otherwise it fails, which downgrades "
         "the main contrast to descriptive evidence (pre-unblinding decision of "
-        "11 December 2026). uninf.\\ (main estimate zero or its CI includes zero) "
+        f"11 December 2026). {interval_note}"
+        f"uninf.\\ (main estimate zero or {uninformative}) "
         "and n/e (not evaluable) are never a pass. Balance rows are window-equal "
         "means over markets in the main cost contrast, with no tests or intervals."
     )
     return table(
         "llrrrrrl",
-        "Item & Direction & Estimate / treated & CI / comparator & "
+        "Item & Direction & Estimate / treated & CIs / comparator & "
         "Windows / difference & Ratio (CI) & Ratio (est.) & Placebo",
         body,
         caption,
@@ -307,7 +369,7 @@ def render_figure(scenario, rows, path, source, script):
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
-    offsets = {"cut": -0.06, "increase": 0.06}
+    offsets = {"cut": -0.09, "increase": 0.09}
     colors = {"cut": "tab:blue", "increase": "tab:orange"}
     labels = {}
     for direction in ("cut", "increase"):
@@ -328,6 +390,14 @@ def render_figure(scenario, rows, path, source, script):
             ys.append(est)
             lo.append(est - float(r["ci_lo"]) if r["ci_lo"] != "" else 0.0)
             hi.append(float(r["ci_hi"]) - est if r["ci_hi"] != "" else 0.0)
+            if r.get("day_ci_lo") and r.get("day_ci_hi"):
+                ax.vlines(
+                    xs[-1] + 0.045,
+                    float(r["day_ci_lo"]),
+                    float(r["day_ci_hi"]),
+                    color=colors[direction],
+                    linestyles="dashed",
+                )
             labels[int(r["position"])] = r["position_label"]
         if xs:
             ax.errorbar(
@@ -366,10 +436,15 @@ def render_figure(scenario, rows, path, source, script):
         ha="center",
         va="center",
     )
+    interval_note = (
+        "95% CIs: window (solid), day (dashed)."
+        if rows and "day_ci_lo" in rows[0]
+        else "95% CI: window (solid); day interval not reported."
+    )
     fig.text(
         0.01,
         0.01,
-        f"Scenario {scenario}; units: price units per share; source: {source}; script: {script}",
+        f"{interval_note} Source: {source}; script: {script}",
         fontsize=6,
     )
     fig.tight_layout(rect=(0, 0.03, 1, 1))

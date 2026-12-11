@@ -4,6 +4,7 @@ import json
 import math
 import os
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -376,7 +377,13 @@ def cells(clusters, treated_per=3, families=None, comparators=8, **kw):
             for i in range(treated_per)
         )
         out.append(
-            ses.WindowCell(f"W{k:03d}", treated, tuple([0.0] * comparators), **kw)
+            ses.WindowCell(
+                f"W{k:03d}",
+                treated,
+                tuple([0.0] * comparators),
+                utc_day=date(2026, 11, 1) + timedelta(days=k),
+                **kw,
+            )
         )
     return out
 
@@ -409,6 +416,50 @@ def test_bootstrap_matches_manual_and_is_deterministic():
     contrasts = np.array([0.1 * k for k in range(24)])
     assert result["estimate"] == pytest.approx(contrasts.mean())
     assert result["ci95"] == list(ses.cluster_bootstrap_ci(contrasts, 300))
+    assert result["day_ci95"] == pytest.approx(
+        ses.cluster_bootstrap_ci(contrasts, seed=ses.DAY_BOOTSTRAP_SEED)
+    )
+
+
+def test_day_cluster_bootstrap_keeps_unequal_days_window_weighted():
+    original = cells(24, 3)
+    day = date(2026, 12, 11)
+    grouped = [
+        dataclasses.replace(cell, utc_day=day + timedelta(days=(i >= 23)))
+        for i, cell in enumerate(original)
+    ]
+    result = ses.evaluate_cell(grouped, main_spec=True)
+    values = np.array([r["contrast"] for r in result["window_contrasts"]])
+    rng = np.random.default_rng(20261211)
+    idx = rng.integers(0, 2, size=(10_000, 2))
+    mean_by_draw = [
+        np.concatenate([np.split(values, [23])[d] for d in pair]).mean() for pair in idx
+    ]
+    assert result["estimate"] == pytest.approx(values.mean())
+    assert result["day_ci95"] == pytest.approx(np.percentile(mean_by_draw, [2.5, 97.5]))
+    assert result["day_clusters"] == 2
+    assert result["windows_per_day"] == dict(min=1, median=12.0, max=23)
+    assert result["different_from_zero"] is True
+    assert result["sign_flip"]["p"] == 0.5
+    assert result["sign_flip"]["interpretation"] == "small-sample check does not agree"
+
+
+def test_sign_flip_ties_and_exact_sampling_boundary():
+    ties = ses.sign_flip_check(np.array([1.0, 1e-13]), 2)
+    assert ties["p"] == 1.0
+    exact = ses.sign_flip_check(np.ones(20), 40)
+    assert exact["method"] == "exact"
+    assert exact["draws"] == 2**20
+    assert exact["p"] == exact["min_p"] == 2 / 2**20
+    sums = np.array([17.0] + [1.0] * 18 + [-2.0, -1.0])
+    rng = np.random.default_rng(20261212)
+    signs = 2 * rng.integers(0, 2, size=(100_000, 21)) - 1
+    extreme = np.count_nonzero(np.abs((signs * sums).sum(axis=1)) >= abs(sums.sum()))
+    sampled = ses.sign_flip_check(sums, 25)
+    assert sampled["method"] == "monte_carlo"
+    assert sampled["draws"] == 100_000
+    assert sampled["min_p"] == 1 / 100_001
+    assert sampled["p"] == (1 + extreme) / 100_001
 
 
 def test_activation_thresholds_block_estimate_and_bootstrap(monkeypatch):
@@ -416,6 +467,8 @@ def test_activation_thresholds_block_estimate_and_bootstrap(monkeypatch):
         raise AssertionError("bootstrap must not run below the registered minimum")
 
     monkeypatch.setattr(ses, "cluster_bootstrap_ci", forbidden)
+    monkeypatch.setattr(ses, "day_cluster_bootstrap_ci", forbidden)
+    monkeypatch.setattr(ses, "sign_flip_check", forbidden)
     result = ses.evaluate_cell(cells(23, 3))
     assert result["status"] == "below_registered_minimum"
     assert result["estimate"] is None and result["ci95"] is None
@@ -424,21 +477,32 @@ def test_activation_thresholds_block_estimate_and_bootstrap(monkeypatch):
     assert eleven["treated_families"] == 11
     assert eleven["status"] == "below_registered_minimum"
     n59 = [
-        ses.WindowCell(c.window_id, c.treated[: (3 if i < 11 else 2)], c.comparators)
+        ses.WindowCell(
+            c.window_id,
+            c.treated[: (3 if i < 11 else 2)],
+            c.comparators,
+            utc_day=c.utc_day,
+        )
         for i, c in enumerate(cells(24, 3))
     ]
     r59 = ses.evaluate_cell(n59)
     assert r59["treated_events"] == 59
     assert r59["status"] == "below_registered_minimum"
     seven = cells(24, 3)
-    seven[0] = ses.WindowCell("W000", seven[0].treated, tuple([0.0] * 7), True)
+    seven[0] = ses.WindowCell(
+        "W000", seven[0].treated, tuple([0.0] * 7), True, utc_day=seven[0].utc_day
+    )
     result = ses.evaluate_cell(seven)
     assert result["clusters"] == 23
     assert result["status"] == "below_registered_minimum"
     assert result["window_contrasts"][0]["reason"] == "fewer_than_8_comparators"
     blocked = cells(24, 3)
     blocked[5] = ses.WindowCell(
-        "W005", blocked[5].treated, blocked[5].comparators, False
+        "W005",
+        blocked[5].treated,
+        blocked[5].comparators,
+        False,
+        utc_day=blocked[5].utc_day,
     )
     result = ses.evaluate_cell(blocked)
     assert result["status"] == "below_registered_minimum"
@@ -501,7 +565,9 @@ def test_synthetic_exact_recovery_accounting_and_roster(synth):
 
 def test_placebo_needs_both_margins_and_an_informative_main():
     def check(value, estimate, ci):
-        return ses.placebo_check(dict(estimate=value), dict(estimate=estimate, ci95=ci))
+        return ses.placebo_check(
+            dict(estimate=value), dict(estimate=estimate, ci95=ci, day_ci95=ci)
+        )
 
     # CI margin binds: half-width 1.0 gives 0.5; |estimate| / 2 gives 1.0.
     ci_binds = (2.0, [1.0, 3.0])
@@ -542,6 +608,17 @@ def test_placebo_needs_both_margins_and_an_informative_main():
     assert flat["passed"] is False and flat["ratio"] is None
 
 
+def test_placebo_uses_day_margin_and_needs_both_intervals_to_exclude_zero():
+    placebo = dict(estimate=0.3)
+    main = dict(estimate=2.0, ci95=[1.0, 3.0], day_ci95=[1.5, 2.5])
+    check = ses.placebo_check(placebo, main)
+    assert check["main_ci_half_width"] == 0.5 and check["passed"] is False
+    for key in ("ci95", "day_ci95"):
+        check = ses.placebo_check(placebo, dict(main, **{key: [0.0, 3.0]}))
+        assert check["main_significant"] is False
+        assert check["interpretation"] == "uninformative"
+
+
 def test_placebo_flags_follow_the_synthetic_scenarios(synth):
     studies = synth[3]
     expected = dict(
@@ -553,7 +630,8 @@ def test_placebo_flags_follow_the_synthetic_scenarios(synth):
         estimates = studies[scenario]["estimates"]["cut"]["cost_q100"]
         check = estimates["placebo"]["placebo_check"]
         placebo, main = estimates["placebo"]["estimate"], estimates["main"]
-        low, high = main["ci95"]
+        low, high = main["day_ci95"]
+        assert "sign_flip" in main and "sign_flip" not in estimates["placebo"]
         assert check["ratio"] == pytest.approx(abs(placebo) / ((high - low) / 2))
         assert check["ratio_to_estimate"] == pytest.approx(
             abs(placebo) / abs(main["estimate"])
@@ -839,6 +917,58 @@ def test_latex_is_deterministic_and_watermarked(synth, tmp_path):
         renderer.main(["--summary", str(real_path), "--out", str(tmp_path / "o")])
     assert "approved unblinding" in str(info.value)
     assert not (tmp_path / "o").exists()
+
+
+def test_render_saved_summary_without_day_inference(synth, tmp_path):
+    summary = json.loads(ses.dumps(synth[2]))
+    rows = runner.event_time_rows(summary["scenarios"])
+    summary["pipeline_version"] = "stacked-event-study-v2"
+    params = summary["registered_parameters"]
+    for key in tuple(params):
+        if key.startswith(("day_bootstrap_", "sign_flip_")):
+            del params[key]
+    for scenario in summary["scenarios"].values():
+        for outcomes in scenario["estimates"].values():
+            for specs in outcomes.values():
+                for cell in specs.values():
+                    for key in (
+                        "day_ci95",
+                        "day_clusters",
+                        "windows_per_day",
+                        "different_from_zero",
+                        "sign_flip",
+                    ):
+                        cell.pop(key, None)
+    summary_path = tmp_path / "summary.json"
+    summary_path.write_text(ses.dumps(summary), encoding="utf-8")
+    runner.write_csv(
+        tmp_path / "event_time.csv",
+        [
+            "label",
+            "scenario",
+            "direction",
+            "outcome",
+            "position",
+            "position_label",
+            "estimate",
+            "ci_lo",
+            "ci_hi",
+            "clusters",
+            "status",
+        ],
+        [row[:-2] for row in rows],
+    )
+    out = tmp_path / "rendered"
+    assert renderer.main(["--summary", str(summary_path), "--out", str(out)]) == 0
+    effect = out / "tables" / "effect"
+    main = (effect / "stacked_main.tex").read_text()
+    assert r"W: [" in main and r"\\D: ---" in main
+    assert "co-primary inference are not reported" in main
+    assert "Different from zero" not in main
+    assert (
+        "main window-clustered" in (effect / "stacked_pretrend_balance.tex").read_text()
+    )
+    assert (out / "figures" / "effect" / "event_time_cost_q100.png").is_file()
 
 
 # --- 16: receipts ------------------------------------------------------------
@@ -1209,6 +1339,8 @@ def test_figure_is_written(synth, tmp_path):
                     "ci_hi",
                     "clusters",
                     "status",
+                    "day_ci_lo",
+                    "day_ci_hi",
                 ],
                 ["" if v is None else str(v) for v in row],
             )
@@ -1225,7 +1357,7 @@ def test_csv_rows_carry_label_and_lf(synth, tmp_path):
     assert all(r[0] == "SYNTHETIC" for r in rows)
     assert {r[4] for r in rows} == {-1, 0, 1}
     path = tmp_path / "e.csv"
-    runner.write_csv(path, ["a"] * 11, rows)
+    runner.write_csv(path, ["a"] * 13, rows)
     assert b"\r" not in path.read_bytes()
     with path.open(newline="") as handle:
         assert len(list(csv.reader(handle))) == len(rows) + 1
@@ -1237,6 +1369,9 @@ def test_csv_rows_carry_label_and_lf(synth, tmp_path):
 FORBIDDEN = {
     "estimate",
     "ci95",
+    "day_ci95",
+    "different_from_zero",
+    "sign_flip",
     "treated_mean",
     "comparator_mean",
     "contrast",

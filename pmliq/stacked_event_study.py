@@ -35,7 +35,8 @@ import math
 from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -61,7 +62,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CARD_PATH = (
     "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md"
 )
-PIPELINE_VERSION = "stacked-event-study-v2"
+PIPELINE_VERSION = "stacked-event-study-v3"
 # Pre-unblinding readings of rules the card leaves open (placebo threshold and
 # sample, per-direction resilience minimum); recorded before any outcome read.
 DECISIONS_PATH = "research/decisions/2026-12-11-stacked-pre-unblinding-decisions.md"
@@ -92,6 +93,10 @@ DECISION_TARGET_CLUSTERS = 40
 # value is locked here before unblinding and recorded in every manifest.
 BOOTSTRAP_REPLICATES = 10_000
 BOOTSTRAP_SEED = 20261127
+DAY_BOOTSTRAP_SEED = 20261211
+SIGN_FLIP_SEED = 20261212
+SIGN_FLIP_EXACT_MAX_DAYS = 20
+SIGN_FLIP_DRAWS = 100_000
 CI_PERCENTILES = (2.5, 97.5)
 # Card "Window and measurement" and definitions.tex fill measures: prevailing
 # state tolerance, horizons (120 s primary, 2026-11-21 measurement decision).
@@ -103,12 +108,11 @@ NEAR_BOUNDARY_MID = (0.05, 0.95)
 RESILIENCE_RECOVERY_SECONDS = 120
 RESILIENCE_MIN_EPISODES = 20
 RESILIENCE_MIN_CLUSTERS = 8
-# Decision 2026-12-11 rule 1: the placebo must be small relative to both the
-# main 95% CI and the main estimate of the same direction and outcome.
 PLACEBO_RULE = (
-    "pass only if the main 95% CI excludes zero and |placebo estimate| is below "
-    "both half the main CI half-width and half of |main estimate| (same direction "
-    "and outcome); uninformative if the main estimate is zero or its CI includes zero"
+    "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| "
+    "is below both half the main day-clustered CI half-width and half of "
+    "|main estimate| (same direction and outcome); uninformative if the main "
+    "estimate is zero or either CI includes zero"
 )
 
 DIRECTIONS = ("cut", "increase")
@@ -209,6 +213,7 @@ class WindowCell:
     comparators: tuple[float | None, ...]
     lifecycle_complete: bool = True
     forced_reason: str | None = None
+    utc_day: date = field(kw_only=True)
 
 
 def registered_parameters() -> dict:
@@ -236,6 +241,11 @@ def registered_parameters() -> dict:
         decision_target_clusters=DECISION_TARGET_CLUSTERS,
         bootstrap_replicates=BOOTSTRAP_REPLICATES,
         bootstrap_seed=BOOTSTRAP_SEED,
+        day_bootstrap_replicates=BOOTSTRAP_REPLICATES,
+        day_bootstrap_seed=DAY_BOOTSTRAP_SEED,
+        sign_flip_seed=SIGN_FLIP_SEED,
+        sign_flip_exact_max_days=SIGN_FLIP_EXACT_MAX_DAYS,
+        sign_flip_draws=SIGN_FLIP_DRAWS,
         ci_percentiles=list(CI_PERCENTILES),
         prevailing_tolerance_seconds=PREVAILING_TOLERANCE_SECONDS,
         horizons_seconds=list(HORIZONS_SECONDS),
@@ -935,11 +945,7 @@ def pooled_estimate(contrasts) -> float:
 def cluster_bootstrap_ci(
     contrasts, replicates=BOOTSTRAP_REPLICATES, seed=BOOTSTRAP_SEED
 ):
-    """95% percentile bootstrap over event-window clusters (card "Inference").
-
-    Describes sampling variation across windows only; no wild or permutation
-    inference is registered and none is added here.
-    """
+    """95% percentile bootstrap over event-window clusters (card "Inference")."""
     contrasts = np.asarray(contrasts, dtype=float)
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, len(contrasts), size=(replicates, len(contrasts)))
@@ -948,12 +954,54 @@ def cluster_bootstrap_ci(
     return float(low), float(high)
 
 
+def day_cluster_bootstrap_ci(day_sums, day_counts):
+    rng = np.random.default_rng(DAY_BOOTSTRAP_SEED)
+    days = len(day_sums)
+    idx = rng.integers(0, days, size=(BOOTSTRAP_REPLICATES, days))
+    means = day_sums[idx].sum(axis=1) / day_counts[idx].sum(axis=1)
+    return np.percentile(means, CI_PERCENTILES, method="linear").tolist()
+
+
+def sign_flip_check(day_sums, windows):
+    days = len(day_sums)
+    exact = days <= SIGN_FLIP_EXACT_MAX_DAYS
+    draws = (1 << days) if exact else SIGN_FLIP_DRAWS
+    magn = abs(day_sums.sum() / windows)
+    threshold = magn - 1e-12 * max(1, magn)
+    if exact:
+        shifts = np.arange(days)
+    else:
+        rng = np.random.default_rng(SIGN_FLIP_SEED)
+    extreme = 0
+    for start in range(0, draws, 4096):
+        end = min(start + 4096, draws)
+        if exact:
+            bits = (np.arange(start, end)[:, None] >> shifts) & 1
+        else:
+            bits = rng.integers(0, 2, size=(end - start, days))
+        reference = ((2 * bits - 1) * day_sums).sum(axis=1) / windows
+        extreme += int(np.count_nonzero(np.abs(reference) >= threshold))
+    return dict(
+        label="sign-flip check (secondary)",
+        method="exact" if exact else "monte_carlo",
+        draws=draws,
+        days=days,
+        p=(extreme / draws) if exact else ((1 + extreme) / (1 + draws)),
+        min_p=(2 / draws) if exact else (1 / (1 + draws)),
+    )
+
+
+def _both_exclude_zero(window_ci, day_ci):
+    return all(low > 0 or high < 0 for low, high in (window_ci, day_ci))
+
+
 def evaluate_cell(
     cells: Sequence[WindowCell],
     *,
     replicates=BOOTSTRAP_REPLICATES,
     seed=BOOTSTRAP_SEED,
     suppress_reason: str | None = None,
+    main_spec: bool = False,
 ) -> dict:
     """Window contrasts, activation check and (only if activated) pooled estimate.
 
@@ -964,6 +1012,7 @@ def evaluate_cell(
     """
     rows = []
     contributing = []
+    by_day = {}
     families = set()
     treated_events = 0
     comparator_events = 0
@@ -994,6 +1043,7 @@ def evaluate_cell(
         if result["contrast"] is None:
             continue
         contributing.append(result)
+        by_day.setdefault(cell.utc_day, []).append(result["contrast"])
         treated_events += result["n_treated"]
         comparator_events += result["n_comparators"]
         families.update(f for v, f in cell.treated if v is not None)
@@ -1028,6 +1078,8 @@ def evaluate_cell(
         status=status,
         estimate=None,
         ci95=None,
+        day_ci95=None,
+        different_from_zero=None,
         clusters=len(contributing),
         treated_events=treated_events,
         treated_families=len(families),
@@ -1047,22 +1099,38 @@ def evaluate_cell(
         values = np.array([r["contrast"] for r in contributing], dtype=float)
         out["estimate"] = pooled_estimate(values)
         out["ci95"] = list(cluster_bootstrap_ci(values, replicates, seed))
+        day_values = [by_day[day] for day in sorted(by_day)]
+        day_sums = np.array([sum(values) for values in day_values])
+        day_counts = np.array([len(values) for values in day_values])
+        out["day_clusters"] = len(day_counts)
+        out["windows_per_day"] = dict(
+            min=int(day_counts.min()),
+            median=float(np.median(day_counts)),
+            max=int(day_counts.max()),
+        )
+        out["day_ci95"] = day_cluster_bootstrap_ci(day_sums, day_counts)
+        out["different_from_zero"] = _both_exclude_zero(out["ci95"], out["day_ci95"])
+        if main_spec:
+            check = sign_flip_check(day_sums, len(contributing))
+            if out["different_from_zero"] and check["p"] >= 0.05:
+                check["interpretation"] = "small-sample check does not agree"
+            out["sign_flip"] = check
     return out
 
 
 def placebo_check(placebo: dict, main: dict) -> dict:
-    """Decision 2026-12-11 rule 1: the pre-poll placebo passes only if the main
-    95% CI of the same direction and outcome excludes zero and |placebo| is
-    strictly below both half of that CI's half-width and half of |main
-    estimate|; otherwise it fails, which downgrades that main contrast to
+    """Rule E: the pre-poll placebo passes only if both co-primary main CIs
+    exclude zero and |placebo| is strictly below both half of the day CI
+    half-width and half of |main estimate|; otherwise it fails, which downgrades
+    that main contrast to
     descriptive event-time evidence (card "Aggregation, inference and
     falsification").
 
     ``ratio`` is |placebo| / main CI half-width and ``ratio_to_estimate`` is
     |placebo| / |main estimate|, so a pass needs both below 0.5. A main
-    estimate of zero or a main CI that includes zero makes the placebo
+    estimate of zero or either main CI including zero makes the placebo
     uninformative: the ratios are reported but it neither passes nor fails.
-    Without both an activated placebo estimate and an activated main interval
+    Without both an activated placebo estimate and activated main intervals
     the check is not evaluable. Neither uninformative nor not evaluable is
     ever a pass.
     """
@@ -1075,12 +1143,17 @@ def placebo_check(placebo: dict, main: dict) -> dict:
         passed=None,
         interpretation="not_evaluable",
     )
-    if placebo["estimate"] is None or main["estimate"] is None or main["ci95"] is None:
+    if (
+        placebo["estimate"] is None
+        or main["estimate"] is None
+        or main["ci95"] is None
+        or main["day_ci95"] is None
+    ):
         return out
-    low, high = main["ci95"]
+    low, high = main["day_ci95"]
     half = (high - low) / 2
     size, effect = abs(placebo["estimate"]), abs(main["estimate"])
-    significant = effect > 0 and (low > 0 or high < 0)
+    significant = effect > 0 and _both_exclude_zero(main["ci95"], main["day_ci95"])
     out.update(
         main_ci_half_width=half,
         main_significant=significant,
@@ -1502,6 +1575,10 @@ def run_study(
     replicates: int = BOOTSTRAP_REPLICATES,
 ) -> dict:
     windows = sorted(windows, key=lambda w: w.window_id)
+    utc_days = {
+        w.window_id: datetime.fromtimestamp(w.poll_t0, tz=timezone.utc).date()
+        for w in windows
+    }
     for window in windows:
         validate_roster(window)
 
@@ -1578,18 +1655,37 @@ def run_study(
             for window in windows:
                 if not window.dispatched:
                     cells.append(
-                        WindowCell(window.window_id, (), (), True, "not_dispatched")
+                        WindowCell(
+                            window.window_id,
+                            (),
+                            (),
+                            True,
+                            "not_dispatched",
+                            utc_day=utc_days[window.window_id],
+                        )
                     )
                     continue
                 if spec == "excluding_legacy" and window.legacy_generic_roster:
                     cells.append(
-                        WindowCell(window.window_id, (), (), True, "legacy_excluded")
+                        WindowCell(
+                            window.window_id,
+                            (),
+                            (),
+                            True,
+                            "legacy_excluded",
+                            utc_day=utc_days[window.window_id],
+                        )
                     )
                     continue
                 if main_windows is not None and window.window_id not in main_windows:
                     cells.append(
                         WindowCell(
-                            window.window_id, (), (), True, "not_in_main_contrast"
+                            window.window_id,
+                            (),
+                            (),
+                            True,
+                            "not_in_main_contrast",
+                            utc_day=utc_days[window.window_id],
                         )
                     )
                     continue
@@ -1610,6 +1706,7 @@ def run_study(
                         tuple(treated),
                         tuple(comparators),
                         lifecycle_complete[window.window_id],
+                        utc_day=utc_days[window.window_id],
                     )
                 )
             is_primary = (outcome, spec) == ("cost_q100", "main")
@@ -1617,6 +1714,7 @@ def run_study(
                 cells,
                 replicates=replicates,
                 seed=bootstrap_seed,
+                main_spec=spec == "main",
                 suppress_reason=(
                     SUPPRESSED
                     if not is_primary and not primary_activated[direction]
