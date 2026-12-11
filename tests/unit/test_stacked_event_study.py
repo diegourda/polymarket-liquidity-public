@@ -919,6 +919,58 @@ def test_latex_is_deterministic_and_watermarked(synth, tmp_path):
     assert not (tmp_path / "o").exists()
 
 
+def test_render_saved_summary_without_day_inference(synth, tmp_path):
+    summary = json.loads(ses.dumps(synth[2]))
+    rows = runner.event_time_rows(summary["scenarios"])
+    summary["pipeline_version"] = "stacked-event-study-v2"
+    params = summary["registered_parameters"]
+    for key in tuple(params):
+        if key.startswith(("day_bootstrap_", "sign_flip_")):
+            del params[key]
+    for scenario in summary["scenarios"].values():
+        for outcomes in scenario["estimates"].values():
+            for specs in outcomes.values():
+                for cell in specs.values():
+                    for key in (
+                        "day_ci95",
+                        "day_clusters",
+                        "windows_per_day",
+                        "different_from_zero",
+                        "sign_flip",
+                    ):
+                        cell.pop(key, None)
+    summary_path = tmp_path / "summary.json"
+    summary_path.write_text(ses.dumps(summary), encoding="utf-8")
+    runner.write_csv(
+        tmp_path / "event_time.csv",
+        [
+            "label",
+            "scenario",
+            "direction",
+            "outcome",
+            "position",
+            "position_label",
+            "estimate",
+            "ci_lo",
+            "ci_hi",
+            "clusters",
+            "status",
+        ],
+        [row[:-2] for row in rows],
+    )
+    out = tmp_path / "rendered"
+    assert renderer.main(["--summary", str(summary_path), "--out", str(out)]) == 0
+    effect = out / "tables" / "effect"
+    main = (effect / "stacked_main.tex").read_text()
+    assert r"W: [" in main and r"\\D: ---" in main
+    assert "co-primary inference are not reported" in main
+    assert "Different from zero" not in main
+    assert (
+        "main window-clustered" in (effect / "stacked_pretrend_balance.tex").read_text()
+    )
+    assert (out / "figures" / "effect" / "event_time_cost_q100.png").is_file()
+
+
 # --- 16: receipts ------------------------------------------------------------
 
 
