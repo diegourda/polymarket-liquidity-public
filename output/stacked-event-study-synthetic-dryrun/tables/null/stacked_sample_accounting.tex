@@ -27,14 +27,20 @@ Markets comparator: rostered / eligible & 1{,}680 / 1{,}487\\
 Excluded comparator, first reason contaminated\_post & 113\\
 Excluded comparator, first reason contaminated\_pre & 40\\
 Excluded comparator, first reason lifecycle\_fail & 40\\
-Token-windows book-supported / total & 4{,}374 / 4{,}574\\
+Token-windows book-supported / total, comparator & 2{,}894 / 2{,}974\\
+Token-windows book-supported / total, cut\_treated & 870 / 976\\
+Token-windows book-supported / total, increase\_treated & 610 / 624\\
 Baseline token status & missing: 40, ok: 4{,}534\\
 Prior token status & ok: 4{,}574\\
 Baseline contamination s (n; min/median/max) & 4{,}534; 5.0 / 23.2 / 40.0\\
-Retained-depth exhaustion, baseline (buy / sell) & 0.0353 / 0.0353\\
-Retained-depth exhaustion, post (buy / sell) & 0.0000 / 0.0000\\
+Retained-depth exhaustion, baseline, comparator (buy / sell) & 0.0545 / 0.0545\\
+Retained-depth exhaustion, post, comparator (buy / sell) & 0.0000 / 0.0000\\
+Retained-depth exhaustion, baseline, cut\_treated (buy / sell) & 0.0000 / 0.0000\\
+Retained-depth exhaustion, post, cut\_treated (buy / sell) & 0.0000 / 0.0000\\
+Retained-depth exhaustion, baseline, increase\_treated (buy / sell) & 0.0000 / 0.0000\\
+Retained-depth exhaustion, post, increase\_treated (buy / sell) & 0.0000 / 0.0000\\
 \bottomrule
 \end{tabular}
-\caption{SYNTHETIC DRY RUN (scenario: null) --- not real results. Sample accounting for the synthetic run. Exclusions are counted by the first failing screen in the registered order; token-window support follows the 75\% scheduled-checkpoint rule.}
+\caption{SYNTHETIC DRY RUN (scenario: null) --- not real results. Sample accounting for the synthetic run. Exclusions are counted by the first failing screen in the registered order; token-window support follows the 75\% scheduled-checkpoint rule. Token measures of a suppressed direction are not printed.}
 \label{tab:synthetic-stacked-sample-accounting-null}
 \end{table}

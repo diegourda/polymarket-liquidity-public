@@ -1,7 +1,7 @@
 {
  "identification_card": {
   "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-  "sha256": "11f72d080b93d308192cd02abb0f792c04e0ec325936de6e031ddb418352672d"
+  "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
  },
  "injection_plan": {
   "cells": {
@@ -1973,47 +1973,138 @@
       "missing": 40,
       "ok": 4534
      },
-     "cost_status": {
-      "baseline": {
-       "buy": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
+     "groups": {
+      "comparator": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         },
+         "sell": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         },
+         "sell": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         }
+        }
        },
-       "sell": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
-       }
+       "fills_in_unsupported_token_windows": 631,
+       "markets": 1487,
+       "post": {
+        "supported": 2894,
+        "unsupported": 80
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.054533060668,
+         "sell": 0.054533060668
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       },
-      "post": {
-       "buy": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
+      "cut_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         },
+         "sell": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         },
+         "sell": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         }
+        }
        },
-       "sell": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
-       }
+       "fills_in_unsupported_token_windows": 1415,
+       "markets": 488,
+       "post": {
+        "supported": 870,
+        "unsupported": 106
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
+      },
+      "increase_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         },
+         "sell": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         },
+         "sell": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         }
+        }
+       },
+       "fills_in_unsupported_token_windows": 89,
+       "markets": 312,
+       "post": {
+        "supported": 610,
+        "unsupported": 14
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       }
-     },
-     "fills_in_unsupported_token_windows": 2135,
-     "post": {
-      "supported": 4374,
-      "unsupported": 200
      },
      "prior_status": {
       "ok": 4574
-     },
-     "retained_exhaustion_share": {
-      "baseline": {
-       "buy": 0.035288928099,
-       "sell": 0.035288928099
-      },
-      "post": {
-       "buy": 0.0,
-       "sell": 0.0
-      }
      }
     },
     "windows": {
@@ -4122,7 +4213,7 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "11f72d080b93d308192cd02abb0f792c04e0ec325936de6e031ddb418352672d"
+    "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
    "pipeline_version": "stacked-event-study-v2",
@@ -6043,47 +6134,138 @@
       "missing": 40,
       "ok": 4534
      },
-     "cost_status": {
-      "baseline": {
-       "buy": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
+     "groups": {
+      "comparator": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         },
+         "sell": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         },
+         "sell": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         }
+        }
        },
-       "sell": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
-       }
+       "fills_in_unsupported_token_windows": 631,
+       "markets": 1487,
+       "post": {
+        "supported": 2894,
+        "unsupported": 80
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.054533060668,
+         "sell": 0.054533060668
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       },
-      "post": {
-       "buy": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
+      "cut_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         },
+         "sell": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         },
+         "sell": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         }
+        }
        },
-       "sell": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
-       }
+       "fills_in_unsupported_token_windows": 1415,
+       "markets": 488,
+       "post": {
+        "supported": 870,
+        "unsupported": 106
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
+      },
+      "increase_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         },
+         "sell": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         },
+         "sell": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         }
+        }
+       },
+       "fills_in_unsupported_token_windows": 89,
+       "markets": 312,
+       "post": {
+        "supported": 610,
+        "unsupported": 14
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       }
-     },
-     "fills_in_unsupported_token_windows": 2135,
-     "post": {
-      "supported": 4374,
-      "unsupported": 200
      },
      "prior_status": {
       "ok": 4574
-     },
-     "retained_exhaustion_share": {
-      "baseline": {
-       "buy": 0.035288928099,
-       "sell": 0.035288928099
-      },
-      "post": {
-       "buy": 0.0,
-       "sell": 0.0
-      }
      }
     },
     "windows": {
@@ -8192,7 +8374,7 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "11f72d080b93d308192cd02abb0f792c04e0ec325936de6e031ddb418352672d"
+    "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
    "pipeline_version": "stacked-event-study-v2",
@@ -10113,47 +10295,138 @@
       "missing": 40,
       "ok": 4534
      },
-     "cost_status": {
-      "baseline": {
-       "buy": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
+     "groups": {
+      "comparator": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         },
+         "sell": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         },
+         "sell": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         }
+        }
        },
-       "sell": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
-       }
+       "fills_in_unsupported_token_windows": 631,
+       "markets": 1487,
+       "post": {
+        "supported": 2894,
+        "unsupported": 80
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.054533060668,
+         "sell": 0.054533060668
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       },
-      "post": {
-       "buy": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
+      "cut_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         },
+         "sell": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         },
+         "sell": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         }
+        }
        },
-       "sell": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
-       }
+       "fills_in_unsupported_token_windows": 1415,
+       "markets": 488,
+       "post": {
+        "supported": 870,
+        "unsupported": 106
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
+      },
+      "increase_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         },
+         "sell": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         },
+         "sell": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         }
+        }
+       },
+       "fills_in_unsupported_token_windows": 89,
+       "markets": 312,
+       "post": {
+        "supported": 610,
+        "unsupported": 14
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       }
-     },
-     "fills_in_unsupported_token_windows": 2135,
-     "post": {
-      "supported": 4374,
-      "unsupported": 200
      },
      "prior_status": {
       "ok": 4574
-     },
-     "retained_exhaustion_share": {
-      "baseline": {
-       "buy": 0.035288928099,
-       "sell": 0.035288928099
-      },
-      "post": {
-       "buy": 0.0,
-       "sell": 0.0
-      }
      }
     },
     "windows": {
@@ -12262,7 +12535,7 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "11f72d080b93d308192cd02abb0f792c04e0ec325936de6e031ddb418352672d"
+    "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
    "pipeline_version": "stacked-event-study-v2",
