@@ -527,6 +527,7 @@ def test_placebo_needs_both_margins_and_an_informative_main():
         assert out["interpretation"] == "uninformative"
         assert out["passed"] is None and out["main_significant"] is False
         assert out["ratio"] == pytest.approx(0.01 / ((ci[1] - ci[0]) / 2))
+    assert check(0.01, -0.5, [-1.0, 0.0])["interpretation"] == "uninformative"
     assert check(0.01, 0.0, [-1.0, 1.0])["ratio_to_estimate"] is None
     assert check(5.0, 0.25, [-0.25, 0.75])["interpretation"] == "uninformative"
     # Not evaluable without a placebo estimate or a main interval.
