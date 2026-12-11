@@ -1025,6 +1025,19 @@ global trade_key dedupe. Identical public fills can collide under the composite
 key; completeness and aggressor direction remain UNKNOWN. S1 book walks and
 feasibility diagnostic computations are deliberately not implemented here.
 
+## Stacked event-study synthetic dry run
+
+`output/stacked-event-study-synthetic-dryrun/event_time.csv` is synthetic only.
+`ci_lo` and `ci_hi` are the registered window-clustered percentile bounds;
+`day_ci_lo` and `day_ci_hi` are the co-primary bounds resampled over UTC dates of
+`t0`. Both pairs are in outcome units, ordered low to high (including after the
+sign reversal at L−1), and blank for suppressed cells and the constructed L
+baseline. `summary.json` reports both intervals (`ci95`, `day_ci95`), the number
+of contributing days (`day_clusters`), and for activated cells the minimum,
+median and maximum `windows_per_day` and the joint `different_from_zero` flag.
+Activated main cells also report the secondary `sign_flip` check (day count,
+method, draws, two-sided p-value, minimum p-value and a disagreement note when applicable).
+
 ## PMData exploratory tables (`pmdata-exploratory-20261105`, outside git)
 
 Written by `scripts/pmdata_explore.py` from raw PMData files (`pmliq/pmdata.py`). Exploratory; see `research/decisions/2026-11-29-pmdata-exploratory-pipeline.md`.

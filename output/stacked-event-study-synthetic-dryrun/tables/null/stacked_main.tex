@@ -3,28 +3,28 @@
 \begin{table}[htbp]
 \centering
 \footnotesize
-\begin{tabular}{@{}llrcrrrrl@{}}
+\begin{tabular}{@{}llrcrrrrlc@{}}
 \toprule
-Outcome & Spec & Estimate & 95\% CI & Windows & Treated & Families & Comparators & Placebo\\
+Outcome & Spec & Estimate & 95\% CIs & Windows & Treated & Families & Comparators & Placebo & Inference\\
 \midrule
-\multicolumn{9}{@{}l}{\textbf{SYNTHETIC DRY RUN --- NOT REAL RESULTS}}\\
+\multicolumn{10}{@{}l}{\textbf{SYNTHETIC DRY RUN --- NOT REAL RESULTS}}\\
 \midrule
-\multicolumn{9}{@{}l}{\emph{Cuts (primary)}}\\
-Cost $C(100)$ & Main (primary) & -0.0004 & [-0.0011, 0.0004] & 40 & 419 & 228 & 1{,}304 & uninf.\\
-Spread & Main & -0.0007 & [-0.0021, 0.0008] & 40 & 422 & 228 & 1{,}400 & uninf.\\
-Fillable share & Main & -0.0007 & [-0.0028, 0.0012] & 40 & 422 & 228 & 1{,}320 & uninf.\\
-Band depth & Main & -7.4924 & [-15.0372, 0.1206] & 40 & 422 & 228 & 1{,}363 & uninf.\\
-Cost $C(100)$ & Interior mids & -0.0003 & [-0.0011, 0.0004] & 40 & 383 & 222 & 1{,}144 & \\
-Cost $C(100)$ & Excl.\ legacy & -0.0005 & [-0.0013, 0.0002] & 38 & 400 & 217 & 1{,}239 & \\
-\multicolumn{9}{@{}l}{\emph{Increases (secondary)}}\\
-Cost $C(100)$ & Main & 0.0003 & [-0.0005, 0.0011] & 40 & 292 & 292 & 1{,}304 & uninf.\\
-Spread & Main & 0.0006 & [-0.0009, 0.0021] & 40 & 298 & 298 & 1{,}400 & uninf.\\
-Fillable share & Main & -0.0004 & [-0.0045, 0.0023] & 40 & 298 & 298 & 1{,}320 & uninf.\\
-Band depth & Main & -9.8548 & [-18.3233, -1.9027] & 40 & 298 & 298 & 1{,}363 & fail\\
-Cost $C(100)$ & Interior mids & 0.0003 & [-0.0005, 0.0011] & 40 & 263 & 263 & 1{,}144 & \\
-Cost $C(100)$ & Excl.\ legacy & 0.0001 & [-0.0006, 0.0008] & 38 & 276 & 276 & 1{,}239 & \\
+\multicolumn{10}{@{}l}{\emph{Cuts (primary)}}\\
+Cost $C(100)$ & Main (primary) & -0.0004 & \shortstack{W: [-0.0011, 0.0004]\\D: [-0.0011, 0.0004]\\$G=40$ (1/1/1)} & 40 & 419 & 228 & 1{,}304 & uninf. & \shortstack{Not distinguishable from zero\\Sign-flip: $p=0.3292$, min. $p=1e-05$}\\
+Spread & Main & -0.0007 & \shortstack{W: [-0.0021, 0.0008]\\D: [-0.0022, 0.0008]\\$G=40$ (1/1/1)} & 40 & 422 & 228 & 1{,}400 & uninf. & \shortstack{Not distinguishable from zero\\Sign-flip: $p=0.3807$, min. $p=1e-05$}\\
+Fillable share & Main & -0.0007 & \shortstack{W: [-0.0028, 0.0012]\\D: [-0.0028, 0.0012]\\$G=40$ (1/1/1)} & 40 & 422 & 228 & 1{,}320 & uninf. & \shortstack{Not distinguishable from zero\\Sign-flip: $p=0.5338$, min. $p=1e-05$}\\
+Band depth & Main & -7.4924 & \shortstack{W: [-15.0372, 0.1206]\\D: [-15.1482, 0.0055]\\$G=40$ (1/1/1)} & 40 & 422 & 228 & 1{,}363 & uninf. & \shortstack{Not distinguishable from zero\\Sign-flip: $p=0.06045$, min. $p=1e-05$}\\
+Cost $C(100)$ & Interior mids & -0.0003 & \shortstack{W: [-0.0011, 0.0004]\\D: [-0.0011, 0.0004]\\$G=40$ (1/1/1)} & 40 & 383 & 222 & 1{,}144 &  & \shortstack{Not distinguishable from zero}\\
+Cost $C(100)$ & Excl.\ legacy & -0.0005 & \shortstack{W: [-0.0013, 0.0002]\\D: [-0.0013, 0.0002]\\$G=38$ (1/1/1)} & 38 & 400 & 217 & 1{,}239 &  & \shortstack{Not distinguishable from zero}\\
+\multicolumn{10}{@{}l}{\emph{Increases (secondary)}}\\
+Cost $C(100)$ & Main & 0.0003 & \shortstack{W: [-0.0005, 0.0011]\\D: [-0.0005, 0.0010]\\$G=40$ (1/1/1)} & 40 & 292 & 292 & 1{,}304 & uninf. & \shortstack{Not distinguishable from zero\\Sign-flip: $p=0.4413$, min. $p=1e-05$}\\
+Spread & Main & 0.0006 & \shortstack{W: [-0.0009, 0.0021]\\D: [-0.0009, 0.0021]\\$G=40$ (1/1/1)} & 40 & 298 & 298 & 1{,}400 & uninf. & \shortstack{Not distinguishable from zero\\Sign-flip: $p=0.4258$, min. $p=1e-05$}\\
+Fillable share & Main & -0.0004 & \shortstack{W: [-0.0045, 0.0023]\\D: [-0.0045, 0.0024]\\$G=40$ (1/1/1)} & 40 & 298 & 298 & 1{,}320 & uninf. & \shortstack{Not distinguishable from zero\\Sign-flip: $p=0.9484$, min. $p=1e-05$}\\
+Band depth & Main & -9.8548 & \shortstack{W: [-18.3233, -1.9027]\\D: [-18.1874, -1.8331]\\$G=40$ (1/1/1)} & 40 & 298 & 298 & 1{,}363 & fail & \shortstack{Different from zero\\Sign-flip: $p=0.02335$, min. $p=1e-05$}\\
+Cost $C(100)$ & Interior mids & 0.0003 & \shortstack{W: [-0.0005, 0.0011]\\D: [-0.0005, 0.0011]\\$G=40$ (1/1/1)} & 40 & 263 & 263 & 1{,}144 &  & \shortstack{Not distinguishable from zero}\\
+Cost $C(100)$ & Excl.\ legacy & 0.0001 & \shortstack{W: [-0.0006, 0.0008]\\D: [-0.0007, 0.0008]\\$G=38$ (1/1/1)} & 38 & 276 & 276 & 1{,}239 &  & \shortstack{Not distinguishable from zero}\\
 \bottomrule
 \end{tabular}
-\caption{SYNTHETIC DRY RUN (scenario: null) --- not real results. Costs and spread are in price units per share, band depth in shares and fillability is a share. Estimand: unweighted mean over event windows of treated-minus-comparator mean changes from the last pre-change watcher snapshot to the 60-minute post-detection capture. Inference: 95\% percentile cluster bootstrap over windows, 10{,}000 replicates, seed 20261127. Rows below the registered minimum report window counts only. Placebo: pre-poll placebo check of the same direction and outcome; a fail downgrades that main row to descriptive evidence, and uninf. (main estimate zero or its CI includes zero) and n/e (not evaluable) are never a pass. Descriptive association, not a causal effect.}
+\caption{SYNTHETIC DRY RUN (scenario: null) --- not real results. Costs and spread are in price units per share, band depth in shares and fillability is a share. Estimand: unweighted mean over event windows of treated-minus-comparator mean changes from the last pre-change watcher snapshot to the 60-minute post-detection capture. Inference: 95\% co-primary percentile bootstrap intervals over windows (W) and UTC days (D), 10{,}000 replicates each, seeds 20261127 and 20261211, respectively. $G$ gives the day count with min/median/max windows per day. Both intervals must exclude zero to distinguish the contrast from zero; otherwise it is descriptive. The sign-flip check is secondary. Rows below the registered minimum report window counts only. Placebo: pre-poll placebo check of the same direction and outcome; a fail downgrades that main row to descriptive evidence, and uninf. (main estimate zero or either CI includes zero) and n/e (not evaluable) are never a pass. Descriptive association, not a causal effect.}
 \label{tab:synthetic-stacked-main-null}
 \end{table}

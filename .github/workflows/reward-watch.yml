@@ -229,13 +229,9 @@ jobs:
             exit 0
           fi
           gh label create reward-change --color FBCA04 --description "Material reward change" 2>/dev/null || true
-          {
-            cat reward-report/report.md
-            echo
-            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          } > body.md
+          python -c 'import json; from pmliq.reward_watch import public_change_counts; print(public_change_counts(json.load(open("reward-report/result.json"))), end="")' > body.md
           issue=$(gh issue create --label reward-change \
-            --title "Reward terms changed ($(date -u +%FT%H:%MZ))" --body-file body.md)
+            --title "Reward change detected ($(date -u +%FT%H:%MZ))" --body-file body.md)
           stamp=$(basename raw/changes-*.json.gz .json.gz | sed 's/^changes-//')
           gh workflow run capture.yml -f trigger="$issue" -f window_minutes="$window" -f change_stamp="$stamp"
           gh issue comment "$issue" --body "Dispatched a capture window."

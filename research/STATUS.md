@@ -1,5 +1,21 @@
 # STATUS
 
+## 11 December 2026 UTC — post-merge owner decisions and synthetic inference
+
+The [post-merge decision](decisions/2026-12-11-post-all-day-capture-owner-decisions.md)
+confirms the four inference readings and the 8-week stop package (24 contributing
+cut windows, 12 UTC days, 8 registered Gamma event families). Hourly windows
+are primary in the stacked study; report the old eight-poll period separately
+and pool it only in a labelled sensitivity. The draft watcher-snapshot design
+uses only the hourly sample, does not pool the observed batches, and whitelists
+the Gamma event/series ID for theme assignment (first tag as fallback).
+
+The stacked estimator now reports both co-primary intervals, the day-based
+placebo margin and the secondary sign-flip check in the synthetic dry run.
+New public capture-dispatch issues contain aggregate counts only. No outcome
+data were opened, the manuscript is unchanged, and Gate 0 and Gate 2 remain
+**OPEN**. The real panel builder and independent review remain outstanding.
+
 ## 11 December 2026 UTC — collection accounting, owner decisions, sample close and stop rule
 
 A blind [collection accounting audit](audits/2026-12-11-stacked-collection-accounting.md) and an [adversarial review](audits/2026-12-11-stacked-adversarial-review-proposed.md) read private metadata only: reward tables, roster manifests, shard manifests and, by a later approval, five fields of the Gamma archives. No outcome data were opened and no registered parameter changed.

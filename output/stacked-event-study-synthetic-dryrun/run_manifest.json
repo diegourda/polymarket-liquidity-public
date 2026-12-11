@@ -1,12 +1,12 @@
 {
- "config_hash": "14ee3acc9652e20fa3f5bb75cd6f9ec990f4332adf4073c37ed6c1bbbd515762",
- "created_at_utc": "2026-12-11T14:08:56Z",
- "environment_lock_hash": "ef9539fe18ccc2b7b42af635f170fd9476c29b94cd24ae0dd3855c0451ff2303",
+ "config_hash": "53d85116c8d799d5f366686348273b8016376fc0fd5ea52a264527cd7a7384c4",
+ "created_at_utc": "2026-12-11T21:55:55Z",
+ "environment_lock_hash": "d619386728137a9cd080951d8298fa3cde9c47f493321338c84ab8509f25ab1d",
  "estimand": "Unweighted mean over event windows of treated-minus-comparator mean changes from the last pre-change watcher snapshot to the 60-minute post-detection capture (synthetic data)",
  "estimator": "unweighted mean of window contrasts (pmliq.stacked_event_study)",
- "git_commit": "f5a9f8bf22e46ad3dccd43af570cb2c1f378d9a0",
+ "git_commit": "3dbe24b0d5679f1f5941611efa9de1488109da61",
  "git_dirty": true,
- "inference": "95% percentile cluster bootstrap, 10000 replicates, seed 20261127",
+ "inference": "Co-primary 95% percentile bootstraps over windows and UTC days, 10000 replicates each, seeds 20261127 and 20261211, respectively. Secondary day sign-flip check: exact through 20 days, else 100000 draws, seed 20261212.",
  "input_manifests": [],
  "known_limitations": [
   "Synthetic data only; no real outcome was read.",
@@ -31,11 +31,13 @@
  "question": "Does the pipeline recover known synthetic effects and nulls?",
  "random_seed": {
   "bootstrap": 20261127,
+  "day_bootstrap": 20261211,
   "monte_carlo": 20261208,
+  "sign_flip": 20261212,
   "synthetic": 20261208
  },
- "research_plan_version": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md@sha256:7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8",
- "run_id": "synthetic-2026-12-11T140856Z-14ee3acc",
+ "research_plan_version": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md@sha256:3e813c2eb61124f21d1f7e7720e973270ebe51caa1efeaf14ef5902cd74775cb",
+ "run_id": "synthetic-2026-12-11T215555Z-53d85116",
  "sample": "synthetic windows from scripts/run_stacked_event_study.py",
  "treatment_definition": "synthetic; no policy ledger"
 }

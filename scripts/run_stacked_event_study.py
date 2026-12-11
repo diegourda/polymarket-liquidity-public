@@ -916,6 +916,7 @@ def mc_replicate(seed, scenario_index, r, delta, replicates):
                 for i, v in enumerate(treated[k])
             ),
             tuple(float(v) for v in comparators[k]),
+            utc_day=datetime.fromtimestamp(BASE_EPOCH + k * DAY, tz=UTC).date(),
         )
         for k in range(K)
     ]
@@ -1011,6 +1012,7 @@ def event_time_rows(scenarios):
                 main = estimates[direction][outcome]["main"]
                 neg = None if placebo.get("estimate") is None else -placebo["estimate"]
                 ci = placebo.get("ci95")
+                day_ci = placebo.get("day_ci95")
                 rows.append(
                     (
                         SYNTHETIC_COLUMN,
@@ -1024,6 +1026,8 @@ def event_time_rows(scenarios):
                         csv_float(None if ci is None else -ci[0]),
                         placebo["clusters"],
                         placebo["status"],
+                        csv_float(None if day_ci is None else -day_ci[1]),
+                        csv_float(None if day_ci is None else -day_ci[0]),
                     )
                 )
                 rows.append(
@@ -1039,9 +1043,12 @@ def event_time_rows(scenarios):
                         None,
                         main["clusters"],
                         "zero_by_construction",
+                        None,
+                        None,
                     )
                 )
                 ci = main.get("ci95")
+                day_ci = main.get("day_ci95")
                 rows.append(
                     (
                         SYNTHETIC_COLUMN,
@@ -1055,6 +1062,8 @@ def event_time_rows(scenarios):
                         csv_float(None if ci is None else ci[1]),
                         main["clusters"],
                         main["status"],
+                        csv_float(None if day_ci is None else day_ci[0]),
+                        csv_float(None if day_ci is None else day_ci[1]),
                     )
                 )
     return sorted(rows, key=lambda r: (r[1], r[2], r[3], r[4]))
@@ -1191,6 +1200,8 @@ def run_synthetic(args, cfg=None):
             "ci_hi",
             "clusters",
             "status",
+            "day_ci_lo",
+            "day_ci_hi",
         ],
         event_time_rows(summary["scenarios"]),
     )
@@ -1254,12 +1265,17 @@ def write_manifest(out, cfg, summary):
         random_seed=dict(
             synthetic=cfg.seed,
             bootstrap=ses.BOOTSTRAP_SEED,
+            day_bootstrap=ses.DAY_BOOTSTRAP_SEED,
+            sign_flip=ses.SIGN_FLIP_SEED,
             monte_carlo=cfg.seed,
         ),
         estimator="unweighted mean of window contrasts (pmliq.stacked_event_study)",
         inference=(
-            f"95% percentile cluster bootstrap, {ses.BOOTSTRAP_REPLICATES} replicates, "
-            f"seed {ses.BOOTSTRAP_SEED}"
+            f"Co-primary 95% percentile bootstraps over windows and UTC days, "
+            f"{ses.BOOTSTRAP_REPLICATES} replicates each, seeds {ses.BOOTSTRAP_SEED} "
+            f"and {ses.DAY_BOOTSTRAP_SEED}, respectively. Secondary day sign-flip "
+            f"check: exact through {ses.SIGN_FLIP_EXACT_MAX_DAYS} days, else "
+            f"{ses.SIGN_FLIP_DRAWS} draws, seed {ses.SIGN_FLIP_SEED}."
         ),
         outputs=[
             "summary.json",
