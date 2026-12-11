@@ -7,7 +7,7 @@ on:
   # The target workflow still uses recovered state and force=false, so duplicate
   # backup dispatches cheaply no-op instead of multiplying reward/book snapshots.
   schedule:
-    - cron: '16,21,26 1,5,8-11,14,19 * * *'
+    - cron: '16,21,26 * * * *'
   workflow_dispatch:
 
 permissions:

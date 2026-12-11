@@ -12,7 +12,7 @@ import json
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 
-POLL_HOURS = (1, 5, 8, 9, 10, 11, 14, 19)
+POLL_HOURS = tuple(range(24))
 POLL_MINUTE = 15
 
 
