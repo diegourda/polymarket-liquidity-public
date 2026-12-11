@@ -1,10 +1,10 @@
 {
- "config_hash": "3bbed1ec25651d72e415ff56e524700903b2fa6a707c343805259ce409662db0",
- "created_at_utc": "2026-12-08T20:30:24Z",
- "environment_lock_hash": "d619386728137a9cd080951d8298fa3cde9c47f493321338c84ab8509f25ab1d",
+ "config_hash": "14ee3acc9652e20fa3f5bb75cd6f9ec990f4332adf4073c37ed6c1bbbd515762",
+ "created_at_utc": "2026-12-11T10:22:11Z",
+ "environment_lock_hash": "ef9539fe18ccc2b7b42af635f170fd9476c29b94cd24ae0dd3855c0451ff2303",
  "estimand": "Unweighted mean over event windows of treated-minus-comparator mean changes from the last pre-change watcher snapshot to the 60-minute post-detection capture (synthetic data)",
  "estimator": "unweighted mean of window contrasts (pmliq.stacked_event_study)",
- "git_commit": "e0c518d3df4950dc5fa508aae306dddae7a50ad2",
+ "git_commit": "8c1f49430e49369344b55eff8a2d5c1da19daa46",
  "git_dirty": true,
  "inference": "95% percentile cluster bootstrap, 10000 replicates, seed 20261127",
  "input_manifests": [],
@@ -34,8 +34,8 @@
   "monte_carlo": 20261208,
   "synthetic": 20261208
  },
- "research_plan_version": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md@sha256:c13efbd7a77e4aa7b0306a20fd34adb46167e640973ad1884001f46e2f2688cd",
- "run_id": "synthetic-2026-12-08T203024Z-3bbed1ec",
+ "research_plan_version": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md@sha256:dcabf5c46466625c61e4fbf7a46d475c8308793a63729ea47628824076fa5668",
+ "run_id": "synthetic-2026-12-11T102211Z-14ee3acc",
  "sample": "synthetic windows from scripts/run_stacked_event_study.py",
  "treatment_definition": "synthetic; no policy ledger"
 }
