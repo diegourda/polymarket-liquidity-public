@@ -270,13 +270,25 @@ def test_band_window_runs_to_band_end_capped_and_zero_outside():
 
     from pmliq import event_capture
 
-    template = json.loads(open("configs/event/reward-change.json").read())
+    template = dict(max_window_minutes=60, capture_band_utc=["08:00", "12:30"])
     at = lambda h, m: datetime(2026, 12, 3, h, m, 30, tzinfo=timezone.utc)  # noqa: E731
     assert event_capture.band_window(template, at(8, 15)) == 60
     assert event_capture.band_window(template, at(11, 15)) == 60
     assert event_capture.band_window(template, at(12, 10)) == 0
     assert event_capture.band_window(template, at(7, 59)) == 0
     assert event_capture.band_window(template, at(14, 15)) == 0
+
+
+def test_shipped_template_has_no_band_and_captures_at_every_hour():
+    from datetime import datetime, timezone
+
+    from pmliq import event_capture
+
+    template = json.loads(open("configs/event/reward-change.json").read())
+    assert template["capture_band_utc"] is None
+    for hour in range(24):
+        now = datetime(2026, 12, 12, hour, 16, 30, tzinfo=timezone.utc)
+        assert event_capture.band_window(template, now) == 60
 
 
 def test_trim_keeps_touch_levels_and_records_totals():
@@ -332,17 +344,19 @@ def test_paced_ceiling_spreads_capture_budget_over_the_month():
     )["allowed"]
 
 
-def test_watch_schedule_latest_slot_inband_offband_and_midnight():
+def test_watch_schedule_latest_slot_is_hourly_all_day_and_crosses_midnight():
     from datetime import datetime, timezone
 
     from pmliq import watch_schedule
 
     at = lambda h, m, day=3: datetime(2026, 12, day, h, m, tzinfo=timezone.utc)  # noqa: E731
     fmt = lambda dt: dt.isoformat().replace("+00:00", "Z")  # noqa: E731
-    assert fmt(watch_schedule.latest_slot(at(8, 14))) == "2026-12-03T05:15:00Z"
+    assert watch_schedule.POLL_HOURS == tuple(range(24))
+    assert fmt(watch_schedule.latest_slot(at(8, 14))) == "2026-12-03T07:15:00Z"
     assert fmt(watch_schedule.latest_slot(at(8, 15))) == "2026-12-03T08:15:00Z"
-    assert fmt(watch_schedule.latest_slot(at(12, 30))) == "2026-12-03T11:15:00Z"
-    assert fmt(watch_schedule.latest_slot(at(0, 10, day=4))) == "2026-12-03T19:15:00Z"
+    assert fmt(watch_schedule.latest_slot(at(12, 30))) == "2026-12-03T12:15:00Z"
+    assert fmt(watch_schedule.latest_slot(at(21, 40))) == "2026-12-03T21:15:00Z"
+    assert fmt(watch_schedule.latest_slot(at(0, 10, day=4))) == "2026-12-03T23:15:00Z"
 
 
 def test_watch_schedule_due_only_for_latest_unpolled_slot():
@@ -398,7 +412,7 @@ def test_backup_dispatcher_independently_retries_each_logical_watch_slot():
     cron = re.search(r"- cron: '([^']+)'", backup).group(1)
     minutes, hours = cron.split()[:2]
     assert minutes == "16,21,26"
-    assert hours == "1,5,8-11,14,19"
+    assert hours == "*"
     assert "-F 'inputs[force]=false'" in backup
     assert "-F return_run_details=true" in backup
     assert "reward-watch-chain.yml/dispatches" in backup
@@ -415,7 +429,8 @@ def test_watch_schedule_next_slot_rolls_within_and_across_days():
     fmt = lambda dt: dt.isoformat().replace("+00:00", "Z")  # noqa: E731
     assert fmt(watch_schedule.next_slot(at(8, 14))) == "2026-12-03T08:15:00Z"
     assert fmt(watch_schedule.next_slot(at(8, 15))) == "2026-12-03T09:15:00Z"
-    assert fmt(watch_schedule.next_slot(at(19, 15))) == "2026-12-04T01:15:00Z"
+    assert fmt(watch_schedule.next_slot(at(19, 15))) == "2026-12-03T20:15:00Z"
+    assert fmt(watch_schedule.next_slot(at(23, 15))) == "2026-12-04T00:15:00Z"
 
 
 def test_watch_chain_dispatches_startup_poll_and_hands_off():
@@ -498,3 +513,34 @@ def test_once_chain_runs_do_not_share_production_concurrency_group():
 
     chain = Path(".github/workflows/reward-watch-chain.yml").read_text()
     assert "reward-watch-chain-${{ inputs.once == true && 'once' || 'main' }}" in chain
+
+
+def test_raw_releases_are_per_utc_day_and_a_blocking_cap_alerts():
+    from pathlib import Path
+
+    watch = Path(".github/workflows/reward-watch.yml").read_text()
+    capture = Path(".github/workflows/capture.yml").read_text()
+    template = json.loads(Path("configs/event/reward-change.json").read_text())
+
+    store = watch.split("id: store", 1)[1].split("- name: Record the change", 1)[0]
+    assert 'tag="reward-baselines-${stamp:0:8}-raw"' in store
+    assert 'tag="reward-baselines-$(date' not in store
+    assert '["baseline_release_cap_bytes"]' in store
+    assert "if: steps.store.outputs.stored == 'false'" in store
+    assert "ALERT_TITLE" in store and "repos/$DATA_REPO/dispatches" in store
+
+    polls_a_day, bytes_a_poll, headroom = 24, 5_000_000, 4
+    assert (
+        template["baseline_release_cap_bytes"] >= headroom * polls_a_day * bytes_a_poll
+    )
+    assert template["raw_cap_bytes"] == 2_000_000_000
+
+    daily, monthly = (
+        '"reward-baselines-${stamp:0:8}-raw"',
+        '"reward-baselines-${stamp:0:6}-raw"',
+    )
+    assert f"for tag in {daily} {monthly}; do" in capture
+    assert capture.count("fetch_poll ") == 2
+    assert (
+        'export RELEASE_TAG="reward-change-captures-${BASH_REMATCH[1]}-raw"' in capture
+    )

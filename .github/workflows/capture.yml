@@ -60,15 +60,22 @@ jobs:
           echo "pilot_id=$pilot_id" >> "$GITHUB_OUTPUT"
           mkdir -p data/configs && cp "$RUNNER_TEMP/config.json" "data/configs/$pilot_id.json"
           if [ -n "$CHANGE_STAMP" ]; then
-            tag="reward-baselines-${CHANGE_STAMP:0:6}-raw"
             mkdir -p "$RUNNER_TEMP/event-input"
-            GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$tag" -R "$DATA_REPO" \
-              -p "changes-$CHANGE_STAMP.json.gz" -p "rewards-$CHANGE_STAMP.json.gz" \
-              --clobber -D "$RUNNER_TEMP/event-input"
+            fetch_poll() {
+              local stamp="$1" tag
+              shift
+              for tag in "reward-baselines-${stamp:0:8}-raw" "reward-baselines-${stamp:0:6}-raw"; do
+                if GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$tag" -R "$DATA_REPO" "$@" \
+                  --clobber -D "$RUNNER_TEMP/event-input"; then
+                  return 0
+                fi
+              done
+              echo "::error::No reward-baseline release holds the files of poll $stamp"
+              return 1
+            }
+            fetch_poll "$CHANGE_STAMP" -p "changes-$CHANGE_STAMP.json.gz" -p "rewards-$CHANGE_STAMP.json.gz"
             prev_stamp=$(python -c 'import gzip,json,sys; print(json.load(gzip.open(sys.argv[1], "rt"))["previous_fetched_at"].replace("-", "").replace(":", ""))' "$RUNNER_TEMP/event-input/changes-$CHANGE_STAMP.json.gz")
-            prev_tag="reward-baselines-${prev_stamp:0:6}-raw"
-            GH_TOKEN="$DATA_REPO_TOKEN" gh release download "$prev_tag" -R "$DATA_REPO" \
-              -p "rewards-$prev_stamp.json.gz" --clobber -D "$RUNNER_TEMP/event-input"
+            fetch_poll "$prev_stamp" -p "rewards-$prev_stamp.json.gz"
             roster_result=$(python -m pmliq.event_roster --data-dir data --pilot-id "$pilot_id" \
               --changes "$RUNNER_TEMP/event-input/changes-$CHANGE_STAMP.json.gz" \
               --current-rewards "$RUNNER_TEMP/event-input/rewards-$CHANGE_STAMP.json.gz" \
@@ -94,6 +101,9 @@ jobs:
         if: always() && steps.meta.outputs.pilot_id != ''
         run: |
           shard="${{ steps.meta.outputs.pilot_id }}"
+          if [[ "$shard" =~ -([0-9]{8})T[0-9]{4}Z ]]; then
+            export RELEASE_TAG="reward-change-captures-${BASH_REMATCH[1]}-raw"
+          fi
           tar -cf "$shard.tar" data
           python - "$shard" <<'PY'
           import hashlib, json, os, sys
@@ -122,7 +132,7 @@ jobs:
           PY
           GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$RELEASE_TAG" -R "$DATA_REPO" >/dev/null 2>&1 ||
             GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$RELEASE_TAG" -R "$DATA_REPO" --prerelease \
-              --title "Reward-change capture shards (private)" \
+              --title "Reward-change capture shards, $RELEASE_TAG (private)" \
               --notes "One tar per watcher-triggered window, each with a per-file SHA-256 manifest. Not for redistribution."
           GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$RELEASE_TAG" -R "$DATA_REPO" "$shard.tar" "$shard.json" --clobber
       - name: Open a devin-wake issue on failure

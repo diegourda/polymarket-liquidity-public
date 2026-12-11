@@ -15,12 +15,16 @@ from pathlib import Path
 
 
 def band_window(template, now, min_minutes=30):
-    """Minutes from ``now`` to the end of the UTC capture band, capped; 0 outside it."""
+    """Capture minutes allowed at ``now``; 0 means no capture.
+
+    Without a ``capture_band_utc`` every poll may dispatch a full window at any
+    hour. With a band the window runs to the band's end, capped, and is 0 outside it.
+    """
+    band = template.get("capture_band_utc")
+    if not band:
+        return template["max_window_minutes"]
     now = now.astimezone(timezone.utc).replace(second=0, microsecond=0)
-    start, end = (
-        now.replace(hour=int(v[:2]), minute=int(v[3:]))
-        for v in template["capture_band_utc"]
-    )
+    start, end = (now.replace(hour=int(v[:2]), minute=int(v[3:])) for v in band)
     if not start <= now < end:
         return 0
     minutes = min(

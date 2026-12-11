@@ -2,14 +2,14 @@ name: Watch liquidity-reward changes
 on:
   # GitHub scheduled runs are best-effort and can be delayed or skipped under
   # load. Wake often, then cheaply no-op unless the latest logical poll time
-  # (hourly at minute 15 in the 08:00-12:30 UTC capture band, plus four daily
-  # off-band baselines) is newer than the recovered watcher state. This gives
-  # every hourly slot repeated independent chances to run without multiplying
-  # expensive reward/book snapshots. Each real poll stores the reward table
-  # and one book snapshot per rewarded token in the private data repository as
-  # event-study baselines. A capture-eligible change inside the band dispatches
-  # capture.yml; because the public code repository does not consume billed
-  # Actions minutes, no monthly minute budget suppresses eligible captures.
+  # (hourly at minute 15, all day UTC) is newer than the recovered watcher
+  # state. This gives every hourly slot repeated independent chances to run
+  # without multiplying expensive reward/book snapshots. Each real poll stores
+  # the reward table and one book snapshot per rewarded token in the private
+  # data repository as event-study baselines. A capture-eligible change at any
+  # poll dispatches capture.yml; because the public code repository does not
+  # consume billed Actions minutes, no monthly minute budget suppresses
+  # eligible captures.
   # Only failures wake Devin. The snapshot is saved last, so a failed step
   # leaves the previous baseline and the next poll re-detects the change.
   schedule:
@@ -138,12 +138,17 @@ jobs:
           python pmliq/reward_watch.py --min-changed "$MIN_CHANGED" --raw-dir raw
           echo "alert=$(python -c 'import json;print(str(json.load(open("reward-report/result.json"))["alert"]).lower())')" >> "$GITHUB_OUTPUT"
           echo "capture=$(python -c 'import json;print(str(json.load(open("reward-report/result.json")).get("capture", False)).lower())')" >> "$GITHUB_OUTPUT"
-      - name: Store raw baselines in the monthly private release
+      - name: Store raw baselines in the day's private release
         id: store
         if: steps.final_due.outputs.due == 'true'
         run: |
-          tag="reward-baselines-$(date -u +%Y%m)-raw"
-          cap=$(python -c 'import json;print(json.load(open("configs/event/reward-change.json"))["raw_cap_bytes"])')
+          stamp=$(basename raw/rewards-*.json.gz .json.gz | sed 's/^rewards-//')
+          if ! [[ "$stamp" =~ ^[0-9]{8}T[0-9]{6}Z$ ]]; then
+            echo "::error::Unexpected reward snapshot stamp: $stamp"
+            exit 1
+          fi
+          tag="reward-baselines-${stamp:0:8}-raw"
+          cap=$(python -c 'import json;print(json.load(open("configs/event/reward-change.json"))["baseline_release_cap_bytes"])')
           python - raw <<'PY'
           import hashlib, json, sys
           from pathlib import Path
@@ -158,12 +163,12 @@ jobs:
           PY
           GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
             GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$tag" -R "$DATA_REPO" --prerelease \
-              --title "Reward baselines $(date -u +%Y-%m) (private)" \
+              --title "Reward baselines ${stamp:0:4}-${stamp:4:2}-${stamp:6:2} (private)" \
               --notes "Per-poll reward tables and public order-book snapshots for rewarded markets, each with a SHA-256 manifest. Not for redistribution."
           used=$(GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$tag" -R "$DATA_REPO" --json assets -q '[.assets[].size] | add // 0')
           new=$(du -cb raw/* | tail -1 | cut -f1)
           if [ $((used + new)) -gt "$cap" ]; then
-            echo "::warning::Monthly raw cap reached ($used bytes); baselines not stored"
+            echo "::warning::Daily baseline cap reached ($used bytes in $tag); baselines not stored"
             if compgen -G "raw/changes-*.json.gz" >/dev/null; then
               change=$(echo raw/changes-*.json.gz)
               stamp=$(basename "$change" .json.gz | sed 's/^changes-//')
@@ -176,14 +181,14 @@ jobs:
               files=[dict(name=change.name, bytes=change.stat().st_size,
                           sha256=hashlib.sha256(change.read_bytes()).hexdigest())],
               storage_decision="research/decisions/2026-11-21-post-pilot-raw-data-storage.md",
-              note="Monthly baseline cap prevented reward/book snapshot upload"),
+              note="Daily baseline cap prevented reward/book snapshot upload"),
               indent=1))
           PY
               changes_tag="reward-changes-$(date -u +%Y%m)-raw"
               GH_TOKEN="$DATA_REPO_TOKEN" gh release view "$changes_tag" -R "$DATA_REPO" >/dev/null 2>&1 ||
                 GH_TOKEN="$DATA_REPO_TOKEN" gh release create "$changes_tag" -R "$DATA_REPO" --prerelease \
                   --title "Reward change logs $(date -u +%Y-%m) (private)" \
-                  --notes "Fallback reward-change logs preserved when a monthly baseline release reaches its raw cap. Not for redistribution."
+                  --notes "Fallback reward-change logs preserved when a baseline release reaches its cap. Not for redistribution."
               GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$changes_tag" -R "$DATA_REPO" "$change" "$fallback"
               echo "::warning::Change log preserved in $changes_tag"
             fi
@@ -192,6 +197,28 @@ jobs:
             GH_TOKEN="$DATA_REPO_TOKEN" gh release upload "$tag" -R "$DATA_REPO" raw/*
             echo "stored=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Alert when the baseline cap blocks storage and captures
+        if: steps.store.outputs.stored == 'false'
+        env:
+          ALERT_TITLE: "Reward baseline cap reached: baselines not stored, captures not dispatched"
+          ALERT_BODY: "Raise baseline_release_cap_bytes or free the day's release. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          payload = {
+              "event_type": "devin-wake",
+              "client_payload": {
+                  "title": os.environ["ALERT_TITLE"],
+                  "body": os.environ["ALERT_BODY"],
+                  "source": "reward-watch",
+              },
+          }
+          Path(os.environ["RUNNER_TEMP"], "devin-wake-payload.json").write_text(json.dumps(payload))
+          PY
+          GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/dispatches" -X POST --input "$RUNNER_TEMP/devin-wake-payload.json"
       - name: Record the change and dispatch a capture window
         if: steps.watch.outputs.capture == 'true' && steps.store.outputs.stored == 'true'
         run: |
