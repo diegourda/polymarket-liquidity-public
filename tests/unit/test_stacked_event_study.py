@@ -1400,3 +1400,13 @@ def test_gated_groups_are_reported_when_primary_activated(synth):
         assert increase[name] == dict(status=ses.SUPPRESSED, markets=0, windows=0)
     walk(study["estimates"]["increase"])
     assert study["estimates"]["increase"]["spread"]["main"]["status"] == ses.SUPPRESSED
+    # Mixed gating: suppressed increases are reduced, activated cuts are not.
+    for outcome in ses.OUTCOMES:
+        for spec in ses.SPECS:
+            assert set(study["estimates"]["increase"][outcome][spec]) == (
+                SUPPRESSED_CELL_KEYS
+            )
+    assert "treated_events" in study["estimates"]["cut"]["cost_q100"]["main"]
+    groups = study["accounting"]["tokens"]["groups"]
+    assert set(groups["increase_treated"]) == SUPPRESSED_GROUP_KEYS
+    assert "post" in groups["cut_treated"] and "post" in groups["comparator"]
