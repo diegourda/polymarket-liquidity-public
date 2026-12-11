@@ -9,9 +9,11 @@ The [pre-unblinding decision record](decisions/2026-12-11-stacked-pre-unblinding
 3. No small-cluster correction is added.
 4. The 30-of-60-minute windows of 28–29 November fail the 75% support rule and are counted as non-contributing.
 5. Program-rule events get no estimate, which is recorded as a stated limitation.
-6. The resilience minimum applies per direction, each direction with its own comparator group. A suppressed direction prints window counts only.
+6. The resilience minimum applies per direction, each direction with its own comparator group.
 
-Each of the audit's 20 items is marked confirmed or changed. `pmliq/stacked_event_study.py` (now `stacked-event-study-v2`), the renderer and the tests implement rules 1, 2 and 6. The identification card gains an appended, dated clarifications section; no registered text or parameter changed. The regenerated synthetic dry run keeps the headline recovery unchanged (0.005 on C(100), 0.010 on spread) and flags the injected pre-trend. The real-data panel builder is the next step and needs independent review. One flagged pre-existing gap needs an owner decision first: while a direction is suppressed, fill and receipt counts, token cost-status counts and conditional cost support still print. Gate 0 and Gate 2 remain **OPEN**.
+A further owner amendment covers suppression. While a direction is suppressed or below the minimum, it prints only its status, window counts, screen market counts and pre-change cost support. Fill, receipt, depth-status, retained-exhaustion, post-change cost-support and resilience counts are blanked.
+
+Each of the audit's 20 items is marked confirmed or changed. `pmliq/stacked_event_study.py` (now `stacked-event-study-v2`), the renderer and the tests implement rules 1, 2 and 6. The identification card gains an appended, dated clarifications section; no registered text or parameter changed. The regenerated synthetic dry run keeps the headline recovery unchanged (0.005 on C(100), 0.010 on spread) and flags the injected pre-trend. The real-data panel builder is the next step and needs independent review. Gate 0 and Gate 2 remain **OPEN**.
 
 ## 8 December 2026 UTC — blind stacked estimator and synthetic dry run
 

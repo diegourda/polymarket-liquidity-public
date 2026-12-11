@@ -1108,7 +1108,7 @@ def test_resilience_minimum_is_per_direction_with_own_comparators():
     assert reverse["increase"]["status"] == "infeasible_descriptive_coverage_only"
 
 
-def test_suppressed_resilience_prints_window_counts_only():
+def test_suppressed_resilience_prints_screen_counts_only():
     windows = [f"C{k}" for k in range(8)]
     records = [resilience_record("treated", w, 3, "cut") for w in windows] + [
         resilience_record("comparator", w, 3) for w in windows
@@ -1117,7 +1117,7 @@ def test_suppressed_resilience_prints_window_counts_only():
     pair = suppressed["resilience"]["directions"]["cut"]
     assert pair["status"] == ses.SUPPRESSED
     for name in ("treated", "comparator"):
-        assert pair[name] == dict(status=ses.SUPPRESSED, windows=8)
+        assert pair[name] == dict(status=ses.SUPPRESSED, markets=8, windows=8)
     # The same groups print their outcome counts once the primary is activated.
     shown = ses._group_blocks(records, {"cut": True, "increase": False})
     block = shown["resilience"]["directions"]["cut"]["treated"]
@@ -1282,12 +1282,8 @@ def test_below_minimum_study_reports_counts_only(monkeypatch):
     assert cut["cost_q100"]["main"]["status"] == "below_registered_minimum"
     assert cut["spread"]["main"]["status"] == ses.SUPPRESSED
     assert cut["cost_q100"]["placebo"]["status"] == ses.SUPPRESSED
-    check = cut["cost_q100"]["placebo"]["placebo_check"]
-    assert check["interpretation"] == "not_evaluable"
-    assert cut["cost_q100"]["main"]["placebo_status"] == "not_evaluable"
     assert cut["spread"]["main"]["clusters"] >= 0
     rows = cut["cost_q100"]["main"]["window_contrasts"]
-    assert all("contributing" in r and r["n_comparators"] >= 0 for r in rows)
     assert any(r["contributing"] for r in rows)
     assert study["balance"]["status"] == "below_registered_minimum"
     for block in ("fills", "receipts"):
@@ -1296,16 +1292,87 @@ def test_below_minimum_study_reports_counts_only(monkeypatch):
             assert "window_equal_means" not in group
     for pair in study["resilience"]["directions"].values():
         assert pair["status"] == ses.SUPPRESSED
-        for name in ("treated", "comparator"):
-            assert set(pair[name]) == {"status", "windows"}
-            assert pair[name]["status"] == ses.SUPPRESSED
     assert study["resilience"]["directions"]["cut"]["treated"]["windows"] > 0
-    assert "resilience_" not in json.dumps(study["resilience"]["directions"])
-    assert study["accounting"]["tokens"]["fills_in_unsupported_token_windows"] > 0
     csv_rows = runner.window_contrast_rows(
         {"null": study, "effect": study, "pretrend": study}
     )
     assert all(r[8] is None and r[9] is None and r[10] is None for r in csv_rows)
+
+
+SUPPRESSED_CELL_KEYS = {
+    "status",
+    "clusters",
+    "meets_decision_target_40",
+    "window_contrasts",
+    "conditional_cost_support",
+}
+SUPPRESSED_GROUP_KEYS = {"status", "markets", "windows"}
+LEAKED_FIELDS = (
+    "fill_",
+    "fills_in_unsupported",
+    "receipt_n",
+    "resilience_",
+    "cost_status",
+    "retained_exhaustion",
+    '"post"',
+    "treated_events",
+    "n_treated",
+    "treated_mean",
+    "placebo_check",
+)
+
+
+def test_suppressed_direction_prints_only_status_window_and_screen_counts():
+    # Decision 2026-12-11 owner amendment: both directions below the minimum.
+    cfg = runner.SyntheticConfig(
+        contributing_windows=3,
+        cut_candidates=5,
+        increase_candidates=3,
+        comparator_candidates=18,
+        treated_family_sizes=(2, 2, 1),
+    )
+    specs = runner.build_window_specs(cfg)
+    windows = runner.build_windows(cfg, specs, "null")
+    study = ses.jsonable(ses.run_study(windows, synthetic=True, replicates=50))
+    tokens = study["accounting"]["tokens"]
+    for direction in ses.DIRECTIONS:
+        cells = study["estimates"][direction]
+        assert cells["cost_q100"]["main"]["status"] == "below_registered_minimum"
+        for outcome in ses.OUTCOMES:
+            for spec in ses.SPECS:
+                cell = cells[outcome][spec]
+                assert set(cell) == SUPPRESSED_CELL_KEYS
+                for row in cell["window_contrasts"]:
+                    assert set(row) == {"window_id", "contributing", "reason"}
+                pre_change = (
+                    {"prior", "baseline"} if spec == "placebo" else {"baseline"}
+                )
+                assert set(cell["conditional_cost_support"]) == pre_change
+        group = f"{direction}_treated"
+        resilience = study["resilience"]["directions"][direction]
+        assert set(resilience) == {"status", "treated", "comparator"}
+        for block in (
+            study["fills"]["groups"][group],
+            study["receipts"]["groups"][group],
+            tokens["groups"][group],
+            resilience["treated"],
+            resilience["comparator"],
+        ):
+            assert set(block) == SUPPRESSED_GROUP_KEYS
+            assert block["status"] == ses.SUPPRESSED and block["markets"] > 0
+    # Comparator fills, receipts and token measures follow the cut primary.
+    for block in (
+        study["fills"]["groups"]["comparator"],
+        study["receipts"]["groups"]["comparator"],
+        tokens["groups"]["comparator"],
+    ):
+        assert set(block) == SUPPRESSED_GROUP_KEYS
+    assert set(tokens) == {"baseline_status", "prior_status", "groups"}
+    text = json.dumps(
+        [study[k] for k in ("estimates", "fills", "receipts", "resilience")] + [tokens]
+    )
+    for field in LEAKED_FIELDS:
+        assert field not in text, field
 
 
 def test_gated_groups_are_reported_when_primary_activated(synth):
@@ -1330,6 +1397,6 @@ def test_gated_groups_are_reported_when_primary_activated(synth):
     increase = resilience["increase"]
     assert increase["status"] == ses.SUPPRESSED
     for name in ("treated", "comparator"):
-        assert increase[name] == dict(status=ses.SUPPRESSED, windows=0)
+        assert increase[name] == dict(status=ses.SUPPRESSED, markets=0, windows=0)
     walk(study["estimates"]["increase"])
     assert study["estimates"]["increase"]["spread"]["main"]["status"] == ses.SUPPRESSED

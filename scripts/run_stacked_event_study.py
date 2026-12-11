@@ -761,10 +761,18 @@ def observed_signature(accounting):
             role: {k: v for k, v in accounting["markets"][role].items()}
             for role in accounting["markets"]
         },
-        tokens={
-            k: accounting["tokens"][k]
-            for k in ("baseline_status", "prior_status", "post")
-        },
+        tokens=dict(
+            baseline_status=accounting["tokens"]["baseline_status"],
+            prior_status=accounting["tokens"]["prior_status"],
+            post={
+                key: sum(
+                    group["post"][key]
+                    for group in accounting["tokens"]["groups"].values()
+                    if "post" in group
+                )
+                for key in ("supported", "unsupported")
+            },
+        ),
         cells={
             key: accounting["cells"][key]
             for key in ("cut|cost_q100|main", "increase|cost_q100|main")
@@ -809,7 +817,7 @@ def recovery_check(expected, observed):
 
 
 def estimate(study, direction, outcome, spec):
-    return study["estimates"][direction][outcome][spec]["estimate"]
+    return study["estimates"][direction][outcome][spec].get("estimate")
 
 
 def difference(a, b):
@@ -872,8 +880,10 @@ def recovery_checks(studies, plan_diff, cfg):
     for scenario, study in studies.items():
         informational[scenario] = {
             spec: {
-                "estimate": study["estimates"]["cut"]["cost_q100"][spec]["estimate"],
-                "ci95": study["estimates"]["cut"]["cost_q100"][spec]["ci95"],
+                "estimate": study["estimates"]["cut"]["cost_q100"][spec].get(
+                    "estimate"
+                ),
+                "ci95": study["estimates"]["cut"]["cost_q100"][spec].get("ci95"),
             }
             for spec in ("main", "placebo")
         }
@@ -999,8 +1009,8 @@ def event_time_rows(scenarios):
             for outcome in ("cost_q100", "spread"):
                 placebo = estimates[direction][outcome]["placebo"]
                 main = estimates[direction][outcome]["main"]
-                neg = None if placebo["estimate"] is None else -placebo["estimate"]
-                ci = placebo["ci95"]
+                neg = None if placebo.get("estimate") is None else -placebo["estimate"]
+                ci = placebo.get("ci95")
                 rows.append(
                     (
                         SYNTHETIC_COLUMN,
@@ -1031,7 +1041,7 @@ def event_time_rows(scenarios):
                         "zero_by_construction",
                     )
                 )
-                ci = main["ci95"]
+                ci = main.get("ci95")
                 rows.append(
                     (
                         SYNTHETIC_COLUMN,
@@ -1040,7 +1050,7 @@ def event_time_rows(scenarios):
                         outcome,
                         1,
                         labels[1],
-                        csv_float(main["estimate"]),
+                        csv_float(main.get("estimate")),
                         csv_float(None if ci is None else ci[0]),
                         csv_float(None if ci is None else ci[1]),
                         main["clusters"],
@@ -1066,11 +1076,11 @@ def window_contrast_rows(studies):
                                 outcome,
                                 spec,
                                 row["window_id"],
-                                row["n_treated"],
-                                row["n_comparators"],
-                                csv_float(row["treated_mean"]),
-                                csv_float(row["comparator_mean"]),
-                                csv_float(row["contrast"]),
+                                row.get("n_treated"),
+                                row.get("n_comparators"),
+                                csv_float(row.get("treated_mean")),
+                                csv_float(row.get("comparator_mean")),
+                                csv_float(row.get("contrast")),
                             )
                         )
     return rows

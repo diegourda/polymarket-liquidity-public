@@ -110,12 +110,15 @@ def render_main(scenario, data):
             est, ci = estimate_cells(result)
             if direction == "increase":
                 label = label.replace(" (primary)", "")
-            flag = PLACEBO_FLAGS[result["placebo_status"]] if spec == "main" else ""
+            status = result.get("placebo_status")
+            flag = PLACEBO_FLAGS[status] if spec == "main" and status else ""
+            counts = [
+                intfmt(result[k]) if k in result else "---"
+                for k in ("treated_events", "treated_families", "comparator_events")
+            ]
             body.append(
                 f"{OUTCOME_NAMES[outcome]} & {label} & {est} & {ci} & "
-                f"{intfmt(result['clusters'])} & {intfmt(result['treated_events'])} & "
-                f"{intfmt(result['treated_families'])} & "
-                f"{intfmt(result['comparator_events'])} & {flag}\\\\"
+                f"{intfmt(result['clusters'])} & {' & '.join(counts)} & {flag}\\\\"
             )
     caption = (
         "Costs and spread are in price units per share, band depth in shares and "
@@ -124,7 +127,7 @@ def render_main(scenario, data):
         "snapshot to the 60-minute post-detection capture. Inference: 95\\% "
         f"percentile cluster bootstrap over windows, {intfmt(params['bootstrap_replicates'])} "
         f"replicates, seed {params['bootstrap_seed']}. Rows below the registered "
-        "minimum report counts only. Placebo: pre-poll placebo check of the same "
+        "minimum report window counts only. Placebo: pre-poll placebo check of the same "
         "direction and outcome; a fail downgrades that main row to descriptive "
         "evidence, and uninf. (main estimate zero or its CI includes zero) and "
         "n/e (not evaluable) are never a pass. Descriptive association, not a "
@@ -151,7 +154,9 @@ def render_balance(scenario, data):
         for outcome in ("cost_q100", "spread", "fillable_q100", "band_depth"):
             result = estimates[direction][outcome]["placebo"]
             est, ci = estimate_cells(result)
-            check = result["placebo_check"]
+            check = result.get("placebo_check") or dict(
+                ratio=None, ratio_to_estimate=None, interpretation="not_evaluable"
+            )
             body.append(
                 f"{OUTCOME_NAMES[outcome]} & {direction} & {est} & {ci} & "
                 f"{intfmt(result['clusters'])} & {fmt(check['ratio'], 2)} & "
@@ -235,13 +240,18 @@ def render_accounting(scenario, data):
         for reason, count in block["excluded_by_first_reason"].items():
             rows.append((f"Excluded {role}, first reason {tex(reason)}", intfmt(count)))
     tokens = acct["tokens"]
-    total = tokens["post"]["supported"] + tokens["post"]["unsupported"]
-    rows.append(
-        (
-            "Token-windows book-supported / total",
-            f"{intfmt(tokens['post']['supported'])} / {intfmt(total)}",
+    for name, group in tokens["groups"].items():
+        if "post" not in group:
+            rows.append((f"Token-windows, {tex(name)}", "suppressed"))
+            continue
+        post = group["post"]
+        rows.append(
+            (
+                f"Token-windows book-supported / total, {tex(name)}",
+                f"{intfmt(post['supported'])} / "
+                f"{intfmt(post['supported'] + post['unsupported'])}",
+            )
         )
-    )
     for stage in ("baseline_status", "prior_status"):
         rows.append(
             (
@@ -256,19 +266,23 @@ def render_accounting(scenario, data):
             f"{intfmt(stats['n'])}; {fmt(stats['min'], 1)} / {fmt(stats['median'], 1)} / {fmt(stats['max'], 1)}",
         )
     )
-    for stage in ("baseline", "post"):
-        share = tokens["retained_exhaustion_share"][stage]
-        rows.append(
-            (
-                f"Retained-depth exhaustion, {stage} (buy / sell)",
-                f"{fmt(share['buy'])} / {fmt(share['sell'])}",
+    for name, group in tokens["groups"].items():
+        if "retained_exhaustion_share" not in group:
+            continue
+        for stage in ("baseline", "post"):
+            share = group["retained_exhaustion_share"][stage]
+            rows.append(
+                (
+                    f"Retained-depth exhaustion, {stage}, {tex(name)} (buy / sell)",
+                    f"{fmt(share['buy'])} / {fmt(share['sell'])}",
+                )
             )
-        )
     body = [f"{label} & {value}\\\\" for label, value in rows]
     caption = (
         "Sample accounting for the synthetic run. Exclusions are counted by the "
         "first failing screen in the registered order; token-window support "
-        "follows the 75\\% scheduled-checkpoint rule."
+        "follows the 75\\% scheduled-checkpoint rule. Token measures of a "
+        "suppressed direction are not printed."
     )
     return table(
         "lr",

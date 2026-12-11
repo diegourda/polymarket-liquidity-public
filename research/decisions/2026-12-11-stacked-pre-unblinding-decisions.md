@@ -2,7 +2,7 @@
 
 **Mode:** pre-outcome analysis decision record. Written on 11 December 2026 UTC, **before any reward-change event outcome data were opened**. No real capture, watcher book, trade, fill, receipt, markout or recovery data were read, loaded or summarized for this record or its code change. Its only inputs are the registered identification card, earlier decision and audit records, the estimator code and tests, synthetic dry-run outputs, operational capture metadata already recorded in this repository (window lengths and stop reasons), and the review thread of PR #26. Every number in this record is either a registered parameter, a design or simulation figure from an earlier audit, or a **SYNTHETIC / BLIND DRY RUN** value.
 
-**Disposition:** the six rules below are owner choices, given in the task brief of 11 December 2026. This record states each one, the options considered, the rule as implemented, its rationale and the exact code and test change. Later the same day, after an adversarial review and still before any outcome data were opened, the owner tightened rule 1 and required suppressed resilience blocks to print window counts only (rule 6). Both amendments are folded into the rules below and marked where they apply. Gate 0 and Gate 2 remain **OPEN**. This record authorizes no outcome read and makes no claim about Polymarket.
+**Disposition:** the six rules below are owner choices, given in the task brief of 11 December 2026. This record states each one, the options considered, the rule as implemented, its rationale and the exact code and test change. Later the same day, after an adversarial review and still before any outcome data were opened, the owner made three amendments. Rule 1 was tightened. Suppressed resilience blocks were limited to window counts (rule 6). Then everything a suppressed or below-minimum direction prints was limited to its status, window counts, screen market counts and pre-change cost support (owner amendment A, after rule 6). All three are folded in and marked where they apply. Gate 0 and Gate 2 remain **OPEN**. This record authorizes no outcome read and makes no claim about Polymarket.
 
 **Registered parameters are unchanged.** These stay as registered in the [27 November identification card](../identification_cards/2026-11-27-stacked-reward-change-event-study.md) and the [40-window target decision](2026-12-02-stacked-target-40-windows.md):
 
@@ -38,9 +38,10 @@ The brief also listed `research/decisions/2026-11-27-stacked-reward-change-event
 | 3 | Small-cluster correction | None is added. The registered percentile cluster bootstrap is kept. | none |
 | 4 | Short windows | The 28–29 November windows (30 of 60 minutes) fail the 75% support rule. They are excluded and counted in sample accounting. | none (already implemented and tested) |
 | 5 | Program-rule events | There is no separate estimate. Frozen rosters never include them. This is a stated limitation and a possible future study. | none (existing `program_rule` block) |
-| 6 | Resilience minimum | The minimum applies per direction, each with its own comparator group. A suppressed direction prints window counts only. Resilience stays secondary and descriptive. | `_group_blocks`, `_resilience_block`; `resilience.directions` |
+| 6 | Resilience minimum | The minimum applies per direction, each with its own comparator group. A suppressed direction prints screen counts only (amendment A). Resilience stays secondary and descriptive. | `_group_blocks`, `_resilience_block`; `resilience.directions` |
+| A | Suppressed-direction output (owner amendment) | A suppressed or below-minimum direction prints only its status, window counts, screen market counts and pre-change cost support. | `_suppressed_cell`, `_screen_counts`; per-group `accounting.tokens` |
 
-The pipeline version is bumped from `stacked-event-study-v1` to `stacked-event-study-v2` because rules 1, 2 and 6 change estimator output.
+The pipeline version is bumped from `stacked-event-study-v1` to `stacked-event-study-v2` because rules 1, 2 and 6 and amendment A change estimator output.
 
 ## Rule 1 — placebo threshold
 
@@ -230,7 +231,7 @@ A second inferential procedure would add a forking path without a measured need 
 **Rule.**
 
 1. **Groups.** For each direction separately, the treated group is the eligible treated markets of that direction. Its comparator group is the eligible comparators in the windows that hold at least one eligible treated market of that direction. Resilience groups are not restricted to windows that contribute to the primary contrast; that matches the shipped treated-group definition.
-2. **Primary gate first.** The direction's primary C(100) gate still applies first. If that primary contrast is not activated, both blocks are `suppressed_primary_below_registered_minimum` and print only `status` and `windows`. `windows` is the number of windows holding the group's eligible markets, a screen-derived count. *(Amended by the owner on 11 December 2026.)* Episode, depletion, recovery, censoring and recovery-by-120 s counts are post-change outcomes. While the direction is accumulating, the [40-window decision](2026-12-02-stacked-target-40-windows.md) (consequence 2) allows only window counts, so these are blanked. The shipped code and the first draft of this PR still printed them.
+2. **Primary gate first.** The direction's primary C(100) gate still applies first. If that primary contrast is not activated, both blocks are `suppressed_primary_below_registered_minimum` and print only `status`, `markets` and `windows`: the screen-derived counts of the group's eligible markets and of their windows. *(Amended by the owner on 11 December 2026: first to window counts only, then to the screen counts of amendment A.)* Episode, depletion, recovery, censoring and recovery-by-120 s counts are post-change outcomes. While the direction is accumulating, the [40-window decision](2026-12-02-stacked-target-40-windows.md) (consequence 2) allows only window counts, so these are blanked. The shipped code and the first draft of this PR still printed them.
 3. **Minimum.** Otherwise, the treated group and the comparator group must each have at least 20 eligible depleted episodes across at least 8 distinct windows. If so, the pair is `activated` and gains:
    - window-equal depletion and censored shares;
    - interval-censored recovery-time quartiles.
@@ -252,10 +253,99 @@ A second inferential procedure would add a forking path without a measured need 
   - the comparator groups follow each direction's windows (8 vs 2 markets);
   - increases with 60 episodes in only 2 windows stay infeasible without vetoing cuts;
   - an unactivated increase primary suppresses only increases.
-- `test_gated_groups_are_reported_when_primary_activated`: this is the PR #26 cut-only fixture. The cut pair is now `activated` with magnitudes, and the suppressed increase blocks are exactly `{status, windows: 0}`.
-- `test_suppressed_resilience_prints_window_counts_only`: with the cut primary suppressed, both cut blocks are exactly `{status, windows}`. The same groups print their episode, recovered and recovery-by-120 s counts once the primary is activated.
-- `test_below_minimum_study_reports_counts_only`: both direction pairs are suppressed, every block holds only `status` and `windows`, and no `resilience_*` count appears.
+- `test_gated_groups_are_reported_when_primary_activated`: this is the PR #26 cut-only fixture. The cut pair is now `activated` with magnitudes, and the suppressed increase blocks are exactly `{status, markets: 0, windows: 0}`.
+- `test_suppressed_resilience_prints_screen_counts_only`: with the cut primary suppressed, both cut blocks are exactly `{status, markets, windows}`. The same groups print their episode, recovered and recovery-by-120 s counts once the primary is activated.
+- `test_below_minimum_study_reports_counts_only`: both direction pairs are suppressed. The exact suppressed keys are checked by amendment A's test.
 - `test_resilience_activation_needs_twenty_episodes_in_eight_windows`: unchanged thresholds, now on a treated/comparator pair.
+
+## Owner amendment A — what a suppressed direction prints
+
+**Amendment.** Owner instruction of 11 December 2026, made still before any outcome data were opened. It closes the open item recorded in the second draft of this record.
+
+**Question.** What may a direction print while it is suppressed or below the registered minimum, that is, while its primary C(100) contrast is not activated?
+
+- The card says to "report collection and eligibility coverage only".
+- During accumulation, the [40-window decision](2026-12-02-stacked-target-40-windows.md) (consequence 2) allows only counts of dispatched, skipped, failed-screen and contributing windows.
+- A synthetic below-minimum study showed the output still printing trade and fill counts, receipt counts, per-checkpoint depth status counts, retained-exhaustion shares, post-change cost support, and per-window counts of markets with defined values.
+
+**Options considered.**
+
+- *(a) Keep every collection-coverage count* (the card's wording). Rejected: several of those counts are outcome-derived, such as depth status and defined-value counts.
+- *(b) Window counts only.* Rejected: pre-change cost support feeds eligibility.
+- *(c) Status, window counts, screen market counts and pre-change cost support* (chosen by the owner).
+
+**Rule.**
+
+1. **Scope.** The rule covers every output of a direction whose primary C(100) contrast is not activated. The primary cell's status is then `below_registered_minimum` and every other cell's is `suppressed_primary_below_registered_minimum`. Covered outputs:
+   - the direction's 16 estimate cells;
+   - its treated groups in the fill, receipt, resilience and token blocks;
+   - its resilience comparator group;
+   - while the cut primary is not activated, the comparator groups of the fill, receipt and token blocks (comparator descriptives follow the cut primary; audit item 5).
+
+   A below-minimum cell inside an activated direction is unchanged, because that direction's outcomes are already being read.
+2. **What prints.**
+   - Each estimate cell prints `status`, `clusters` (contributing windows) and `meets_decision_target_40`. It also prints `window_contrasts` rows reduced to `window_id`, `contributing` and `reason`, and `conditional_cost_support` reduced to its pre-change periods: baseline, or prior and baseline for the placebo.
+   - Each group block prints `status`, `markets` and `windows`: the count of screened-eligible markets the group holds and the count of their windows.
+3. **What is blanked.**
+   - trade and fill counts, including fills in unsupported token-windows;
+   - receipt counts;
+   - per-checkpoint depth status counts;
+   - retained-exhaustion shares;
+   - post-change cost support;
+   - resilience counts;
+   - token-window support counts;
+   - every count of markets with a defined value: `treated_events`, `treated_families`, `comparator_events`, `comparators_per_window`, the per-window `n_treated` and `n_comparators`, and the activation values;
+   - the placebo check, which is not evaluable anyway.
+4. **Reading made by this record (conservative).** Only pre-change cost support was excepted. Baseline depth-status counts and baseline retained-exhaustion shares are therefore blanked too, although they are pre-change.
+5. **Still printed: study-level fields, pooled across directions** *(reading made by this record; the owner may narrow it).*
+   - window accounting;
+   - each cell's contributing windows and non-contributing reasons;
+   - market counts from the non-outcome screens (`accounting.markets`, program-rule counts);
+   - baseline and prior snapshot availability (`baseline_status`, `prior_status`: missing, wrong poll, timing unknown or inconsistent, invalid state, ok);
+   - baseline contamination timing;
+   - whether receipt columns are present.
+
+   These come from the screens or from snapshot metadata, or describe data availability. None is a post-change outcome. The baseline `invalid_state` count does read pre-change book validity. It is kept for the same reason as pre-change cost support: it is pre-change and feeds eligibility.
+6. **Schema.**
+   - Token accounting is now `accounting.tokens.{baseline_status, prior_status, groups.{cut_treated, increase_treated, comparator}}`.
+   - Token-window support, depth status counts, retained-exhaustion shares and fills in unsupported token-windows move into the group blocks.
+   - When suppressed, the fill, receipt, resilience and token group blocks all print the same three keys.
+
+**Reason.**
+
+- The rule follows the 2 December rule (window counts only while accumulating). It also keeps what the eligibility screens and pre-change cost support need.
+- Counts of markets with defined values are not screen counts. For C(100), a market's value is undefined when post-change depth is insufficient, so those counts carry post-change information.
+
+**Code.**
+
+*`pmliq/stacked_event_study.py`*
+- New helpers: `_groups`, `_gate` and `_screen_counts`.
+- `_suppressed_cell` is applied to every cell of a suppressed direction once all its cells are evaluated, so the placebo restriction still reads the full main rows.
+- `_group_blocks` adds counts and means only for reported groups. `_pick` and `_resilience_block` print screen counts when suppressed.
+- `_token_accounting` and `_token_measures` work per group.
+
+*`scripts/run_stacked_event_study.py`*
+- Reads cells with `.get`.
+- Sums group token support for the injection-plan check.
+
+*`scripts/render_event_study_tables.py`*
+- Suppressed rows show "---" for the defined-value counts.
+- The accounting table lists token support and retained exhaustion per reported group.
+
+**Test.** `test_suppressed_direction_prints_only_status_window_and_screen_counts` runs a three-window synthetic study with both directions below the minimum and checks that:
+
+- every cell of both directions holds exactly the five keys above;
+- every row holds exactly `window_id`, `contributing` and `reason`;
+- cost support holds only its pre-change periods;
+- every treated, comparator and resilience group holds exactly `status`, `markets` and `windows`;
+- token accounting holds only pooled availability plus the groups;
+- none of the blanked field names appears.
+
+Mutation checks (not committed) confirmed that each of these fails the test: skipping the cell reduction, or printing token measures, fill/receipt counts or resilience counts for a suppressed group. Three existing tests were updated for the new schema:
+
+- `test_below_minimum_study_reports_counts_only`;
+- `test_gated_groups_are_reported_when_primary_activated`;
+- `test_suppressed_resilience_prints_screen_counts_only`, renamed from `..._window_counts_only`.
 
 ## Other implementation readings in the dry-run audit
 
@@ -267,7 +357,7 @@ Each of the 20 "Decisions needed before unblinding" in the [dry-run audit](../au
 | 2. Placebo threshold | `requires_decision_record`. | **Changed by this record** (rule 1). |
 | 3. Placebo sample | All stability-screened markets with defined L−1, L, in all dispatched windows. | **Changed by this record** (rule 2): main-contrast windows only. The within-window market set is confirmed as implemented. |
 | 4. Per-outcome samples | The 8-comparator rule and activation minimums are evaluated per (direction, outcome, specification). Composition can differ across outcomes and is reported. | **Confirmed as implemented.** Rules 1 and 2 are also per outcome. |
-| 5. Suppression below minimum | If a direction's primary C(100) contrast is below minimum, all of that direction's other estimates and descriptive magnitudes are suppressed. Comparator descriptives follow the cut primary. | **Confirmed as implemented** for estimates and for the fill and receipt blocks. **Changed by this record** for resilience only: each direction's comparator group follows that direction's primary (rule 6). Increase-window comparator resilience can therefore be described when the increase primary is activated and the cut primary is not. A suppressed direction's resilience blocks now print only window counts (owner amendment). Other post-capture counts still printed while suppressed are an open item (see Limits). |
+| 5. Suppression below minimum | If a direction's primary C(100) contrast is below minimum, all of that direction's other estimates and descriptive magnitudes are suppressed. Comparator descriptives follow the cut primary. | **Confirmed as implemented** for estimates and for the fill and receipt blocks. **Changed by this record.** Each direction's resilience comparator group follows that direction's primary (rule 6), so increase-window comparator resilience can be described when the increase primary is activated and the cut primary is not. Under owner amendment A, a suppressed or below-minimum direction prints only its status, window counts, screen market counts and pre-change cost support. Comparator fill, receipt and token blocks still follow the cut primary. |
 | 6. Incomplete lifecycle screens | An incomplete screen on any rostered market blocks activation of every cell that window contributes to. | **Confirmed as implemented.** |
 | 7. Both tokens required | A market value needs both tokens defined. | **Confirmed as implemented.** |
 | 8. Cost support | No minimum conditional cost support per token-window; one defined checkpoint per side suffices. Support is reported per cell over that cell's own sample. | **Confirmed as implemented.** |
@@ -349,17 +439,11 @@ Under the first draft, 14 of these 24 cells were different:
 
 The rule's effect shows in the cut-only test fixture: the cut pair is now activated, where before the absent increase sample suppressed it.
 
+**What changed: amendment A.** In the full dry run both directions are activated, so nothing is suppressed. Estimates, placebo checks, fills, receipts, resilience and the injection-plan check are unchanged. Token accounting is now reported per group, so the sample-accounting tables list token-window support and retained-depth exhaustion separately for cut treated, increase treated and comparator markets instead of pooled.
+
 ## Limits and review independence
 
 - These rules settle implementation readings only. They do not close Gate 0 or Gate 2 and do not authorize unblinding. Lifecycle, news and interference screens, data rights and the builder's independent review are still required before any outcome read.
 - The owner made the six choices. The agent wrote this record and the code in one session and also reviewed them, so independence is limited (AGENTS.md §1). A second agent instance in the same session, which did not write the code, ran a read-only adversarial review. It found no blocker. Its design objections to rules 1, 2 and 6 are recorded as known limits above, and its schema finding led to the main cell's `placebo_status`. That review is not an independent human review. An independent reviewer should check the rules against the card before the builder PR.
-- **Resolved by owner amendment:** while a direction is suppressed, its resilience blocks now print window counts only (rule 6).
-- **Open item for the owner, not changed here.** These were checked on a synthetic below-minimum study. While a direction is suppressed, the output still prints other post-capture information, all pre-existing:
-  - the fill and receipt groups' `counts`: trades in window (`fill_n`), prevailing and horizon matches, censoring, receipt matches and fee rows;
-  - `accounting.tokens.cost_status`: per-checkpoint counts of fillable versus insufficient displayed or retained depth, at baseline and post. A Q=100 fillability share can be computed from these.
-  - `accounting.tokens.retained_exhaustion_share`;
-  - `accounting.tokens.fills_in_unsupported_token_windows`;
-  - every cell's `conditional_cost_support`, including post-state support.
-
-  Token availability and support counts, per-window treated and comparator counts, and window accounting are collection coverage. The 2 December decision, read literally, allows only window counts during accumulation. A dated pre-outcome decision should settle which of the items above may print before the real-data builder runs on captures.
+- **Resolved by owner amendment A:** a suppressed or below-minimum direction prints only its status, window counts, screen market counts and pre-change cost support. The pooled, non-outcome fields it leaves printed are listed in that amendment's item 5; the owner may narrow them.
 - Rule 1's margins are calibrated to the main interval and main estimate, not to the placebo's own noise. Its false-failure rate under a true null is **UNKNOWN** for real data.

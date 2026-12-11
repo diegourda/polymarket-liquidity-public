@@ -101,6 +101,7 @@ If the placebo contrast shows economically meaningful pre-existing divergence, t
 3. **Inference.** No small-cluster correction is added; the registered percentile cluster bootstrap is the only interval.
 4. **Short windows.** Windows that stopped after 30 of 60 minutes fail the 75% checkpoint-support rule under the 60-minute denominator. They are excluded and counted in sample accounting.
 5. **Program-rule events.** Frozen rosters never include them, so this study reports no separate program-rule estimate. That gap is a stated limitation.
-6. **Resilience minimum.** The 20-episode / 8-window minimum applies per direction, each direction with its own comparator group: the eligible comparators in that direction's windows. A suppressed direction prints window counts only. Resilience stays secondary and descriptive.
+6. **Resilience minimum.** The 20-episode / 8-window minimum applies per direction, each direction with its own comparator group: the eligible comparators in that direction's windows. While suppressed it prints only its screen counts (item 7). Resilience stays secondary and descriptive.
+7. **Below-minimum reporting.** While a direction's primary contrast is not activated, the direction prints only its status, window counts, market counts from the screens and pre-change cost support. Every post-change measure is blanked.
 
 Gate 0 and Gate 2 remain open.

@@ -1287,8 +1287,8 @@ def _program_rule_count(window: Window) -> int:
     return count
 
 
-def _group_blocks(records, primary_activated):
-    groups = {
+def _groups(records):
+    return {
         "cut_treated": [
             r for r in records if r["role"] == "treated" and r["direction"] == "cut"
         ],
@@ -1299,21 +1299,62 @@ def _group_blocks(records, primary_activated):
         ],
         "comparator": [r for r in records if r["role"] == "comparator"],
     }
+
+
+def _gate(name):
+    """Direction whose primary gates a group; comparator descriptives follow
+    the cut primary (dry-run audit item 5)."""
+    return "increase" if name == "increase_treated" else "cut"
+
+
+def _screen_counts(recs, reported):
+    """The only fields a suppressed group prints (decision 2026-12-11 owner
+    amendment): its status and the market and window counts of the
+    screened-eligible markets it holds."""
+    return dict(
+        status="reported" if reported else SUPPRESSED,
+        markets=len(recs),
+        windows=len({r["window_id"] for r in recs}),
+    )
+
+
+def _suppressed_cell(result):
+    """A cell of a suppressed or below-minimum direction (decision 2026-12-11
+    owner amendment): status, window counts and pre-change cost support only.
+    Counts of markets with defined values depend on post-change books and are
+    blanked with every post-change measure."""
+    return dict(
+        status=result["status"],
+        clusters=result["clusters"],
+        meets_decision_target_40=result["meets_decision_target_40"],
+        window_contrasts=[
+            dict(
+                window_id=r["window_id"],
+                contributing=r["contributing"],
+                reason=r["reason"],
+            )
+            for r in result["window_contrasts"]
+        ],
+        conditional_cost_support={
+            k: v
+            for k, v in result["conditional_cost_support"].items()
+            if k in ("prior", "baseline")
+        },
+    )
+
+
+def _group_blocks(records, primary_activated):
+    groups = _groups(records)
     descriptive = {}
     for name, recs in groups.items():
-        metric_keys = sorted({k for r in recs for k in r["metrics"]})
-        count_total = Counter()
-        for r in recs:
-            count_total.update(r["counts"])
-        gate = "increase" if name == "increase_treated" else "cut"
-        reported = primary_activated[gate]
-        block = dict(
-            status="reported" if reported else SUPPRESSED,
-            markets=len(recs),
-            windows=len({r["window_id"] for r in recs}),
-            counts=dict(sorted(count_total.items())),
-        )
+        reported = primary_activated[_gate(name)]
+        block = _screen_counts(recs, reported)
         if reported:
+            metric_keys = sorted({k for r in recs for k in r["metrics"]})
+            count_total = Counter()
+            for r in recs:
+                count_total.update(r["counts"])
+            block["counts"] = dict(sorted(count_total.items()))
             block["window_equal_means"] = _window_equal_means(recs, metric_keys)
         descriptive[name] = block
     fills = {n: _pick(b, "fill_") for n, b in descriptive.items()}
@@ -1388,13 +1429,13 @@ def _window_equal_means(recs, keys):
 def _resilience_block(recs, reported):
     """Resilience coverage of one group: episodes and distinct windows.
 
-    While the direction's primary is suppressed only the group's window count
-    is printed (decision 2026-12-02, consequence 2): episode, depletion,
-    recovery and censoring counts are post-change outcomes.
+    While the direction's primary is suppressed only its screen counts are
+    printed (decision 2026-12-02, consequence 2, and the 2026-12-11 owner
+    amendments): episode, depletion, recovery and censoring counts are
+    post-change outcomes.
     """
-    windows = len({r["window_id"] for r in recs})
     if not reported:
-        return dict(status=SUPPRESSED, windows=windows)
+        return _screen_counts(recs, reported)
     per_window = Counter()
     counts = Counter()
     for r in recs:
@@ -1405,9 +1446,7 @@ def _resilience_block(recs, reported):
         if eligible:
             per_window[r["window_id"]] += eligible
     return dict(
-        status="reported",
-        markets=len(recs),
-        windows=windows,
+        **_screen_counts(recs, reported),
         eligible_depleted_episodes=sum(per_window.values()),
         windows_with_eligible_episodes=len(per_window),
         counts=dict(sorted(counts.items())),
@@ -1439,13 +1478,15 @@ def resilience_status(groups: dict) -> str:
 
 
 def _pick(block, prefix):
-    counts = {k: v for k, v in block["counts"].items() if k.startswith(prefix)}
     out = dict(
         status=block["status"],
         markets=block["markets"],
         windows=block["windows"],
-        counts=counts,
     )
+    if "counts" in block:
+        out["counts"] = {
+            k: v for k, v in block["counts"].items() if k.startswith(prefix)
+        }
     if "window_equal_means" in block:
         out["window_equal_means"] = {
             k: v for k, v in block["window_equal_means"].items() if k.startswith(prefix)
@@ -1606,8 +1647,12 @@ def run_study(
                 ],
                 non_contributing_by_reason=dict(sorted(reasons.items())),
             )
+        if not primary_activated[direction]:
+            for outcome, specs in estimates[direction].items():
+                for spec, result in specs.items():
+                    specs[spec] = _suppressed_cell(result)
 
-    token_acct = _token_accounting(records)
+    token_acct = _token_accounting(records, primary_activated)
     contamination = [
         t["baseline"]["contamination_seconds"]
         for r in records
@@ -1684,8 +1729,31 @@ def _cost_support(by_window, rows, direction, spec="main"):
     return {p: t[0] / t[1] if t[1] else None for p, t in tallies.items()}
 
 
-def _token_accounting(records):
+def _token_accounting(records, primary_activated):
+    """Token accounting. Baseline and prior snapshot availability (pre-change,
+    feeds eligibility) is pooled; every measure from post-change books or
+    fills, and every depth status or exhaustion share, is reported per group
+    and blanked while that group's direction is suppressed (decision
+    2026-12-11 owner amendment)."""
     baseline, prior = Counter(), Counter()
+    for rec in records:
+        for token in rec["tokens"]:
+            baseline[token["baseline"]["status"]] += 1
+            prior[token["prior"]["status"]] += 1
+    groups = {}
+    for name, recs in _groups(records).items():
+        reported = primary_activated[_gate(name)]
+        groups[name] = _screen_counts(recs, reported)
+        if reported:
+            groups[name].update(_token_measures(recs))
+    return dict(
+        baseline_status=dict(sorted(baseline.items())),
+        prior_status=dict(sorted(prior.items())),
+        groups=groups,
+    )
+
+
+def _token_measures(records):
     supported = unsupported = 0
     unsupported_fills = 0
     cost_status = {
@@ -1698,8 +1766,6 @@ def _token_accounting(records):
     }
     for rec in records:
         for token in rec["tokens"]:
-            baseline[token["baseline"]["status"]] += 1
-            prior[token["prior"]["status"]] += 1
             if token["baseline"]["status"] == "ok":
                 for side in ("buy", "sell"):
                     status = token["baseline"][f"status_{side}"]
@@ -1721,8 +1787,6 @@ def _token_accounting(records):
                 unsupported_fills += post["n_fills_in_window"]
     return dict(
         fills_in_unsupported_token_windows=unsupported_fills,
-        baseline_status=dict(sorted(baseline.items())),
-        prior_status=dict(sorted(prior.items())),
         post=dict(supported=supported, unsupported=unsupported),
         cost_status={
             stage: {side: dict(sorted(c.items())) for side, c in sides.items()}
