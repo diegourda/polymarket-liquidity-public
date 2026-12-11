@@ -61,7 +61,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CARD_PATH = (
     "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md"
 )
-PIPELINE_VERSION = "stacked-event-study-v1"
+PIPELINE_VERSION = "stacked-event-study-v2"
+# Pre-unblinding readings of rules the card leaves open (placebo threshold and
+# sample, per-direction resilience minimum); recorded before any outcome read.
+DECISIONS_PATH = "research/decisions/2026-12-11-stacked-pre-unblinding-decisions.md"
 SYNTHETIC_LABEL = "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS"
 
 # Card "Event definition": 24-hour material-change exclusion before L and after t0.
@@ -100,6 +103,12 @@ NEAR_BOUNDARY_MID = (0.05, 0.95)
 RESILIENCE_RECOVERY_SECONDS = 120
 RESILIENCE_MIN_EPISODES = 20
 RESILIENCE_MIN_CLUSTERS = 8
+# Decision 2026-12-11 rule 1: the placebo threshold is half the width of the
+# main 95% CI for the same direction and outcome.
+PLACEBO_RULE = (
+    "fail if |placebo estimate| > half the width of the main 95% CI "
+    "(same direction and outcome)"
+)
 
 DIRECTIONS = ("cut", "increase")
 OUTCOMES = ("cost_q100", "spread", "fillable_q100", "band_depth")
@@ -1040,6 +1049,37 @@ def evaluate_cell(
     return out
 
 
+def placebo_check(placebo: dict, main: dict) -> dict:
+    """Decision 2026-12-11 rule 1: the pre-poll placebo fails when its absolute
+    estimate exceeds half the width of the main 95% CI for the same direction
+    and outcome; a failure downgrades that main contrast to descriptive
+    event-time evidence (card "Aggregation, inference and falsification").
+
+    ``ratio`` is |placebo| / half-width. Without both an activated placebo
+    estimate and an activated main interval the check is not evaluable, which
+    is never a pass.
+    """
+    out = dict(
+        rule=PLACEBO_RULE,
+        main_ci_half_width=None,
+        ratio=None,
+        passed=None,
+        interpretation="not_evaluable",
+    )
+    if placebo["estimate"] is None or main["ci95"] is None:
+        return out
+    half = (main["ci95"][1] - main["ci95"][0]) / 2
+    size = abs(placebo["estimate"])
+    passed = size <= half
+    out.update(
+        main_ci_half_width=half,
+        ratio=size / half if half > 0 else None,
+        passed=passed,
+        interpretation="pass" if passed else "fail_main_downgraded_to_descriptive",
+    )
+    return out
+
+
 # --------------------------------------------------------------------------
 # Study runner
 # --------------------------------------------------------------------------
@@ -1256,44 +1296,44 @@ def _group_blocks(records, primary_activated):
             counts=dict(sorted(count_total.items())),
         )
         if reported:
-            block["window_equal_means"] = {}
-            for key in metric_keys:
-                mean, n_windows = _window_equal_mean(
-                    recs, lambda r, k=key: r["metrics"].get(k)
-                )
-                block["window_equal_means"][key] = dict(value=mean, windows=n_windows)
-            bounds = [b for r in recs for b in r["recovery_bounds"]]
-            block["recovery_interval_seconds"] = _interval_quantiles(bounds)
+            block["window_equal_means"] = _window_equal_means(recs, metric_keys)
         descriptive[name] = block
     fills = {n: _pick(b, "fill_") for n, b in descriptive.items()}
     receipts = {n: _pick(b, "receipt_") for n, b in descriptive.items()}
     resilience = {}
-    for name, recs in groups.items():
-        per_window = Counter()
-        episodes = 0
-        for r in recs:
-            eligible = r["counts"].get("resilience_eligible_depleted", 0)
-            episodes += eligible
-            if eligible:
-                per_window[r["window_id"]] += eligible
-        picked = _pick(descriptive[name], "resilience_")
-        resilience[name] = dict(
-            status=descriptive[name]["status"],
-            eligible_depleted_episodes=episodes,
-            windows_with_eligible_episodes=len(per_window),
-            counts=picked["counts"],
+    for direction in DIRECTIONS:
+        treated = groups[f"{direction}_treated"]
+        windows = {r["window_id"] for r in treated}
+        # Decision 2026-12-11 rule 6: the minimum applies per direction; each
+        # direction's comparator group is the eligible comparators of the
+        # windows holding that direction's eligible treated markets.
+        pair = dict(
+            treated=treated,
+            comparator=[r for r in groups["comparator"] if r["window_id"] in windows],
         )
-    status = resilience_status(resilience)
-    # Pooled magnitudes need both the primary-cost gate and the resilience
-    # minimum (card "Resilience decision"); otherwise coverage counts only.
-    if status == "activated":
-        for name, block in resilience.items():
-            picked = _pick(descriptive[name], "resilience_")
-            if "window_equal_means" in picked:
-                block["window_equal_means"] = picked["window_equal_means"]
-                block["recovery_interval_seconds"] = descriptive[name][
-                    "recovery_interval_seconds"
-                ]
+        reported = primary_activated[direction]
+        blocks = {
+            name: _resilience_block(recs, reported) for name, recs in pair.items()
+        }
+        # Pooled magnitudes need both the direction's primary-cost gate and the
+        # resilience minimum (card "Resilience decision"); otherwise coverage
+        # counts only.
+        status = resilience_status(blocks) if reported else SUPPRESSED
+        if status == "activated":
+            for name, recs in pair.items():
+                keys = sorted(
+                    {
+                        k
+                        for r in recs
+                        for k in r["metrics"]
+                        if k.startswith("resilience_")
+                    }
+                )
+                blocks[name]["window_equal_means"] = _window_equal_means(recs, keys)
+                blocks[name]["recovery_interval_seconds"] = _interval_quantiles(
+                    [b for r in recs for b in r["recovery_bounds"]]
+                )
+        resilience[direction] = dict(status=status, **blocks)
     receipts_present = any(
         r["counts"].get("receipt_columns_present_tokens") for r in records
     )
@@ -1309,9 +1349,42 @@ def _group_blocks(records, primary_activated):
         ),
         resilience=dict(
             note="post-change descriptive only; no contrast, no confidence interval",
-            status=status,
-            groups=resilience,
+            rule=(
+                "per direction: >= 20 eligible depleted episodes across >= 8 "
+                "windows in the direction's treated group and in its comparator "
+                "group, on top of the direction's primary-cost gate"
+            ),
+            directions=resilience,
         ),
+    )
+
+
+def _window_equal_means(recs, keys):
+    out = {}
+    for key in keys:
+        mean, n_windows = _window_equal_mean(recs, lambda r, k=key: r["metrics"].get(k))
+        out[key] = dict(value=mean, windows=n_windows)
+    return out
+
+
+def _resilience_block(recs, reported):
+    """Resilience coverage of one group: episodes and distinct windows."""
+    per_window = Counter()
+    counts = Counter()
+    for r in recs:
+        counts.update(
+            {k: v for k, v in r["counts"].items() if k.startswith("resilience_")}
+        )
+        eligible = r["counts"].get("resilience_eligible_depleted", 0)
+        if eligible:
+            per_window[r["window_id"]] += eligible
+    return dict(
+        status="reported" if reported else SUPPRESSED,
+        markets=len(recs),
+        windows=len({r["window_id"] for r in recs}),
+        eligible_depleted_episodes=sum(per_window.values()),
+        windows_with_eligible_episodes=len(per_window),
+        counts=dict(sorted(counts.items())),
     )
 
 
@@ -1328,7 +1401,9 @@ def _interval_quantiles(bounds):
 
 def resilience_status(groups: dict) -> str:
     """Card "Resilience decision": each group needs 20 eligible depleted
-    episodes from 8 distinct windows, else coverage-only description."""
+    episodes from 8 distinct windows, else coverage-only description. Called
+    once per direction with its treated and comparator groups (decision
+    2026-12-11 rule 6)."""
     activated = all(
         g["eligible_depleted_episodes"] >= RESILIENCE_MIN_EPISODES
         and g["windows_with_eligible_episodes"] >= RESILIENCE_MIN_CLUSTERS
@@ -1421,6 +1496,18 @@ def run_study(
         primary_activated[direction] = False
         for outcome, spec in order:
             cells = []
+            # Decision 2026-12-11 rule 2: the placebo uses exactly the windows
+            # that contribute to the main contrast of the same direction and
+            # outcome (main is always evaluated before placebo in ``order``).
+            main_windows = (
+                {
+                    r["window_id"]
+                    for r in estimates[direction][outcome]["main"]["window_contrasts"]
+                    if r["contributing"]
+                }
+                if spec == "placebo"
+                else None
+            )
             for window in windows:
                 if not window.dispatched:
                     cells.append(
@@ -1430,6 +1517,13 @@ def run_study(
                 if spec == "excluding_legacy" and window.legacy_generic_roster:
                     cells.append(
                         WindowCell(window.window_id, (), (), True, "legacy_excluded")
+                    )
+                    continue
+                if main_windows is not None and window.window_id not in main_windows:
+                    cells.append(
+                        WindowCell(
+                            window.window_id, (), (), True, "not_in_main_contrast"
+                        )
                     )
                     continue
                 treated, comparators = [], []
@@ -1468,7 +1562,12 @@ def run_study(
                 by_window, result["window_contrasts"], direction, spec
             )
             if spec == "placebo":
-                result["placebo_interpretation"] = "requires_decision_record"
+                main_result = estimates[direction][outcome]["main"]
+                result["placebo_check"] = placebo_check(result, main_result)
+                # The downgrade acts on the main contrast, so it carries the flag.
+                main_result["placebo_status"] = result["placebo_check"][
+                    "interpretation"
+                ]
             estimates[direction][outcome][spec] = result
             reasons = Counter(
                 r["reason"] for r in result["window_contrasts"] if r["reason"]
