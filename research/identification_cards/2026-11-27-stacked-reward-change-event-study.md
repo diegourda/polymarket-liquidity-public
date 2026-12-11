@@ -105,3 +105,13 @@ If the placebo contrast shows economically meaningful pre-existing divergence, t
 7. **Below-minimum reporting.** While a direction's primary contrast is not activated, the direction prints only its status, window counts, market counts from the screens and pre-change cost support. Every post-change measure is blanked.
 
 Gate 0 and Gate 2 remain open.
+
+## Clarifications — 11 December 2026 UTC, sample close, inference, exclusions and stop rule
+
+*Appended after registration; the registered text above is unchanged.* Three further records of this date were written before any outcome data were opened and change no registered parameter. They control the details:
+
+1. **Sample close and inference.** The [sample-close and inference record](../decisions/2026-12-11-stacked-sample-close-and-inference.md) counts progress in contributing windows only. It sets the first read at 40 contributing cut windows on at least 20 UTC days. It adds a 95% interval clustered by UTC day as co-primary with the registered interval, and a contrast is called different from zero only when both exclude zero. The placebo margin of clarification 1 above uses the day-clustered interval. A sign-flip check is a labelled secondary report. Clarification 3 above no longer holds: the registered interval is still reported, but it is not the only interval.
+2. **Excluded windows.** The [owner decisions record](../decisions/2026-12-11-owner-decisions-collection-and-design.md) excludes the windows of 30 November 09:55 UTC and 4 December 08:45 UTC, and every window whose bracket shows the total displayed rate over all rewarded markets changing by 25% or more. The named windows are listed in `configs/stacked/window_exclusions.json`.
+3. **Stop rule.** The [stop rule](../decisions/2026-12-11-stacked-stop-rule.md) ends collection for this study on 5 February 2027 unless it then holds at least 24 contributing cut windows, on at least 12 UTC days, in at least 8 Gamma event families. An interim check on 8 January 2027 stops it early below 8 windows or 5 days.
+
+Gate 0 and Gate 2 remain open.

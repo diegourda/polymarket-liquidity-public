@@ -1,0 +1,2191 @@
+{
+ "always_listed": {
+  "markets": 5657,
+  "moved_in_quarter_of_pairs_share": 0.034117023157150435,
+  "never_moved_share": 0.692062930882093,
+  "poll_pairs": 46
+ },
+ "as_of": "2026-12-11T14:15:17Z",
+ "batches": [
+  {
+   "L": "2026-11-27T18:13:25Z",
+   "band": "out",
+   "clean_cuts": 14,
+   "gross_cut": 9368,
+   "large_cuts": 86,
+   "t0": "2026-11-27T22:44:23Z",
+   "width_minutes": 271
+  },
+  {
+   "L": "2026-11-29T21:47:46Z",
+   "band": "in",
+   "clean_cuts": 175,
+   "gross_cut": 41758,
+   "large_cuts": 257,
+   "t0": "2026-11-30T09:54:36Z",
+   "width_minutes": 727
+  },
+  {
+   "L": "2026-12-01T04:44:45Z",
+   "band": "out",
+   "clean_cuts": 10,
+   "gross_cut": 13151,
+   "large_cuts": 98,
+   "t0": "2026-12-01T18:35:36Z",
+   "width_minutes": 831
+  },
+  {
+   "L": "2026-12-02T20:48:41Z",
+   "band": "out",
+   "clean_cuts": 15,
+   "gross_cut": 21415,
+   "large_cuts": 178,
+   "t0": "2026-12-03T14:42:56Z",
+   "width_minutes": 1074
+  },
+  {
+   "L": "2026-12-04T17:28:24Z",
+   "band": "out",
+   "clean_cuts": 36,
+   "gross_cut": 11737,
+   "large_cuts": 103,
+   "t0": "2026-12-05T00:07:44Z",
+   "width_minutes": 399
+  },
+  {
+   "L": "2026-12-06T19:15:15Z",
+   "band": "out",
+   "clean_cuts": 95,
+   "gross_cut": 14110,
+   "large_cuts": 151,
+   "t0": "2026-12-07T01:15:17Z",
+   "width_minutes": 360
+  },
+  {
+   "L": "2026-12-07T14:15:22Z",
+   "band": "out",
+   "clean_cuts": 26,
+   "gross_cut": 10686,
+   "large_cuts": 82,
+   "t0": "2026-12-07T20:21:15Z",
+   "width_minutes": 366
+  },
+  {
+   "L": "2026-12-09T14:15:19Z",
+   "band": "out",
+   "clean_cuts": 56,
+   "gross_cut": 14418,
+   "large_cuts": 131,
+   "t0": "2026-12-09T19:15:18Z",
+   "width_minutes": 300
+  },
+  {
+   "L": "2026-12-09T19:15:18Z",
+   "band": "out",
+   "clean_cuts": 10,
+   "gross_cut": 10298,
+   "large_cuts": 67,
+   "t0": "2026-12-10T01:15:18Z",
+   "width_minutes": 360
+  }
+ ],
+ "brackets": {
+  "by_band": {
+   "in": {
+    "clean_cut": 8,
+    "clean_increase": 1,
+    "large_cut": 700,
+    "large_increase": 655,
+    "pairs": 20
+   },
+   "out": {
+    "clean_cut": 201,
+    "clean_increase": 20,
+    "large_cut": 1169,
+    "large_increase": 1091,
+    "pairs": 17
+   }
+  },
+  "pairs": 37,
+  "rows": [
+   {
+    "band": "out",
+    "bracket": "19:15 -> 01:15",
+    "clean_cut": 105,
+    "clean_increase": 7,
+    "large_cut": 331,
+    "large_increase": 313,
+    "pairs": 4
+   },
+   {
+    "band": "out",
+    "bracket": "01:15 -> 05:15",
+    "clean_cut": 7,
+    "clean_increase": 1,
+    "large_cut": 304,
+    "large_increase": 291,
+    "pairs": 5
+   },
+   {
+    "band": "in",
+    "bracket": "05:15 -> 08:15",
+    "clean_cut": 2,
+    "clean_increase": 0,
+    "large_cut": 203,
+    "large_increase": 250,
+    "pairs": 5
+   },
+   {
+    "band": "in",
+    "bracket": "08:15 -> 09:15",
+    "clean_cut": 4,
+    "clean_increase": 0,
+    "large_cut": 178,
+    "large_increase": 145,
+    "pairs": 5
+   },
+   {
+    "band": "in",
+    "bracket": "09:15 -> 10:15",
+    "clean_cut": 1,
+    "clean_increase": 1,
+    "large_cut": 152,
+    "large_increase": 117,
+    "pairs": 5
+   },
+   {
+    "band": "in",
+    "bracket": "10:15 -> 11:15",
+    "clean_cut": 1,
+    "clean_increase": 0,
+    "large_cut": 167,
+    "large_increase": 143,
+    "pairs": 5
+   },
+   {
+    "band": "out",
+    "bracket": "11:15 -> 14:15",
+    "clean_cut": 2,
+    "clean_increase": 10,
+    "large_cut": 225,
+    "large_increase": 207,
+    "pairs": 4
+   },
+   {
+    "band": "out",
+    "bracket": "14:15 -> 19:15",
+    "clean_cut": 87,
+    "clean_increase": 2,
+    "large_cut": 309,
+    "large_increase": 280,
+    "pairs": 4
+   }
+  ]
+ },
+ "category_match": {
+  "comparator_slots": 880,
+  "matched": 91,
+  "windows": 22,
+  "windows_without": 9
+ },
+ "dispatch": {
+  "by_status": {
+   "completed": 20,
+   "skipped_at_freeze": 7,
+   "stopped_early": 2
+  },
+  "excluded": {
+   "receipt_validation_read": 1,
+   "venue_wide_cut": 1
+  },
+  "legacy": 3,
+  "regular_by_status": {
+   "completed": 17,
+   "skipped_at_freeze": 7
+  },
+  "regular_capture_step_minutes": {
+   "max": 59.15,
+   "median": 58.93333333333333,
+   "min": 58.21666666666667,
+   "n": 17,
+   "q1": 58.75,
+   "q3": 59.016666666666666
+  },
+  "regular_completed_per_day": {
+   "2026-12-06": 2,
+   "2026-12-07": 4,
+   "2026-12-08": 3,
+   "2026-12-09": 2,
+   "2026-12-10": 3,
+   "2026-12-11": 3
+  },
+  "regular_dispatches": 24,
+  "runs": {
+   "private": 5,
+   "public": 28
+  },
+  "shards": 32,
+  "targeted": 29,
+  "usable": 18
+ },
+ "duplicate_rows": {
+  "ids_with_differing_rows": 8,
+  "per_table": {
+   "max": 55,
+   "median": 4,
+   "min": 0,
+   "n": 77,
+   "q1": 1,
+   "q3": 8
+  }
+ },
+ "eligible_share_at_freeze": {
+  "max": 0.057344064386317894,
+  "median": 0.039535853429553014,
+  "min": 0.020854021847070525,
+  "n": 24,
+  "q1": 0.03276353276353272,
+  "q3": 0.048472075869336106
+ },
+ "future_dated_configs": {
+  "configs": 679730,
+  "future_dated": 0
+ },
+ "gamma": {
+  "acceptance": {
+   "agree": 29,
+   "differences": [],
+   "shards_checked": 29
+  },
+  "archives": 32,
+  "sizing": [
+   {
+    "L": "2026-11-27T09:42:50Z",
+    "band": "out",
+    "clean_cut": 0,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 24.1,
+    "hours_to_next_archive": 14.7,
+    "regular": false,
+    "t0": "2026-11-27T18:13:25Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-11-27T18:13:25Z",
+    "band": "out",
+    "clean_cut": 14,
+    "clean_increase": 4,
+    "eligible_cut_both": 2,
+    "eligible_cut_next": 6,
+    "eligible_cut_previous": 3,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 1,
+    "eligible_increase_previous": 0,
+    "eligible_stable_clean_markets": 148,
+    "hours_since_previous_archive": 8.5,
+    "hours_to_next_archive": 10.2,
+    "regular": false,
+    "t0": "2026-11-27T22:44:23Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-11-28T08:55:56Z",
+    "band": "out",
+    "clean_cut": 2,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 23.2,
+    "hours_to_next_archive": 15.9,
+    "regular": false,
+    "t0": "2026-11-28T16:54:40Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-11-28T21:46:36Z",
+    "band": "in",
+    "clean_cut": 1,
+    "clean_increase": 2,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 12.8,
+    "hours_to_next_archive": 0.0,
+    "regular": false,
+    "t0": "2026-11-29T08:50:09Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-11-29T08:50:09Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 23.9,
+    "hours_to_next_archive": 17.0,
+    "regular": false,
+    "t0": "2026-11-29T16:57:37Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-11-29T16:57:37Z",
+    "band": "out",
+    "clean_cut": 0,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 8.1,
+    "hours_to_next_archive": 12.1,
+    "regular": false,
+    "t0": "2026-11-29T21:47:46Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-11-29T21:47:46Z",
+    "band": "in",
+    "clean_cut": 175,
+    "clean_increase": 10,
+    "eligible_cut_both": 43,
+    "eligible_cut_next": 89,
+    "eligible_cut_previous": 64,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 5,
+    "eligible_increase_previous": 2,
+    "eligible_stable_clean_markets": 87,
+    "hours_since_previous_archive": 12.9,
+    "hours_to_next_archive": 0.0,
+    "regular": false,
+    "t0": "2026-11-30T09:54:36Z",
+    "venue_wide": true
+   },
+   {
+    "L": "2026-11-30T09:54:36Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 7,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 1,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 25.0,
+    "hours_to_next_archive": 21.1,
+    "regular": false,
+    "t0": "2026-11-30T21:27:07Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-11-30T21:27:07Z",
+    "band": "out",
+    "clean_cut": 0,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 11.5,
+    "hours_to_next_archive": 13.9,
+    "regular": false,
+    "t0": "2026-12-01T04:44:45Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-01T04:44:45Z",
+    "band": "out",
+    "clean_cut": 10,
+    "clean_increase": 2,
+    "eligible_cut_both": 1,
+    "eligible_cut_next": 1,
+    "eligible_cut_previous": 1,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "eligible_stable_clean_markets": 99,
+    "hours_since_previous_archive": 18.8,
+    "hours_to_next_archive": 0.0,
+    "regular": false,
+    "t0": "2026-12-01T18:35:36Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-01T18:35:36Z",
+    "band": "out",
+    "clean_cut": 0,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 32.7,
+    "hours_to_next_archive": 62.1,
+    "regular": false,
+    "t0": "2026-12-01T18:37:59Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-01T18:39:56Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 1,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 0.1,
+    "hours_to_next_archive": 41.1,
+    "regular": false,
+    "t0": "2026-12-02T15:38:36Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-02T15:38:36Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 21.0,
+    "hours_to_next_archive": 35.9,
+    "regular": false,
+    "t0": "2026-12-02T20:48:41Z",
+    "venue_wide": true
+   },
+   {
+    "L": "2026-12-02T20:48:41Z",
+    "band": "out",
+    "clean_cut": 15,
+    "clean_increase": 2,
+    "eligible_cut_both": 6,
+    "eligible_cut_next": 9,
+    "eligible_cut_previous": 6,
+    "eligible_increase_both": 2,
+    "eligible_increase_next": 2,
+    "eligible_increase_previous": 2,
+    "eligible_stable_clean_markets": 85,
+    "hours_since_previous_archive": 26.2,
+    "hours_to_next_archive": 18.0,
+    "regular": false,
+    "t0": "2026-12-03T14:42:56Z",
+    "venue_wide": true
+   },
+   {
+    "L": "2026-12-03T14:42:56Z",
+    "band": "in",
+    "clean_cut": 3,
+    "clean_increase": 0,
+    "eligible_cut_both": 1,
+    "eligible_cut_next": 1,
+    "eligible_cut_previous": 2,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "eligible_stable_clean_markets": 79,
+    "hours_since_previous_archive": 44.1,
+    "hours_to_next_archive": 0.0,
+    "regular": false,
+    "t0": "2026-12-04T08:44:30Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-04T09:56:35Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 1.2,
+    "hours_to_next_archive": 38.8,
+    "regular": false,
+    "t0": "2026-12-04T17:28:24Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-04T17:28:24Z",
+    "band": "out",
+    "clean_cut": 36,
+    "clean_increase": 0,
+    "eligible_cut_both": 1,
+    "eligible_cut_next": 2,
+    "eligible_cut_previous": 5,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "eligible_stable_clean_markets": 171,
+    "hours_since_previous_archive": 7.5,
+    "hours_to_next_archive": 32.1,
+    "regular": false,
+    "t0": "2026-12-05T00:07:44Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-05T00:07:44Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 14.2,
+    "hours_to_next_archive": 30.4,
+    "regular": false,
+    "t0": "2026-12-05T01:50:27Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-05T01:50:27Z",
+    "band": "out",
+    "clean_cut": 2,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 15.9,
+    "hours_to_next_archive": 24.3,
+    "regular": false,
+    "t0": "2026-12-05T07:57:59Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-05T07:57:59Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 3,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 22.0,
+    "hours_to_next_archive": 17.8,
+    "regular": false,
+    "t0": "2026-12-05T14:25:43Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-05T14:25:43Z",
+    "band": "out",
+    "clean_cut": 2,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 28.5,
+    "hours_to_next_archive": 13.0,
+    "regular": false,
+    "t0": "2026-12-05T19:15:16Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-05T19:15:16Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 33.3,
+    "hours_to_next_archive": 7.0,
+    "regular": false,
+    "t0": "2026-12-06T01:15:25Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-06T01:15:25Z",
+    "band": "out",
+    "clean_cut": 5,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 39.3,
+    "hours_to_next_archive": 3.0,
+    "regular": true,
+    "t0": "2026-12-06T05:15:14Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-06T05:15:14Z",
+    "band": "in",
+    "clean_cut": 1,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 43.3,
+    "hours_to_next_archive": 0.0,
+    "regular": true,
+    "t0": "2026-12-06T08:15:16Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-06T08:15:16Z",
+    "band": "in",
+    "clean_cut": 3,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 46.3,
+    "hours_to_next_archive": 0.0,
+    "regular": true,
+    "t0": "2026-12-06T09:15:17Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-06T09:15:17Z",
+    "band": "in",
+    "clean_cut": 0,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 1.0,
+    "hours_to_next_archive": 0.0,
+    "regular": true,
+    "t0": "2026-12-06T10:15:25Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-06T11:15:21Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 1.0,
+    "hours_to_next_archive": 18.0,
+    "regular": true,
+    "t0": "2026-12-06T14:15:17Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-06T14:15:17Z",
+    "band": "out",
+    "clean_cut": 2,
+    "clean_increase": 2,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 3.0,
+    "hours_to_next_archive": 13.0,
+    "regular": true,
+    "t0": "2026-12-06T19:15:15Z",
+    "venue_wide": true
+   },
+   {
+    "L": "2026-12-06T19:15:15Z",
+    "band": "out",
+    "clean_cut": 95,
+    "clean_increase": 4,
+    "eligible_cut_both": 4,
+    "eligible_cut_next": 5,
+    "eligible_cut_previous": 4,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "eligible_stable_clean_markets": 182,
+    "hours_since_previous_archive": 8.0,
+    "hours_to_next_archive": 7.0,
+    "regular": true,
+    "t0": "2026-12-07T01:15:17Z",
+    "venue_wide": true
+   },
+   {
+    "L": "2026-12-07T01:15:17Z",
+    "band": "out",
+    "clean_cut": 0,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 14.0,
+    "hours_to_next_archive": 3.0,
+    "regular": true,
+    "t0": "2026-12-07T05:15:15Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-07T14:15:22Z",
+    "band": "out",
+    "clean_cut": 26,
+    "clean_increase": 0,
+    "eligible_cut_both": 5,
+    "eligible_cut_next": 10,
+    "eligible_cut_previous": 10,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "eligible_stable_clean_markets": 183,
+    "hours_since_previous_archive": 3.0,
+    "hours_to_next_archive": 11.9,
+    "regular": true,
+    "t0": "2026-12-07T20:21:15Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-07T20:21:15Z",
+    "band": "out",
+    "clean_cut": 0,
+    "clean_increase": 2,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 9.1,
+    "hours_to_next_archive": 7.0,
+    "regular": true,
+    "t0": "2026-12-08T01:15:15Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-08T01:15:15Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 14.0,
+    "hours_to_next_archive": 3.0,
+    "regular": true,
+    "t0": "2026-12-08T05:15:16Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-08T05:15:16Z",
+    "band": "in",
+    "clean_cut": 1,
+    "clean_increase": 0,
+    "eligible_cut_both": 1,
+    "eligible_cut_next": 1,
+    "eligible_cut_previous": 1,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "eligible_stable_clean_markets": 191,
+    "hours_since_previous_archive": 18.0,
+    "hours_to_next_archive": 0.0,
+    "regular": true,
+    "t0": "2026-12-08T08:15:17Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-08T14:15:22Z",
+    "band": "out",
+    "clean_cut": 3,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 3.0,
+    "hours_to_next_archive": 13.0,
+    "regular": true,
+    "t0": "2026-12-08T19:15:16Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-08T19:15:16Z",
+    "band": "out",
+    "clean_cut": 0,
+    "clean_increase": 1,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 8.0,
+    "hours_to_next_archive": 7.0,
+    "regular": true,
+    "t0": "2026-12-09T01:15:15Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-09T08:15:15Z",
+    "band": "in",
+    "clean_cut": 1,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 21.0,
+    "hours_to_next_archive": 0.0,
+    "regular": true,
+    "t0": "2026-12-09T09:15:18Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-09T10:15:28Z",
+    "band": "in",
+    "clean_cut": 1,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 1.0,
+    "hours_to_next_archive": 0.0,
+    "regular": true,
+    "t0": "2026-12-09T11:15:18Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-09T11:15:18Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 9,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 3,
+    "eligible_increase_next": 3,
+    "eligible_increase_previous": 4,
+    "hours_since_previous_archive": 1.0,
+    "hours_to_next_archive": 18.0,
+    "regular": true,
+    "t0": "2026-12-09T14:15:19Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-09T14:15:19Z",
+    "band": "out",
+    "clean_cut": 56,
+    "clean_increase": 0,
+    "eligible_cut_both": 15,
+    "eligible_cut_next": 17,
+    "eligible_cut_previous": 27,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "eligible_stable_clean_markets": 107,
+    "hours_since_previous_archive": 3.0,
+    "hours_to_next_archive": 13.0,
+    "regular": true,
+    "t0": "2026-12-09T19:15:18Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-09T19:15:18Z",
+    "band": "out",
+    "clean_cut": 10,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 8.0,
+    "hours_to_next_archive": 7.0,
+    "regular": true,
+    "t0": "2026-12-10T01:15:18Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-10T01:15:18Z",
+    "band": "out",
+    "clean_cut": 1,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 14.0,
+    "hours_to_next_archive": 3.0,
+    "regular": true,
+    "t0": "2026-12-10T05:15:19Z",
+    "venue_wide": false
+   },
+   {
+    "L": "2026-12-10T09:15:15Z",
+    "band": "in",
+    "clean_cut": 1,
+    "clean_increase": 0,
+    "eligible_cut_both": 0,
+    "eligible_cut_next": 0,
+    "eligible_cut_previous": 0,
+    "eligible_increase_both": 0,
+    "eligible_increase_next": 0,
+    "eligible_increase_previous": 0,
+    "hours_since_previous_archive": 1.0,
+    "hours_to_next_archive": 0.0,
+    "regular": true,
+    "t0": "2026-12-10T10:15:18Z",
+    "venue_wide": false
+   }
+  ],
+  "totals": {
+   "before_regular_in_band": {
+    "brackets_with_cut_and_8_comparators": 2,
+    "brackets_with_eligible_clean_cut": 2,
+    "clean_cut": 179,
+    "clean_increase": 12,
+    "days": 2,
+    "eligible_cut_both": 44,
+    "eligible_cut_next": 90,
+    "eligible_cut_previous": 66,
+    "eligible_increase_next": 5,
+    "eligible_increase_previous": 2
+   },
+   "before_regular_out_band": {
+    "brackets_with_cut_and_8_comparators": 4,
+    "brackets_with_eligible_clean_cut": 4,
+    "clean_cut": 89,
+    "clean_increase": 27,
+    "days": 4,
+    "eligible_cut_both": 10,
+    "eligible_cut_next": 19,
+    "eligible_cut_previous": 15,
+    "eligible_increase_both": 2,
+    "eligible_increase_next": 4,
+    "eligible_increase_previous": 2
+   },
+   "regular_in_band": {
+    "brackets_with_cut_and_8_comparators": 1,
+    "brackets_with_eligible_clean_cut": 1,
+    "clean_cut": 8,
+    "clean_increase": 1,
+    "days": 1,
+    "eligible_cut_both": 1,
+    "eligible_cut_next": 1,
+    "eligible_cut_previous": 1
+   },
+   "regular_out_band": {
+    "brackets_with_cut_and_8_comparators": 3,
+    "brackets_with_eligible_clean_cut": 3,
+    "clean_cut": 201,
+    "clean_increase": 20,
+    "days": 2,
+    "eligible_cut_both": 24,
+    "eligible_cut_next": 32,
+    "eligible_cut_previous": 41,
+    "eligible_increase_both": 3,
+    "eligible_increase_next": 3,
+    "eligible_increase_previous": 4
+   }
+  },
+  "totals_after_exclusions": {
+   "before_regular_in_band": {
+    "clean_cut": 1,
+    "clean_increase": 2,
+    "days": 0
+   },
+   "before_regular_out_band": {
+    "brackets_with_cut_and_8_comparators": 3,
+    "brackets_with_eligible_clean_cut": 3,
+    "clean_cut": 73,
+    "clean_increase": 24,
+    "days": 3,
+    "eligible_cut_both": 4,
+    "eligible_cut_next": 10,
+    "eligible_cut_previous": 9,
+    "eligible_increase_next": 2
+   },
+   "regular_in_band": {
+    "brackets_with_cut_and_8_comparators": 1,
+    "brackets_with_eligible_clean_cut": 1,
+    "clean_cut": 8,
+    "clean_increase": 1,
+    "days": 1,
+    "eligible_cut_both": 1,
+    "eligible_cut_next": 1,
+    "eligible_cut_previous": 1
+   },
+   "regular_out_band": {
+    "brackets_with_cut_and_8_comparators": 2,
+    "brackets_with_eligible_clean_cut": 2,
+    "clean_cut": 104,
+    "clean_increase": 14,
+    "days": 2,
+    "eligible_cut_both": 20,
+    "eligible_cut_next": 27,
+    "eligible_cut_previous": 37,
+    "eligible_increase_both": 3,
+    "eligible_increase_next": 3,
+    "eligible_increase_previous": 4
+   }
+  }
+ },
+ "gamma_key_names": [
+  "acceptingOrders",
+  "acceptingOrdersTimestamp",
+  "active",
+  "approved",
+  "archived",
+  "automaticallyActive",
+  "bestAsk",
+  "bestBid",
+  "clearBookOnStart",
+  "clobRewards",
+  "clobTokenIds",
+  "closed",
+  "comboStatus",
+  "competitive",
+  "conditionId",
+  "createdAt",
+  "customLiveness",
+  "cyom",
+  "deploying",
+  "deployingTimestamp",
+  "description",
+  "enableOrderBook",
+  "endDate",
+  "endDateIso",
+  "eventStartTime",
+  "events",
+  "fallbackResolutionType",
+  "featured",
+  "feeSchedule",
+  "feeType",
+  "feesEnabled",
+  "funded",
+  "gameStartTime",
+  "groupItemRange",
+  "groupItemThreshold",
+  "groupItemTitle",
+  "hasReviewedDates",
+  "holdingRewardsEnabled",
+  "icon",
+  "id",
+  "image",
+  "lastTradePrice",
+  "line",
+  "liquidity",
+  "liquidityClob",
+  "liquidityNum",
+  "makerBaseFee",
+  "manualActivation",
+  "marketMakerAddress",
+  "marketMetadata",
+  "negRisk",
+  "negRiskMarketID",
+  "negRiskOther",
+  "negRiskRequestID",
+  "new",
+  "onchainEventId",
+  "oneDayPriceChange",
+  "oneHourPriceChange",
+  "oneMonthPriceChange",
+  "oneWeekPriceChange",
+  "oneYearPriceChange",
+  "orderMinSize",
+  "orderPriceMinTickSize",
+  "outcomePrices",
+  "outcomes",
+  "pendingDeployment",
+  "positionIds",
+  "question",
+  "questionID",
+  "ready",
+  "requestId",
+  "resolutionMechanism",
+  "resolutionSource",
+  "resolutionStatus",
+  "resolvedBy",
+  "restricted",
+  "rewardsMaxSpread",
+  "rewardsMinSize",
+  "rfqEnabled",
+  "secondsDelay",
+  "seriesColor",
+  "showGmpOutcome",
+  "showGmpSeries",
+  "slug",
+  "sportsMarketType",
+  "spread",
+  "startDate",
+  "startDateIso",
+  "submitted_by",
+  "takerBaseFee",
+  "tradingEligible",
+  "umaBond",
+  "umaResolutionStatus",
+  "umaResolutionStatuses",
+  "umaReward",
+  "updatedAt",
+  "version",
+  "volume",
+  "volume1mo",
+  "volume1moClob",
+  "volume1wk",
+  "volume1wkClob",
+  "volume1yr",
+  "volume1yrClob",
+  "volume24hr",
+  "volume24hrClob",
+  "volumeClob",
+  "volumeNum"
+ ],
+ "hourly_turnover": {
+  "gross_cut_mean": 3686.6500000000005,
+  "gross_increase_mean": 2976.0277777777783,
+  "material_share_median": 0.03489626168293914,
+  "net_over_gross_median": 0.11081173243033832,
+  "pairs": 18,
+  "total_rate_after_mean": 97516.82094444445,
+  "total_rate_before_mean": 98395.3265,
+  "turnover_share_median": 0.06769410738073639
+ },
+ "large_moves": {
+  "all": 8995,
+  "final_regular": 3615,
+  "final_regular_clean": 230,
+  "pending_regular": 31,
+  "regular": 4497
+ },
+ "movement": {
+  "clean_comparators": {
+   "max": 0.2391304347826087,
+   "median": 0.021739130434782608,
+   "min": 0.0,
+   "n": 151,
+   "q1": 0.0,
+   "q3": 0.03333333333333333
+  },
+  "treated": {
+   "max": 1.0,
+   "median": 0.3695652173913043,
+   "min": 0.043478260869565216,
+   "n": 36,
+   "q1": 0.21739130434782608,
+   "q3": 0.5555555555555556
+  }
+ },
+ "pmdata": {
+  "cost_equals_half_spread": 16,
+  "in_any_roster": 2,
+  "rewarded_at_first_poll": 9,
+  "rewarded_at_last_poll": 3,
+  "sample_markets": 24,
+  "yes_books_with_cost": 19
+ },
+ "polls": {
+  "count": 77,
+  "first": "2026-11-25T23:00:48Z",
+  "last": "2026-12-11T14:15:17Z",
+  "pairs": 76
+ },
+ "rate_components": {
+  "allocation": {
+   "config_dropped_or_added": 3,
+   "same_start_date": 3342,
+   "start_date_changed": 1152
+  },
+  "large_moves": 4497,
+  "one_poll": {
+   "config_sum_equals_native": 8955,
+   "configs": 8954,
+   "distinct_config_ids": 1,
+   "markets": 8955,
+   "native_plus_sponsored_equals_total": 8955,
+   "poll": "2026-12-08T09:15:15Z",
+   "sponsored_markets": 14,
+   "sponsored_total": 119.3976,
+   "total_rate": 98739.9056
+  }
+ },
+ "recurrence": {
+  "both_roles": 21,
+  "comparator_appearances": {
+   "max": 8,
+   "median": 2.0,
+   "min": 1,
+   "n": 328,
+   "q1": 1,
+   "q3": 3
+  },
+  "comparator_markets": 328,
+  "comparator_mean_appearances": 2.073170731707317,
+  "comparator_slots": 680,
+  "comparators_used_once": 155,
+  "shared_comparators_median": {
+   "other_day": 2,
+   "same_day": 2
+  },
+  "strata": {
+   "comparator:fee": 595,
+   "comparator:no-fee": 85,
+   "treated:fee": 44
+  },
+  "top40_slot_share": 0.2897058823529412,
+  "treated_in_several_windows": 7,
+  "treated_markets": 36,
+  "treated_max_windows": 3,
+  "treated_slots": 44,
+  "windows": 17
+ },
+ "role_mismatches": 0,
+ "rostered_markets": 993,
+ "totals": {
+  "captured": {
+   "comparator": {
+    "clean": 359,
+    "contaminated_post": 85,
+    "contaminated_pre": 368,
+    "rostered": 880,
+    "screen_incomplete_post": 68
+   },
+   "cut": {
+    "clean": 22,
+    "contaminated_post": 2,
+    "contaminated_pre": 48,
+    "rostered": 72
+   },
+   "increase": {
+    "contaminated_post": 4,
+    "contaminated_pre": 37,
+    "rostered": 41
+   },
+   "windows": 22
+  },
+  "usable": {
+   "comparator": {
+    "clean": 283,
+    "contaminated_post": 69,
+    "contaminated_pre": 300,
+    "rostered": 720,
+    "screen_incomplete_post": 68
+   },
+   "cut": {
+    "clean": 1,
+    "contaminated_post": 1,
+    "contaminated_pre": 32,
+    "rostered": 34
+   },
+   "increase": {
+    "contaminated_post": 1,
+    "contaminated_pre": 19,
+    "rostered": 20
+   },
+   "windows": 18
+  },
+  "usable_regular": {
+   "comparator": {
+    "clean": 273,
+    "contaminated_post": 67,
+    "contaminated_pre": 272,
+    "rostered": 680,
+    "screen_incomplete_post": 68
+   },
+   "cut": {
+    "clean": 1,
+    "contaminated_post": 1,
+    "contaminated_pre": 23,
+    "rostered": 25
+   },
+   "increase": {
+    "contaminated_post": 1,
+    "contaminated_pre": 18,
+    "rostered": 19
+   },
+   "windows": 17
+  }
+ },
+ "treated_candidates": {
+  "max": 5,
+  "median": 1.5,
+  "min": 0,
+  "n": 24,
+  "q1": 0,
+  "q3": 3
+ },
+ "upper_bound": {
+  "cut": {
+   "clean_events_any_window": 1,
+   "days": 1,
+   "detail": [
+    {
+     "clean_comparators": 16,
+     "day": "2026-12-08",
+     "events": 1,
+     "families": 1,
+     "pilot_id": "rwc-20261208T0816Z-r48017961060-1"
+    }
+   ],
+   "events": 1,
+   "families": 1,
+   "windows": 1
+  },
+  "increase": {
+   "clean_events_any_window": 0,
+   "days": 0,
+   "detail": [],
+   "events": 0,
+   "families": 0,
+   "windows": 0
+  }
+ },
+ "venue_change": [
+  {
+   "L": "2026-11-25T23:00:48Z",
+   "gross_turnover_share": 0.2532617076285447,
+   "net_change_share": -0.0623736267738719,
+   "t0": "2026-11-26T09:35:19Z",
+   "total_after": 139528,
+   "total_before": 148810,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-26T09:35:19Z",
+   "gross_turnover_share": 0.11710489107612483,
+   "net_change_share": 0.1433855225690195,
+   "t0": "2026-11-26T18:26:50Z",
+   "total_after": 159534,
+   "total_before": 139528,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-26T18:26:50Z",
+   "gross_turnover_share": 0.061017643170863035,
+   "net_change_share": 0.004938132838967936,
+   "t0": "2026-11-26T23:00:41Z",
+   "total_after": 160322,
+   "total_before": 159534,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-26T23:00:41Z",
+   "gross_turnover_share": 0.08829044796271235,
+   "net_change_share": -0.14531551128492737,
+   "t0": "2026-11-27T09:42:50Z",
+   "total_after": 137025,
+   "total_before": 160322,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-27T09:42:50Z",
+   "gross_turnover_share": 0.09569003664776829,
+   "net_change_share": 0.029253102259691004,
+   "t0": "2026-11-27T18:13:25Z",
+   "total_after": 141033,
+   "total_before": 137025,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-27T18:13:25Z",
+   "gross_turnover_share": 0.12632463939869215,
+   "net_change_share": 0.012182686083090245,
+   "t0": "2026-11-27T22:44:23Z",
+   "total_after": 142751,
+   "total_before": 141033,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-27T22:44:23Z",
+   "gross_turnover_share": 0.12115688621817611,
+   "net_change_share": -0.01681078603743517,
+   "t0": "2026-11-28T08:55:56Z",
+   "total_after": 140352,
+   "total_before": 142751,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-28T08:55:56Z",
+   "gross_turnover_share": 0.12379132582780694,
+   "net_change_share": -0.010813926809510507,
+   "t0": "2026-11-28T16:54:40Z",
+   "total_after": 138834,
+   "total_before": 140352,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-28T16:54:40Z",
+   "gross_turnover_share": 0.09227747123010706,
+   "net_change_share": 0.14592280817166922,
+   "t0": "2026-11-28T21:46:36Z",
+   "total_after": 159093,
+   "total_before": 138834,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-28T21:46:36Z",
+   "gross_turnover_share": 0.1274847329040784,
+   "net_change_share": -0.08934324965688552,
+   "t0": "2026-11-29T08:50:09Z",
+   "total_after": 144879,
+   "total_before": 159093,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-29T08:50:09Z",
+   "gross_turnover_share": 0.11472960419152797,
+   "net_change_share": 0.21939321603123588,
+   "t0": "2026-11-29T16:57:37Z",
+   "total_after": 176664,
+   "total_before": 144879,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-29T16:57:37Z",
+   "gross_turnover_share": 0.09426463266275101,
+   "net_change_share": 0.1465140466588734,
+   "t0": "2026-11-29T21:47:46Z",
+   "total_after": 202548,
+   "total_before": 176664,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-29T21:47:46Z",
+   "gross_turnover_share": 0.24776624705932626,
+   "net_change_share": -0.5094006336336202,
+   "t0": "2026-11-30T09:54:36Z",
+   "total_after": 99370,
+   "total_before": 202548,
+   "venue_wide": true
+  },
+  {
+   "L": "2026-11-30T09:54:36Z",
+   "gross_turnover_share": 0.17600381700699133,
+   "net_change_share": 0.07790076168256968,
+   "t0": "2026-11-30T21:27:07Z",
+   "total_after": 107111,
+   "total_before": 99370,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-11-30T21:27:07Z",
+   "gross_turnover_share": 0.1515418542014774,
+   "net_change_share": 0.016216821347476318,
+   "t0": "2026-12-01T04:44:45Z",
+   "total_after": 108848,
+   "total_before": 107111,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-01T04:44:45Z",
+   "gross_turnover_share": 0.20060727251008914,
+   "net_change_share": -0.005545126996955571,
+   "t0": "2026-12-01T18:35:36Z",
+   "total_after": 108244,
+   "total_before": 108848,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-01T18:35:36Z",
+   "gross_turnover_share": 0.010684152820172443,
+   "net_change_share": -0.0034569909081785533,
+   "t0": "2026-12-01T18:37:59Z",
+   "total_after": 107870,
+   "total_before": 108244,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-01T18:37:59Z",
+   "gross_turnover_share": 0.0008806878658000784,
+   "net_change_share": 0.0003828674616583769,
+   "t0": "2026-12-01T18:39:56Z",
+   "total_after": 107912,
+   "total_before": 107870,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-01T18:39:56Z",
+   "gross_turnover_share": 0.17370526134803,
+   "net_change_share": 0.2089841338265929,
+   "t0": "2026-12-02T15:38:36Z",
+   "total_after": 130463,
+   "total_before": 107912,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-02T15:38:36Z",
+   "gross_turnover_share": 1.8191802318328172,
+   "net_change_share": 1.6780601036962697,
+   "t0": "2026-12-02T20:48:41Z",
+   "total_after": 349389,
+   "total_before": 130463,
+   "venue_wide": true
+  },
+  {
+   "L": "2026-12-02T20:48:41Z",
+   "gross_turnover_share": 0.08553426766846953,
+   "net_change_share": -0.6913636080245235,
+   "t0": "2026-12-03T14:42:56Z",
+   "total_after": 107834,
+   "total_before": 349389,
+   "venue_wide": true
+  },
+  {
+   "L": "2026-12-03T14:42:56Z",
+   "gross_turnover_share": 0.2645546428732654,
+   "net_change_share": -0.05406275962348214,
+   "t0": "2026-12-04T08:44:30Z",
+   "total_after": 102004,
+   "total_before": 107834,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-04T08:44:30Z",
+   "gross_turnover_share": 0.08909531778473756,
+   "net_change_share": -0.021632444330401204,
+   "t0": "2026-12-04T09:56:35Z",
+   "total_after": 99798,
+   "total_before": 102004,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-04T09:56:35Z",
+   "gross_turnover_share": 0.1353629244748551,
+   "net_change_share": 0.01072268875464458,
+   "t0": "2026-12-04T17:28:24Z",
+   "total_after": 100868,
+   "total_before": 99798,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-04T17:28:24Z",
+   "gross_turnover_share": 0.17981071767091117,
+   "net_change_share": 0.09094076424992825,
+   "t0": "2026-12-05T00:07:44Z",
+   "total_after": 110041,
+   "total_before": 100868,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-05T00:07:44Z",
+   "gross_turnover_share": 0.1192053474475018,
+   "net_change_share": 0.05137305821094866,
+   "t0": "2026-12-05T01:50:27Z",
+   "total_after": 115694,
+   "total_before": 110041,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-05T01:50:27Z",
+   "gross_turnover_share": 0.10483530132010598,
+   "net_change_share": -0.037434396360063835,
+   "t0": "2026-12-05T07:57:59Z",
+   "total_after": 111363,
+   "total_before": 115694,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-05T07:57:59Z",
+   "gross_turnover_share": 0.12085260979677584,
+   "net_change_share": -0.031019946997799683,
+   "t0": "2026-12-05T14:25:43Z",
+   "total_after": 107908,
+   "total_before": 111363,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-05T14:25:43Z",
+   "gross_turnover_share": 0.1045654885309633,
+   "net_change_share": -0.03534754627005491,
+   "t0": "2026-12-05T19:15:16Z",
+   "total_after": 104094,
+   "total_before": 107908,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-05T19:15:16Z",
+   "gross_turnover_share": 0.09616294202422689,
+   "net_change_share": -0.029548220638290854,
+   "t0": "2026-12-06T01:15:25Z",
+   "total_after": 101018,
+   "total_before": 104094,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-06T01:15:25Z",
+   "gross_turnover_share": 0.10476313829538073,
+   "net_change_share": 0.0003335235429885184,
+   "t0": "2026-12-06T05:15:14Z",
+   "total_after": 101052,
+   "total_before": 101018,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-06T05:15:14Z",
+   "gross_turnover_share": 0.07642200383707218,
+   "net_change_share": 0.04466115323066001,
+   "t0": "2026-12-06T08:15:16Z",
+   "total_after": 105565,
+   "total_before": 101052,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-06T08:15:16Z",
+   "gross_turnover_share": 0.05977635668377639,
+   "net_change_share": -0.022000537317481597,
+   "t0": "2026-12-06T09:15:17Z",
+   "total_after": 103243,
+   "total_before": 105565,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-06T09:15:17Z",
+   "gross_turnover_share": 0.05850294886341508,
+   "net_change_share": -0.010946056707043992,
+   "t0": "2026-12-06T10:15:25Z",
+   "total_after": 102113,
+   "total_before": 103243,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-06T10:15:25Z",
+   "gross_turnover_share": 0.0479989929544318,
+   "net_change_share": 0.0003417797021423068,
+   "t0": "2026-12-06T11:15:21Z",
+   "total_after": 102147,
+   "total_before": 102113,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-06T11:15:21Z",
+   "gross_turnover_share": 0.10281214141606794,
+   "net_change_share": 0.022188540196579898,
+   "t0": "2026-12-06T14:15:17Z",
+   "total_after": 104414,
+   "total_before": 102147,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-06T14:15:17Z",
+   "gross_turnover_share": 0.11034730202077773,
+   "net_change_share": 1.5425523168635242,
+   "t0": "2026-12-06T19:15:15Z",
+   "total_after": 265478,
+   "total_before": 104414,
+   "venue_wide": true
+  },
+  {
+   "L": "2026-12-06T19:15:15Z",
+   "gross_turnover_share": 0.07601158274793297,
+   "net_change_share": -0.6439404549991091,
+   "t0": "2026-12-07T01:15:17Z",
+   "total_after": 94526,
+   "total_before": 265478,
+   "venue_wide": true
+  },
+  {
+   "L": "2026-12-07T01:15:17Z",
+   "gross_turnover_share": 0.10848977130748488,
+   "net_change_share": -0.0008209490637079695,
+   "t0": "2026-12-07T05:15:15Z",
+   "total_after": 94448,
+   "total_before": 94526,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-07T05:15:15Z",
+   "gross_turnover_share": 0.08744249145837485,
+   "net_change_share": 0.026951542335393146,
+   "t0": "2026-12-07T08:15:18Z",
+   "total_after": 96994,
+   "total_before": 94448,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-07T08:15:18Z",
+   "gross_turnover_share": 0.06726403075492694,
+   "net_change_share": -0.005098248972177487,
+   "t0": "2026-12-07T09:15:15Z",
+   "total_after": 96499,
+   "total_before": 96994,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-07T09:15:15Z",
+   "gross_turnover_share": 0.07001598590399394,
+   "net_change_share": -0.023280986301768575,
+   "t0": "2026-12-07T10:15:25Z",
+   "total_after": 94253,
+   "total_before": 96499,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-07T10:15:25Z",
+   "gross_turnover_share": 0.05964704068707146,
+   "net_change_share": 0.0021177198043687583,
+   "t0": "2026-12-07T11:15:14Z",
+   "total_after": 94452,
+   "total_before": 94253,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-07T11:15:14Z",
+   "gross_turnover_share": 0.11551745683177043,
+   "net_change_share": -0.003737004391979842,
+   "t0": "2026-12-07T14:15:22Z",
+   "total_after": 94099,
+   "total_before": 94452,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-07T14:15:22Z",
+   "gross_turnover_share": 0.19104368143727812,
+   "net_change_share": -0.0013528350896778807,
+   "t0": "2026-12-07T20:21:15Z",
+   "total_after": 93972,
+   "total_before": 94099,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-07T20:21:15Z",
+   "gross_turnover_share": 0.1319838252879277,
+   "net_change_share": 0.042677540501613195,
+   "t0": "2026-12-08T01:15:15Z",
+   "total_after": 97983,
+   "total_before": 93972,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-08T01:15:15Z",
+   "gross_turnover_share": 0.11957630853308476,
+   "net_change_share": -0.023816570734687445,
+   "t0": "2026-12-08T05:15:16Z",
+   "total_after": 95649,
+   "total_before": 97983,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-08T05:15:16Z",
+   "gross_turnover_share": 0.08776150427484826,
+   "net_change_share": 0.02953401190456655,
+   "t0": "2026-12-08T08:15:17Z",
+   "total_after": 98474,
+   "total_before": 95649,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-08T08:15:17Z",
+   "gross_turnover_share": 0.06612309865753375,
+   "net_change_share": 0.0014887090549030807,
+   "t0": "2026-12-08T09:15:15Z",
+   "total_after": 98621,
+   "total_before": 98474,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-08T09:15:15Z",
+   "gross_turnover_share": 0.06602075097808259,
+   "net_change_share": -0.024126716118720415,
+   "t0": "2026-12-08T10:15:21Z",
+   "total_after": 96241,
+   "total_before": 98621,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-08T10:15:21Z",
+   "gross_turnover_share": 0.06226236833343553,
+   "net_change_share": -0.018102553441840242,
+   "t0": "2026-12-08T11:15:16Z",
+   "total_after": 94499,
+   "total_before": 96241,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-08T11:15:16Z",
+   "gross_turnover_share": 0.10284563179454276,
+   "net_change_share": -0.03598347362930936,
+   "t0": "2026-12-08T14:15:22Z",
+   "total_after": 91099,
+   "total_before": 94499,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-08T14:15:22Z",
+   "gross_turnover_share": 0.13188139959698575,
+   "net_change_share": 0.04438493011576148,
+   "t0": "2026-12-08T19:15:16Z",
+   "total_after": 95142,
+   "total_before": 91099,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-08T19:15:16Z",
+   "gross_turnover_share": 0.1887716970494738,
+   "net_change_share": 0.07369304364718937,
+   "t0": "2026-12-09T01:15:15Z",
+   "total_after": 102153,
+   "total_before": 95142,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-09T01:15:15Z",
+   "gross_turnover_share": 0.11959780058987479,
+   "net_change_share": -0.007413394202950494,
+   "t0": "2026-12-09T05:15:25Z",
+   "total_after": 101396,
+   "total_before": 102153,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-09T05:15:25Z",
+   "gross_turnover_share": 0.10763156453279288,
+   "net_change_share": 0.017581567839632432,
+   "t0": "2026-12-09T08:15:15Z",
+   "total_after": 103179,
+   "total_before": 101396,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-09T08:15:15Z",
+   "gross_turnover_share": 0.07382538269440647,
+   "net_change_share": -0.018932219523611453,
+   "t0": "2026-12-09T09:15:18Z",
+   "total_after": 101225,
+   "total_before": 103179,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-09T09:15:18Z",
+   "gross_turnover_share": 0.07067014583966515,
+   "net_change_share": -0.012583822379021142,
+   "t0": "2026-12-09T10:15:28Z",
+   "total_after": 99951,
+   "total_before": 101225,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-09T10:15:28Z",
+   "gross_turnover_share": 0.07683833959112431,
+   "net_change_share": -0.010040879365327639,
+   "t0": "2026-12-09T11:15:18Z",
+   "total_after": 98948,
+   "total_before": 99951,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-09T11:15:18Z",
+   "gross_turnover_share": 0.12847278421183778,
+   "net_change_share": -0.009312980717460041,
+   "t0": "2026-12-09T14:15:19Z",
+   "total_after": 98026,
+   "total_before": 98948,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-09T14:15:19Z",
+   "gross_turnover_share": 0.2679076777615184,
+   "net_change_share": -0.009459705642687413,
+   "t0": "2026-12-09T19:15:18Z",
+   "total_after": 97099,
+   "total_before": 98026,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-09T19:15:18Z",
+   "gross_turnover_share": 0.24509415678261423,
+   "net_change_share": 0.03968935583130487,
+   "t0": "2026-12-10T01:15:18Z",
+   "total_after": 100953,
+   "total_before": 97099,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-10T01:15:18Z",
+   "gross_turnover_share": 0.13048969031597865,
+   "net_change_share": -0.03240723291259179,
+   "t0": "2026-12-10T05:15:19Z",
+   "total_after": 97681,
+   "total_before": 100953,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-10T05:15:19Z",
+   "gross_turnover_share": 0.09653443863231742,
+   "net_change_share": 0.03987767267646849,
+   "t0": "2026-12-10T08:15:17Z",
+   "total_after": 101577,
+   "total_before": 97681,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-10T08:15:17Z",
+   "gross_turnover_share": 0.07991316810568226,
+   "net_change_share": -0.01318612067568668,
+   "t0": "2026-12-10T09:15:15Z",
+   "total_after": 100237,
+   "total_before": 101577,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-10T09:15:15Z",
+   "gross_turnover_share": 0.07853579085452603,
+   "net_change_share": -0.0014156434951165854,
+   "t0": "2026-12-10T10:15:18Z",
+   "total_after": 100095,
+   "total_before": 100237,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-10T10:15:18Z",
+   "gross_turnover_share": 0.08017866910522514,
+   "net_change_share": -0.004276928321468736,
+   "t0": "2026-12-10T11:15:20Z",
+   "total_after": 99667,
+   "total_before": 100095,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-10T11:15:20Z",
+   "gross_turnover_share": 0.1371355227839927,
+   "net_change_share": -0.11940149638745887,
+   "t0": "2026-12-10T14:15:20Z",
+   "total_after": 87767,
+   "total_before": 99667,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-10T14:15:20Z",
+   "gross_turnover_share": 0.17385401296847208,
+   "net_change_share": -0.011912285639086273,
+   "t0": "2026-12-10T19:15:19Z",
+   "total_after": 86721,
+   "total_before": 87767,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-10T19:15:19Z",
+   "gross_turnover_share": 0.18036651200321285,
+   "net_change_share": -0.008317505023396975,
+   "t0": "2026-12-11T01:15:28Z",
+   "total_after": 86000,
+   "total_before": 86721,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-11T01:15:28Z",
+   "gross_turnover_share": 0.14489669022150192,
+   "net_change_share": 0.03154652725502204,
+   "t0": "2026-12-11T05:15:20Z",
+   "total_after": 88713,
+   "total_before": 86000,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-11T05:15:20Z",
+   "gross_turnover_share": 0.10659104654146548,
+   "net_change_share": 0.027182182269517137,
+   "t0": "2026-12-11T08:15:22Z",
+   "total_after": 91124,
+   "total_before": 88713,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-11T08:15:22Z",
+   "gross_turnover_share": 0.07038188341898083,
+   "net_change_share": 0.003001284992010202,
+   "t0": "2026-12-11T09:15:16Z",
+   "total_after": 91398,
+   "total_before": 91124,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-11T09:15:16Z",
+   "gross_turnover_share": 0.06812418400654582,
+   "net_change_share": -0.011707077125014178,
+   "t0": "2026-12-11T10:15:20Z",
+   "total_after": 90328,
+   "total_before": 91398,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-11T10:15:20Z",
+   "gross_turnover_share": 0.06258981801071611,
+   "net_change_share": 0.01171068159964194,
+   "t0": "2026-12-11T11:15:22Z",
+   "total_after": 91386,
+   "total_before": 90328,
+   "venue_wide": false
+  },
+  {
+   "L": "2026-12-11T11:15:22Z",
+   "gross_turnover_share": 0.10500999003223606,
+   "net_change_share": -0.008744157489773158,
+   "t0": "2026-12-11T14:15:17Z",
+   "total_after": 90587,
+   "total_before": 91386,
+   "venue_wide": false
+  }
+ ],
+ "what_if": [
+  {
+   "post": "24 h",
+   "pre": "24 h",
+   "regular": {
+    "events": 1,
+    "increases": 0,
+    "windows": 1
+   },
+   "usable": {
+    "events": 1,
+    "increases": 0,
+    "windows": 1
+   }
+  },
+  {
+   "post": "capture hour",
+   "pre": "24 h",
+   "regular": {
+    "events": 2,
+    "increases": 0,
+    "windows": 2
+   },
+   "usable": {
+    "events": 2,
+    "increases": 0,
+    "windows": 2
+   }
+  },
+  {
+   "post": "24 h",
+   "pre": "12 h",
+   "regular": {
+    "events": 1,
+    "increases": 0,
+    "windows": 1
+   },
+   "usable": {
+    "events": 1,
+    "increases": 0,
+    "windows": 1
+   }
+  },
+  {
+   "post": "capture hour",
+   "pre": "12 h",
+   "regular": {
+    "events": 4,
+    "increases": 0,
+    "windows": 4
+   },
+   "usable": {
+    "events": 4,
+    "increases": 0,
+    "windows": 4
+   }
+  },
+  {
+   "post": "capture hour",
+   "pre": "6 h",
+   "regular": {
+    "events": 4,
+    "increases": 1,
+    "windows": 4
+   },
+   "usable": {
+    "events": 4,
+    "increases": 1,
+    "windows": 4
+   }
+  },
+  {
+   "post": "capture hour",
+   "pre": "previous poll pair",
+   "regular": {
+    "events": 5,
+    "increases": 2,
+    "windows": 5
+   },
+   "usable": {
+    "events": 5,
+    "increases": 2,
+    "windows": 5
+   }
+  },
+  {
+   "post": "capture hour",
+   "pre": "none",
+   "regular": {
+    "events": 7,
+    "increases": 6,
+    "windows": 7
+   },
+   "usable": {
+    "events": 13,
+    "increases": 6,
+    "windows": 8
+   }
+  }
+ ]
+}

@@ -370,3 +370,39 @@ All are for the owner. None is applied. "Why now" says what is lost if the decis
 - Directions of bias are reasoned, not estimated. Several rest on hypotheses that are marked.
 - No literature was searched or cited. Named methods in the ranked list need verified citations before they enter a decision record or the manuscript.
 - The same agent wrote the accounting audit. A reviewer who wrote neither should check both.
+
+## Addendum — 11 December 2026, the owner's decisions on this review
+
+*Appended on 11 December 2026 UTC. The text above is unchanged from the version the owner decided on.* The decisions are in the [owner decisions record](../decisions/2026-12-11-owner-decisions-collection-and-design.md). No outcome data were opened.
+
+| Ranked item | Decision | Where |
+|---|---|---|
+| 1. What the study is | Keep the stacked card and the ±24 h rule. Capture at all hours. Draft a second design. Write a stop rule. | Rows below |
+| 2. Watcher-snapshot design | A draft card, not registered. Watcher books stay closed. | [Draft card](../identification_cards/2026-12-11-watcher-snapshot-reward-change-study.md) |
+| 3. Capture band and poll times | Polls and captures at every hour, all day UTC, with storage raised first | Pull request #40 |
+| 4. Stop and pivot criteria | Stop date 5 February 2027 at 24 contributing windows, 12 UTC days and 8 Gamma event families. Interim check 8 January 2027. | [Stop rule](../decisions/2026-12-11-stacked-stop-rule.md) |
+| 5. Clusters, intervals, sample close | UTC-day clusters. The registered and the day-clustered interval are co-primary, and both must exclude zero. A sign-flip check is a labelled secondary report. The read needs 40 windows on 20 days. The placebo margin uses the day-clustered interval. Adjacent brackets are not merged into episodes. | [Sample-close and inference record](../decisions/2026-12-11-stacked-sample-close-and-inference.md) |
+| 6. Family definition | The registered Gamma event family is kept. | Objection A9 stands as a stated limit. |
+| 7. Venue-wide brackets | Excluded when the total displayed rate changes by 25% or more, up or down. The 30 November window is excluded. | Owner decisions record |
+| 20. Variance in real units | "PMData variance. Skip it." | Nothing done |
+| 8 to 19 | Not decided | They stay candidate decisions. Each is legitimate only before outcomes are opened. |
+
+### What the decisions do to the objections
+
+- **A1** (the eligible sample is one batch). The batch is now excluded. The upper bound is one contributing cut window with one event. The blocker stands until all-day capture adds windows.
+- **A5** (venue-wide cut). Answered for brackets that meet the 25% rule. Reallocation inside smaller brackets is not addressed.
+- **A6, item 1** (the band). Answered by all-day capture, once pull request #40 is merged.
+- **A9** (clusters and families). Answered in part: days are clusters. Families are unchanged.
+- **A10** (placebo and interval). Answered in part: the rule now names its interval. Its false-failure rate is still unknown.
+- **C1** (nothing can be read). Unchanged. No builder and no screen procedure exist.
+- **C2** (metadata files carry outcome-like values). The committed fetch keeps whitelisted fields only, and its tests fail if a Gamma value survives. Earlier roster reads are not yet disclosed in a record.
+- **C6** (checks not reproducible). The accounting and power scripts are now committed with tests. Three figures of this review are still not recomputed by a committed script: the reward minimum sizes behind B1, the terms comparison behind A7 and the file counts behind C10.
+
+### Corrections
+
+- The table "Blind checks run for this review" gives 9.2% clean out of band. With poll pairs admitted by coverage alone it is 9.8% (accounting audit, addendum A2). The in-band figure of 0.7% does not change.
+- The inputs list links to the citation audit of 11 December. That file is uncommitted work in a shared checkout and is not in the repository (round 1, decision 4 of the owner decisions record).
+
+### Independence
+
+Unchanged. One agent wrote the accounting audit, this review, the records of the owner's decisions and the draft card. No reviewer who wrote none of them has checked any of them.

@@ -336,3 +336,112 @@ Nothing below is applied. Each item needs the owner. The ranked list with option
 - The scripts are not committed. They call the registered functions named in section 3 and the committed simulator named in section 7. They can be committed if the owner wants them in `scripts/`.
 - I did not open any book snapshot, capture table, Gamma archive, run manifest or `STOP.json`. I did not verify the completeness of any capture beyond step times.
 - The analytic sizes in section 6 assume independent normal clusters. The simulated cells in section 7 use the assumptions of the 29 November audit.
+
+## Addendum — 11 December 2026, after the owner's decisions
+
+*Appended on 11 December 2026 UTC. The text above is unchanged from the version the owner decided on.* No outcome data were opened for this addendum. The owner's decisions are in the [owner decisions record](../decisions/2026-12-11-owner-decisions-collection-and-design.md).
+
+### A1. What the decisions change
+
+| Section above | Decision | Effect |
+|---|---|---|
+| 3, 5 and 6 | The 30 November window is excluded from every count. So is any window whose bracket shows the total displayed rate changing by 25% or more. | Counts in A3 |
+| 4.6 and 10, item 2 | Polls and captures at every hour, all day UTC | Pull request #40 |
+| 5 | A dated stop rule | [Stop rule](../decisions/2026-12-11-stacked-stop-rule.md). Its basis replaces the projection of section 5. |
+| 6 | Day-clustered interval co-primary; sign-flip check | [Sample-close and inference record](../decisions/2026-12-11-stacked-sample-close-and-inference.md) |
+| 8 | "PMData variance. Skip it." | Section 8 stays a proposal that was not taken up. |
+| 10, item 3 | "Keep the stacked card and the ±24 h rule." | No change to the rule |
+| 1, hazard | A whitelisted read of five Gamma fields | A4 |
+
+### A2. Checks and corrections from the committed scripts
+
+The scratch scripts are now `scripts/blind_metadata_fetch.py`, `scripts/blind_collection_accounting.py` and `scripts/stacked_power_roster_cells.py`, with unit tests. A fresh fetch on 11 December 20:15 to 20:20 UTC and a run limited to polls up to 14:15:17 UTC reproduce what the scripts compute: the dispatch counts, the window table and totals, the what-if table, the figures of sections 4.1 to 4.6, the recurrence and category figures of section 6 and the power cells of section 7. They do not recompute the details of the 30 November window, the screen results of the legacy windows or the rate path quoted in section 4.4. Four points differ or are new:
+
+1. **Section 4.6 counted one pair too many.** Its last pair, 10 December 11:15 → 14:15, lacks 3 seconds of the 24 hours after `t0`. All 134 of its large moves had already failed the screen, so the sentence that every event had a final status holds. But a pair should enter by coverage alone. With the 37 pairs that are fully covered:
+
+| | As delivered (38 pairs) | Fully covered (37 pairs) |
+|---|---|---|
+| Large-rate moves | 3,749 | 3,615 |
+| Clean | 230 (6.1%) | 230 (6.4%) |
+| In band: clean of large | 9 of 1,355 (0.7%) | 9 of 1,355 (0.7%) |
+| Out of band: clean of large | 221 of 2,394 (9.2%) | 221 of 2,260 (9.8%) |
+| Row 11:15 → 14:15: pairs, large cuts, clean cuts, large increases, clean increases | 5, 304, 2, 262, 10 | 4, 225, 2, 207, 10 |
+
+The counts of clean large cuts do not change: 209, of which 201 out of band and 192 in the two evening brackets. In the nine later pairs, 31 large moves have not failed the screen and wait for their polls.
+
+2. **Section 4.3, total rate.** The "about $97,500 a day" is the mean total at `t0` ($97,517). At `L` the mean is $98,395.
+3. **Duplicate rows, new.** A reward table lists a median of 4 condition ids twice (range 0 to 55 over 77 tables). In 8 cases the two rows differ. The registered loader keeps the last row. No count above depends on this, but the builder needs a stated rule.
+4. **A link that does not resolve yet.** Section 6 links to the citation audit of 11 December. That file is uncommitted work in a shared checkout and is not in the repository (round 1, decision 4 of the owner decisions record).
+
+The power cells of section 7 and the analytic sizes of section 6 are reproduced exactly.
+
+### A3. Counts after the exclusions
+
+At the 11 December 14:15 UTC poll, under the registered ±24 h settings screen. Still upper bounds.
+
+| Quantity | Section 3 | After the exclusions |
+|---|---|---|
+| Completed targeted windows that can be used | 19 | 18 |
+| Rostered cuts in them: all, clean | 54, 21 | 34, 1 |
+| Rostered increases in them: all, clean | 20, 0 | 20, 0 |
+| Rostered comparators in them: all, clean | 760, 305 | 720, 283 |
+| Contributing cut windows | 2 | 1 |
+| Eligible cut events | 21 | 1 |
+| Gamma event families of those events | 9 | 1 |
+| UTC days of those windows | 2 | 1 |
+
+The one window is 8 December 08:16, with one clean cut and 16 clean comparators.
+
+The venue-wide rule looks at the total displayed rate over all rewarded markets at `L` and at `t0`. Five of the 76 poll pairs change it by 25% or more: 30 November 09:54 (−50.9%), 2 December 20:48 (+167.8%), 3 December 14:42 (−69.1%), 6 December 19:15 (+154.3%) and 7 December 01:15 (−64.4%). The largest change below the threshold is 21.9%. Only the first of the five brackets was captured. The other 21 captured targeted windows have brackets with changes of at most 8.9%.
+
+### A4. The Gamma read: how many missed clean cuts were eligible
+
+**What was read.** The Gamma archive of each of the 32 capture shards, by range request, on 11 December 20:15 to 20:20 UTC.
+
+- Each archive was checked against the hash in its shard manifest and then reduced in memory to one code per condition id. The code is the result of the registered function `event_roster.binary_meta` on five fields: `active`, `closed`, `outcomes`, `feesEnabled` and `volume24hr`. No other field was kept, printed or written.
+- 12,911 range requests asked for 700.6 MB, which is 34.5% of the tar bytes. No book, quote, trade or fill byte was requested.
+- **Check.** For each of the 29 targeted shards, the treated candidates and the freeze-time exclusions recomputed from the codes equal the counts in that shard's own roster (29 of 29).
+- **Limits.** `clobTokenIds` is not among the five fields, so the two-token check is not applied. A bracket that was not captured has no archive of its own. Its markets are read from the last archive finished before `L`, which uses no information from after the change, and from the first archive after `t0` as a check.
+
+**Result.** Brackets with a final screen status that hold a clean large cut in a market eligible under the earlier archive:
+
+| Bracket (UTC) | Band | Clean large cuts | Eligible: earlier / later / both archives | Eligible, stable, clean markets | Hours from the earlier archive to `L` | 25% rule |
+|---|---|---|---|---|---|---|
+| 27 Nov 18:13 → 22:44 | out | 14 | 3 / 6 / 2 | 148 | 8.5 | |
+| 29 Nov 21:47 → 30 Nov 09:54 | in | 175 | 64 / 89 / 43 | 87 | 12.9 | venue-wide |
+| 1 Dec 04:44 → 18:35 | out | 10 | 1 / 1 / 1 | 99 | 18.8 | |
+| 2 Dec 20:48 → 3 Dec 14:42 | out | 15 | 6 / 9 / 6 | 85 | 26.2 | venue-wide |
+| 3 Dec 14:42 → 4 Dec 08:44 | in | 3 | 2 / 1 / 1 | 79 | 44.1 | |
+| 4 Dec 17:28 → 5 Dec 00:07 | out | 36 | 5 / 2 / 1 | 171 | 7.5 | |
+| 6 Dec 19:15 → 7 Dec 01:15 | out | 95 | 4 / 5 / 4 | 182 | 8.0 | venue-wide |
+| 7 Dec 14:15 → 20:21 | out | 26 | 10 / 10 / 5 | 183 | 3.0 | |
+| 8 Dec 05:15 → 08:15 | in | 1 | 1 / 1 / 1 | 191 | 18.0 | |
+| 9 Dec 14:15 → 19:15 | out | 56 | 27 / 17 / 15 | 107 | 3.0 | |
+
+"Eligible, stable, clean markets" counts markets that are eligible under the earlier archive, have stable terms in the bracket and pass the ±24 h screen. The roster would draw its comparators from them. Every bracket has far more than 8.
+
+Reading, for the regular schedule of 6–10 December:
+
+- Of the 201 clean large cuts outside the band, 41 are in markets eligible under the earlier archive, 32 under the later one and 24 under both.
+- The batch of 95 clean cuts on the night of 6 to 7 December held only 4 eligible markets, and its bracket is venue-wide.
+- After the exclusions, 3 brackets hold an eligible clean cut: 7 December 14:15 → 20:21, 8 December 05:15 → 08:15 and 9 December 14:15 → 19:15. They hold 38 such events under the earlier archive and 21 under both. Only the second bracket was captured.
+- Three brackets in 4.6 days is 0.65 a day, with an exact 95% Poisson interval of 0.13 to 1.90. The stop rule uses this rate and states why the true rate is likely lower.
+- The families of events in brackets that were not captured are UNKNOWN. The approved read holds no event id.
+
+### A5. How to reproduce
+
+```
+python scripts/blind_metadata_fetch.py --cache DIR --gamma
+python scripts/blind_collection_accounting.py --cache DIR --out OUT --as-of 2026-12-11T14:15:17Z
+python scripts/stacked_power_roster_cells.py --out FILE
+```
+
+- `DIR` must lie outside every git work tree. The fetch needs read access to the private data repository, through `DATA_REPO_TOKEN` or a git credential helper.
+- The accounting writes aggregates to `OUT`. Rows that name a market stay in `DIR`.
+- The aggregates of that run are committed as `research/audits/stacked_collection/accounting_summary_asof_20261211T141517Z.json`, and the power cells as `research/audits/stacked_power/roster_cells_20261211.json`. Neither names a market.
+- To reproduce section 3 as delivered, pass an exclusion file that names only the 4 December window.
+- The fetch stored 78 polls, one more than at the 14:15 poll, so `--as-of` is needed for the numbers above.
+
+### A6. Housekeeping
+
+The scratch directory of section 11, with its reward tables and projected rosters, and the cache of the 20:15 fetch were deleted after this addendum was committed.
