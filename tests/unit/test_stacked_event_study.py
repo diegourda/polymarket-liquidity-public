@@ -499,14 +499,112 @@ def test_synthetic_exact_recovery_accounting_and_roster(synth):
 # --- 10b: placebo and interpretation flags ----------------------------------
 
 
-def test_placebo_requires_decision_record(synth):
-    study = synth[3]["null"]
-    placebo = study["estimates"]["cut"]["cost_q100"]["placebo"]
-    assert placebo["placebo_interpretation"] == "requires_decision_record"
+def test_placebo_needs_both_margins_and_an_informative_main():
+    def check(value, estimate, ci):
+        return ses.placebo_check(dict(estimate=value), dict(estimate=estimate, ci95=ci))
+
+    # CI margin binds: half-width 1.0 gives 0.5; |estimate| / 2 gives 1.0.
+    ci_binds = (2.0, [1.0, 3.0])
+    at = check(0.5, *ci_binds)
+    assert at["main_ci_half_width"] == 1.0 and at["main_significant"] is True
+    assert at["ratio"] == 0.5 and at["ratio_to_estimate"] == 0.25
+    assert at["passed"] is False
+    assert at["interpretation"] == "fail_main_downgraded_to_descriptive"
+    inside = check(-0.25, *ci_binds)
+    assert inside["passed"] is True and inside["interpretation"] == "pass"
+    # Estimate margin binds: half-width 2.0 gives 1.0; |estimate| / 2 gives 0.5.
+    estimate_binds = (1.0, [0.5, 4.5])
+    edge = check(0.5, *estimate_binds)
+    assert edge["ratio"] == 0.25 and edge["ratio_to_estimate"] == 0.5
+    assert edge["passed"] is False
+    assert check(0.375, *estimate_binds)["passed"] is True
+    # A significant negative main uses |estimate|.
+    assert check(0.4, -2.0, [-3.0, -1.0])["passed"] is True
+    assert check(-0.6, -2.0, [-3.0, -1.0])["passed"] is False
+    # Uninformative main: CI includes zero, touches zero, or the estimate is zero.
+    for estimate, ci in ((0.25, [-0.25, 0.75]), (0.5, [0.0, 1.0]), (0.0, [-1.0, 1.0])):
+        out = check(0.01, estimate, ci)
+        assert out["interpretation"] == "uninformative"
+        assert out["passed"] is None and out["main_significant"] is False
+        assert out["ratio"] == pytest.approx(0.01 / ((ci[1] - ci[0]) / 2))
+    assert check(0.01, -0.5, [-1.0, 0.0])["interpretation"] == "uninformative"
+    assert check(0.01, 0.0, [-1.0, 1.0])["ratio_to_estimate"] is None
+    assert check(5.0, 0.25, [-0.25, 0.75])["interpretation"] == "uninformative"
+    # Not evaluable without a placebo estimate or a main interval.
+    for value, estimate, ci in ((None, 2.0, [1.0, 3.0]), (0.1, None, None)):
+        out = check(value, estimate, ci)
+        assert out["interpretation"] == "not_evaluable"
+        assert out["passed"] is None and out["main_significant"] is None
+        assert out["ratio"] is None and out["ratio_to_estimate"] is None
+        assert out["main_ci_half_width"] is None
+    # A zero-width significant interval leaves no margin, so nothing passes.
+    flat = check(0.0, 0.2, [0.2, 0.2])
+    assert flat["passed"] is False and flat["ratio"] is None
+
+
+def test_placebo_flags_follow_the_synthetic_scenarios(synth):
+    studies = synth[3]
+    expected = dict(
+        null="uninformative",
+        effect="pass",
+        pretrend="fail_main_downgraded_to_descriptive",
+    )
+    for scenario, interpretation in expected.items():
+        estimates = studies[scenario]["estimates"]["cut"]["cost_q100"]
+        check = estimates["placebo"]["placebo_check"]
+        placebo, main = estimates["placebo"]["estimate"], estimates["main"]
+        low, high = main["ci95"]
+        assert check["ratio"] == pytest.approx(abs(placebo) / ((high - low) / 2))
+        assert check["ratio_to_estimate"] == pytest.approx(
+            abs(placebo) / abs(main["estimate"])
+        )
+        assert check["interpretation"] == interpretation
+        assert main["placebo_status"] == interpretation
+    null_low, null_high = studies["null"]["estimates"]["cut"]["cost_q100"]["main"][
+        "ci95"
+    ]
+    assert null_low <= 0 <= null_high
+    study = studies["null"]
     assert study["accounting"]["program_rule"]["status"] == "not_in_frozen_rosters"
     for block in ("fills", "receipts", "resilience"):
         text = json.dumps(study[block])
         assert '"ci95"' not in text and '"estimate"' not in text
+
+
+def test_placebo_uses_exactly_the_main_contrast_windows(synth):
+    cfg, specs, summary, studies = synth
+    study = studies["null"]
+    cells = study["accounting"]["cells"]
+    for outcome in ses.OUTCOMES:
+        main = cells[f"cut|{outcome}|main"]
+        placebo = cells[f"cut|{outcome}|placebo"]
+        assert placebo["contributing"] == main["contributing"]
+        assert (
+            study["estimates"]["cut"][outcome]["placebo"]["clusters"]
+            == study["estimates"]["cut"][outcome]["main"]["clusters"]
+        )
+    assert len(cells["cut|cost_q100|main"]["contributing"]) == cfg.contributing_windows
+    assert cells["cut|cost_q100|placebo"]["non_contributing_by_reason"] == {
+        "not_dispatched": 1,
+        "not_in_main_contrast": 2,
+    }
+    # The stopped window has defined L-1 -> L changes for a full placebo cell
+    # but no supported post window, so only the restriction removes it.
+    stopped = next(w for w in specs if w.kind == "stopped")
+    window = runner.build_windows(cfg, [stopped], "null")[0]
+    records = [
+        ses._process_market(m, window, "cut" if m.role == "treated" else None)
+        for m in window.markets
+        if ses.screen_market(m, window)[0] == "eligible"
+    ]
+    values = [r["values"]["cost_q100"] for r in records]
+    assert all(v["change"] is None for v in values)
+    defined = [
+        r["role"] for r, v in zip(records, values) if v["placebo_change"] is not None
+    ]
+    assert "treated" in defined
+    assert defined.count("comparator") >= ses.MIN_COMPARATORS_PER_WINDOW
+    assert stopped.window_id not in cells["cut|cost_q100|placebo"]["contributing"]
 
 
 def test_cost_support_follows_the_estimate_sample():
@@ -935,7 +1033,7 @@ def test_resilience_activation_needs_twenty_episodes_in_eight_windows():
                 eligible_depleted_episodes=episodes,
                 windows_with_eligible_episodes=windows,
             )
-            for name in ("cut_treated", "increase_treated", "comparator")
+            for name in ("treated", "comparator")
         }
 
     assert ses.resilience_status(groups(20, 8)) == "activated"
@@ -948,6 +1046,84 @@ def test_resilience_activation_needs_twenty_episodes_in_eight_windows():
     mixed = groups(20, 8)
     mixed["comparator"]["eligible_depleted_episodes"] = 19
     assert ses.resilience_status(mixed) == "infeasible_descriptive_coverage_only"
+
+
+def resilience_record(role, window, episodes, direction=None):
+    return dict(
+        role=role,
+        direction=direction,
+        window_id=window,
+        metrics={"resilience_depletion_share": 0.5, "resilience_censored_share": 0.25},
+        counts={
+            "resilience_eligible_depleted": episodes,
+            "resilience_outcome_recovered": episodes,
+            "resilience_by_120_yes": episodes,
+        },
+        recovery_bounds=[(1.0, 15.0)] * episodes,
+    )
+
+
+def test_resilience_minimum_is_per_direction_with_own_comparators():
+    cut_windows = [f"C{k}" for k in range(8)]
+    increase_windows = ["I0", "I1"]
+    records = (
+        [resilience_record("treated", w, 3, "cut") for w in cut_windows]
+        + [resilience_record("comparator", w, 3) for w in cut_windows]
+        + [resilience_record("treated", w, 30, "increase") for w in increase_windows]
+        + [resilience_record("comparator", w, 30) for w in increase_windows]
+    )
+    gates = {"cut": True, "increase": True}
+    out = ses._group_blocks(records, gates)["resilience"]["directions"]
+    cut, increase = out["cut"], out["increase"]
+    assert cut["status"] == "activated"
+    for name in ("treated", "comparator"):
+        assert cut[name]["eligible_depleted_episodes"] == 24
+        assert cut[name]["windows_with_eligible_episodes"] == 8
+        means = cut[name]["window_equal_means"]
+        assert means["resilience_depletion_share"] == dict(value=0.5, windows=8)
+        assert cut[name]["recovery_interval_seconds"]["n"] == 24
+    # Each direction's comparators come from its own windows only: the 60
+    # increase-window comparator episodes neither count for cuts nor give the
+    # two-window increase pair its eight windows.
+    assert cut["comparator"]["markets"] == 8
+    assert increase["comparator"]["markets"] == 2
+    assert increase["comparator"]["eligible_depleted_episodes"] == 60
+    assert increase["status"] == "infeasible_descriptive_coverage_only"
+    for name in ("treated", "comparator"):
+        assert "window_equal_means" not in increase[name]
+        assert "recovery_interval_seconds" not in increase[name]
+    # A joint minimum over all groups would have let increases veto cuts.
+    joint = dict(cut=cut["treated"], increase=increase["treated"])
+    assert ses.resilience_status(joint) == "infeasible_descriptive_coverage_only"
+    gated = ses._group_blocks(records, {"cut": True, "increase": False})
+    gated = gated["resilience"]["directions"]
+    assert gated["cut"]["status"] == "activated"
+    assert gated["increase"]["status"] == ses.SUPPRESSED
+    for name in ("treated", "comparator"):
+        assert gated["increase"][name]["status"] == ses.SUPPRESSED
+    reverse = ses._group_blocks(records, {"cut": False, "increase": True})
+    reverse = reverse["resilience"]["directions"]
+    assert reverse["cut"]["status"] == ses.SUPPRESSED
+    assert "window_equal_means" not in reverse["cut"]["comparator"]
+    assert reverse["increase"]["status"] == "infeasible_descriptive_coverage_only"
+
+
+def test_suppressed_resilience_prints_screen_counts_only():
+    windows = [f"C{k}" for k in range(8)]
+    records = [resilience_record("treated", w, 3, "cut") for w in windows] + [
+        resilience_record("comparator", w, 3) for w in windows
+    ]
+    suppressed = ses._group_blocks(records, {"cut": False, "increase": False})
+    pair = suppressed["resilience"]["directions"]["cut"]
+    assert pair["status"] == ses.SUPPRESSED
+    for name in ("treated", "comparator"):
+        assert pair[name] == dict(status=ses.SUPPRESSED, markets=8, windows=8)
+    # The same groups print their outcome counts once the primary is activated.
+    shown = ses._group_blocks(records, {"cut": True, "increase": False})
+    block = shown["resilience"]["directions"]["cut"]["treated"]
+    assert block["eligible_depleted_episodes"] == 24
+    assert block["counts"]["resilience_outcome_recovered"] == 24
+    assert block["counts"]["resilience_by_120_yes"] == 24
 
 
 # --- 19: both tokens required ------------------------------------------------
@@ -1058,7 +1234,18 @@ def test_csv_rows_carry_label_and_lf(synth, tmp_path):
 
 # --- suppression below the registered minimum --------------------------------
 
-FORBIDDEN = {"estimate", "ci95", "treated_mean", "comparator_mean", "contrast"}
+FORBIDDEN = {
+    "estimate",
+    "ci95",
+    "treated_mean",
+    "comparator_mean",
+    "contrast",
+    "ratio",
+    "ratio_to_estimate",
+    "main_ci_half_width",
+    "main_significant",
+    "passed",
+}
 
 
 def walk(obj, path=""):
@@ -1097,19 +1284,95 @@ def test_below_minimum_study_reports_counts_only(monkeypatch):
     assert cut["cost_q100"]["placebo"]["status"] == ses.SUPPRESSED
     assert cut["spread"]["main"]["clusters"] >= 0
     rows = cut["cost_q100"]["main"]["window_contrasts"]
-    assert all("contributing" in r and r["n_comparators"] >= 0 for r in rows)
     assert any(r["contributing"] for r in rows)
     assert study["balance"]["status"] == "below_registered_minimum"
-    for block in ("fills", "receipts", "resilience"):
+    for block in ("fills", "receipts"):
         for group in study[block]["groups"].values():
             assert group["status"] == ses.SUPPRESSED
             assert "window_equal_means" not in group
-            assert "recovery_interval_seconds" not in group
-    assert study["accounting"]["tokens"]["fills_in_unsupported_token_windows"] > 0
+    for pair in study["resilience"]["directions"].values():
+        assert pair["status"] == ses.SUPPRESSED
+    assert study["resilience"]["directions"]["cut"]["treated"]["windows"] > 0
     csv_rows = runner.window_contrast_rows(
         {"null": study, "effect": study, "pretrend": study}
     )
     assert all(r[8] is None and r[9] is None and r[10] is None for r in csv_rows)
+
+
+SUPPRESSED_CELL_KEYS = {
+    "status",
+    "clusters",
+    "meets_decision_target_40",
+    "window_contrasts",
+    "conditional_cost_support",
+}
+SUPPRESSED_GROUP_KEYS = {"status", "markets", "windows"}
+LEAKED_FIELDS = (
+    "fill_",
+    "fills_in_unsupported",
+    "receipt_n",
+    "resilience_",
+    "cost_status",
+    "retained_exhaustion",
+    '"post"',
+    "treated_events",
+    "n_treated",
+    "treated_mean",
+    "placebo_check",
+)
+
+
+def test_suppressed_direction_prints_only_status_window_and_screen_counts():
+    # Decision 2026-12-11 owner amendment: both directions below the minimum.
+    cfg = runner.SyntheticConfig(
+        contributing_windows=3,
+        cut_candidates=5,
+        increase_candidates=3,
+        comparator_candidates=18,
+        treated_family_sizes=(2, 2, 1),
+    )
+    specs = runner.build_window_specs(cfg)
+    windows = runner.build_windows(cfg, specs, "null")
+    study = ses.jsonable(ses.run_study(windows, synthetic=True, replicates=50))
+    tokens = study["accounting"]["tokens"]
+    for direction in ses.DIRECTIONS:
+        cells = study["estimates"][direction]
+        assert cells["cost_q100"]["main"]["status"] == "below_registered_minimum"
+        for outcome in ses.OUTCOMES:
+            for spec in ses.SPECS:
+                cell = cells[outcome][spec]
+                assert set(cell) == SUPPRESSED_CELL_KEYS
+                for row in cell["window_contrasts"]:
+                    assert set(row) == {"window_id", "contributing", "reason"}
+                pre_change = (
+                    {"prior", "baseline"} if spec == "placebo" else {"baseline"}
+                )
+                assert set(cell["conditional_cost_support"]) == pre_change
+        group = f"{direction}_treated"
+        resilience = study["resilience"]["directions"][direction]
+        assert set(resilience) == {"status", "treated", "comparator"}
+        for block in (
+            study["fills"]["groups"][group],
+            study["receipts"]["groups"][group],
+            tokens["groups"][group],
+            resilience["treated"],
+            resilience["comparator"],
+        ):
+            assert set(block) == SUPPRESSED_GROUP_KEYS
+            assert block["status"] == ses.SUPPRESSED and block["markets"] > 0
+    # Comparator fills, receipts and token measures follow the cut primary.
+    for block in (
+        study["fills"]["groups"]["comparator"],
+        study["receipts"]["groups"]["comparator"],
+        tokens["groups"]["comparator"],
+    ):
+        assert set(block) == SUPPRESSED_GROUP_KEYS
+    assert set(tokens) == {"baseline_status", "prior_status", "groups"}
+    text = json.dumps(
+        [study[k] for k in ("estimates", "fills", "receipts", "resilience")] + [tokens]
+    )
+    for field in LEAKED_FIELDS:
+        assert field not in text, field
 
 
 def test_gated_groups_are_reported_when_primary_activated(synth):
@@ -1119,11 +1382,31 @@ def test_gated_groups_are_reported_when_primary_activated(synth):
     assert study["fills"]["groups"]["increase_treated"]["status"] == ses.SUPPRESSED
     lam = study["fills"]["groups"]["cut_treated"]["window_equal_means"]
     assert lam["fill_lambda_equal_120"]["value"] is not None
-    resilience = study["resilience"]
-    assert resilience["status"] == "infeasible_descriptive_coverage_only"
-    for group in resilience["groups"].values():
-        assert "window_equal_means" not in group
-        assert "recovery_interval_seconds" not in group
-    assert resilience["groups"]["cut_treated"]["eligible_depleted_episodes"] > 0
+    # Cut-only fixture: the absent increase sample no longer vetoes the cut
+    # resilience description (decision 2026-12-11 rule 6).
+    resilience = study["resilience"]["directions"]
+    cut = resilience["cut"]
+    assert cut["status"] == "activated"
+    for name in ("treated", "comparator"):
+        block = cut[name]
+        assert block["eligible_depleted_episodes"] >= ses.RESILIENCE_MIN_EPISODES
+        assert block["windows_with_eligible_episodes"] >= ses.RESILIENCE_MIN_CLUSTERS
+        share = block["window_equal_means"]["resilience_depletion_share"]
+        assert share["value"] is not None
+        assert block["recovery_interval_seconds"]["n"] > 0
+    increase = resilience["increase"]
+    assert increase["status"] == ses.SUPPRESSED
+    for name in ("treated", "comparator"):
+        assert increase[name] == dict(status=ses.SUPPRESSED, markets=0, windows=0)
     walk(study["estimates"]["increase"])
     assert study["estimates"]["increase"]["spread"]["main"]["status"] == ses.SUPPRESSED
+    # Mixed gating: suppressed increases are reduced, activated cuts are not.
+    for outcome in ses.OUTCOMES:
+        for spec in ses.SPECS:
+            assert set(study["estimates"]["increase"][outcome][spec]) == (
+                SUPPRESSED_CELL_KEYS
+            )
+    assert "treated_events" in study["estimates"]["cut"]["cost_q100"]["main"]
+    groups = study["accounting"]["tokens"]["groups"]
+    assert set(groups["increase_treated"]) == SUPPRESSED_GROUP_KEYS
+    assert "post" in groups["cut_treated"] and "post" in groups["comparator"]

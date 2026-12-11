@@ -61,7 +61,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CARD_PATH = (
     "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md"
 )
-PIPELINE_VERSION = "stacked-event-study-v1"
+PIPELINE_VERSION = "stacked-event-study-v2"
+# Pre-unblinding readings of rules the card leaves open (placebo threshold and
+# sample, per-direction resilience minimum); recorded before any outcome read.
+DECISIONS_PATH = "research/decisions/2026-12-11-stacked-pre-unblinding-decisions.md"
 SYNTHETIC_LABEL = "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS"
 
 # Card "Event definition": 24-hour material-change exclusion before L and after t0.
@@ -100,6 +103,13 @@ NEAR_BOUNDARY_MID = (0.05, 0.95)
 RESILIENCE_RECOVERY_SECONDS = 120
 RESILIENCE_MIN_EPISODES = 20
 RESILIENCE_MIN_CLUSTERS = 8
+# Decision 2026-12-11 rule 1: the placebo must be small relative to both the
+# main 95% CI and the main estimate of the same direction and outcome.
+PLACEBO_RULE = (
+    "pass only if the main 95% CI excludes zero and |placebo estimate| is below "
+    "both half the main CI half-width and half of |main estimate| (same direction "
+    "and outcome); uninformative if the main estimate is zero or its CI includes zero"
+)
 
 DIRECTIONS = ("cut", "increase")
 OUTCOMES = ("cost_q100", "spread", "fillable_q100", "band_depth")
@@ -1040,6 +1050,54 @@ def evaluate_cell(
     return out
 
 
+def placebo_check(placebo: dict, main: dict) -> dict:
+    """Decision 2026-12-11 rule 1: the pre-poll placebo passes only if the main
+    95% CI of the same direction and outcome excludes zero and |placebo| is
+    strictly below both half of that CI's half-width and half of |main
+    estimate|; otherwise it fails, which downgrades that main contrast to
+    descriptive event-time evidence (card "Aggregation, inference and
+    falsification").
+
+    ``ratio`` is |placebo| / main CI half-width and ``ratio_to_estimate`` is
+    |placebo| / |main estimate|, so a pass needs both below 0.5. A main
+    estimate of zero or a main CI that includes zero makes the placebo
+    uninformative: the ratios are reported but it neither passes nor fails.
+    Without both an activated placebo estimate and an activated main interval
+    the check is not evaluable. Neither uninformative nor not evaluable is
+    ever a pass.
+    """
+    out = dict(
+        rule=PLACEBO_RULE,
+        main_ci_half_width=None,
+        main_significant=None,
+        ratio=None,
+        ratio_to_estimate=None,
+        passed=None,
+        interpretation="not_evaluable",
+    )
+    if placebo["estimate"] is None or main["estimate"] is None or main["ci95"] is None:
+        return out
+    low, high = main["ci95"]
+    half = (high - low) / 2
+    size, effect = abs(placebo["estimate"]), abs(main["estimate"])
+    significant = effect > 0 and (low > 0 or high < 0)
+    out.update(
+        main_ci_half_width=half,
+        main_significant=significant,
+        ratio=size / half if half > 0 else None,
+        ratio_to_estimate=size / effect if effect > 0 else None,
+    )
+    if not significant:
+        out["interpretation"] = "uninformative"
+        return out
+    passed = size < half / 2 and size < effect / 2
+    out.update(
+        passed=passed,
+        interpretation="pass" if passed else "fail_main_downgraded_to_descriptive",
+    )
+    return out
+
+
 # --------------------------------------------------------------------------
 # Study runner
 # --------------------------------------------------------------------------
@@ -1229,8 +1287,8 @@ def _program_rule_count(window: Window) -> int:
     return count
 
 
-def _group_blocks(records, primary_activated):
-    groups = {
+def _groups(records):
+    return {
         "cut_treated": [
             r for r in records if r["role"] == "treated" and r["direction"] == "cut"
         ],
@@ -1241,59 +1299,100 @@ def _group_blocks(records, primary_activated):
         ],
         "comparator": [r for r in records if r["role"] == "comparator"],
     }
+
+
+def _gate(name):
+    """Direction whose primary gates a group; comparator descriptives follow
+    the cut primary (dry-run audit item 5)."""
+    return "increase" if name == "increase_treated" else "cut"
+
+
+def _screen_counts(recs, reported):
+    """The only fields a suppressed group prints (decision 2026-12-11 owner
+    amendment): its status and the market and window counts of the
+    screened-eligible markets it holds."""
+    return dict(
+        status="reported" if reported else SUPPRESSED,
+        markets=len(recs),
+        windows=len({r["window_id"] for r in recs}),
+    )
+
+
+def _suppressed_cell(result):
+    """A cell of a suppressed or below-minimum direction (decision 2026-12-11
+    owner amendment): status, window counts and pre-change cost support only.
+    Counts of markets with defined values depend on post-change books and are
+    blanked with every post-change measure."""
+    return dict(
+        status=result["status"],
+        clusters=result["clusters"],
+        meets_decision_target_40=result["meets_decision_target_40"],
+        window_contrasts=[
+            dict(
+                window_id=r["window_id"],
+                contributing=r["contributing"],
+                reason=r["reason"],
+            )
+            for r in result["window_contrasts"]
+        ],
+        conditional_cost_support={
+            k: v
+            for k, v in result["conditional_cost_support"].items()
+            if k in ("prior", "baseline")
+        },
+    )
+
+
+def _group_blocks(records, primary_activated):
+    groups = _groups(records)
     descriptive = {}
     for name, recs in groups.items():
-        metric_keys = sorted({k for r in recs for k in r["metrics"]})
-        count_total = Counter()
-        for r in recs:
-            count_total.update(r["counts"])
-        gate = "increase" if name == "increase_treated" else "cut"
-        reported = primary_activated[gate]
-        block = dict(
-            status="reported" if reported else SUPPRESSED,
-            markets=len(recs),
-            windows=len({r["window_id"] for r in recs}),
-            counts=dict(sorted(count_total.items())),
-        )
+        reported = primary_activated[_gate(name)]
+        block = _screen_counts(recs, reported)
         if reported:
-            block["window_equal_means"] = {}
-            for key in metric_keys:
-                mean, n_windows = _window_equal_mean(
-                    recs, lambda r, k=key: r["metrics"].get(k)
-                )
-                block["window_equal_means"][key] = dict(value=mean, windows=n_windows)
-            bounds = [b for r in recs for b in r["recovery_bounds"]]
-            block["recovery_interval_seconds"] = _interval_quantiles(bounds)
+            metric_keys = sorted({k for r in recs for k in r["metrics"]})
+            count_total = Counter()
+            for r in recs:
+                count_total.update(r["counts"])
+            block["counts"] = dict(sorted(count_total.items()))
+            block["window_equal_means"] = _window_equal_means(recs, metric_keys)
         descriptive[name] = block
     fills = {n: _pick(b, "fill_") for n, b in descriptive.items()}
     receipts = {n: _pick(b, "receipt_") for n, b in descriptive.items()}
     resilience = {}
-    for name, recs in groups.items():
-        per_window = Counter()
-        episodes = 0
-        for r in recs:
-            eligible = r["counts"].get("resilience_eligible_depleted", 0)
-            episodes += eligible
-            if eligible:
-                per_window[r["window_id"]] += eligible
-        picked = _pick(descriptive[name], "resilience_")
-        resilience[name] = dict(
-            status=descriptive[name]["status"],
-            eligible_depleted_episodes=episodes,
-            windows_with_eligible_episodes=len(per_window),
-            counts=picked["counts"],
+    for direction in DIRECTIONS:
+        treated = groups[f"{direction}_treated"]
+        windows = {r["window_id"] for r in treated}
+        # Decision 2026-12-11 rule 6: the minimum applies per direction; each
+        # direction's comparator group is the eligible comparators of the
+        # windows holding that direction's eligible treated markets.
+        pair = dict(
+            treated=treated,
+            comparator=[r for r in groups["comparator"] if r["window_id"] in windows],
         )
-    status = resilience_status(resilience)
-    # Pooled magnitudes need both the primary-cost gate and the resilience
-    # minimum (card "Resilience decision"); otherwise coverage counts only.
-    if status == "activated":
-        for name, block in resilience.items():
-            picked = _pick(descriptive[name], "resilience_")
-            if "window_equal_means" in picked:
-                block["window_equal_means"] = picked["window_equal_means"]
-                block["recovery_interval_seconds"] = descriptive[name][
-                    "recovery_interval_seconds"
-                ]
+        reported = primary_activated[direction]
+        blocks = {
+            name: _resilience_block(recs, reported) for name, recs in pair.items()
+        }
+        # Pooled magnitudes need both the direction's primary-cost gate and the
+        # resilience minimum (card "Resilience decision"); otherwise coverage
+        # counts only.
+        status = resilience_status(blocks) if reported else SUPPRESSED
+        if status == "activated":
+            for name, recs in pair.items():
+                keys = sorted(
+                    {
+                        k
+                        for r in recs
+                        for k in r["metrics"]
+                        if k.startswith("resilience_")
+                    }
+                )
+                blocks[name]["window_equal_means"] = _window_equal_means(recs, keys)
+                blocks[name]["recovery_interval_seconds"] = _interval_quantiles(
+                    [b for r in recs for b in r["recovery_bounds"]]
+                )
+        resilience[direction] = dict(status=status, **blocks)
     receipts_present = any(
         r["counts"].get("receipt_columns_present_tokens") for r in records
     )
@@ -1309,9 +1408,48 @@ def _group_blocks(records, primary_activated):
         ),
         resilience=dict(
             note="post-change descriptive only; no contrast, no confidence interval",
-            status=status,
-            groups=resilience,
+            rule=(
+                "per direction: >= 20 eligible depleted episodes across >= 8 "
+                "windows in the direction's treated group and in its comparator "
+                "group, on top of the direction's primary-cost gate"
+            ),
+            directions=resilience,
         ),
+    )
+
+
+def _window_equal_means(recs, keys):
+    out = {}
+    for key in keys:
+        mean, n_windows = _window_equal_mean(recs, lambda r, k=key: r["metrics"].get(k))
+        out[key] = dict(value=mean, windows=n_windows)
+    return out
+
+
+def _resilience_block(recs, reported):
+    """Resilience coverage of one group: episodes and distinct windows.
+
+    While the direction's primary is suppressed only its screen counts are
+    printed (decision 2026-12-02, consequence 2, and the 2026-12-11 owner
+    amendments): episode, depletion, recovery and censoring counts are
+    post-change outcomes.
+    """
+    if not reported:
+        return _screen_counts(recs, reported)
+    per_window = Counter()
+    counts = Counter()
+    for r in recs:
+        counts.update(
+            {k: v for k, v in r["counts"].items() if k.startswith("resilience_")}
+        )
+        eligible = r["counts"].get("resilience_eligible_depleted", 0)
+        if eligible:
+            per_window[r["window_id"]] += eligible
+    return dict(
+        **_screen_counts(recs, reported),
+        eligible_depleted_episodes=sum(per_window.values()),
+        windows_with_eligible_episodes=len(per_window),
+        counts=dict(sorted(counts.items())),
     )
 
 
@@ -1328,7 +1466,9 @@ def _interval_quantiles(bounds):
 
 def resilience_status(groups: dict) -> str:
     """Card "Resilience decision": each group needs 20 eligible depleted
-    episodes from 8 distinct windows, else coverage-only description."""
+    episodes from 8 distinct windows, else coverage-only description. Called
+    once per direction with its treated and comparator groups (decision
+    2026-12-11 rule 6)."""
     activated = all(
         g["eligible_depleted_episodes"] >= RESILIENCE_MIN_EPISODES
         and g["windows_with_eligible_episodes"] >= RESILIENCE_MIN_CLUSTERS
@@ -1338,13 +1478,15 @@ def resilience_status(groups: dict) -> str:
 
 
 def _pick(block, prefix):
-    counts = {k: v for k, v in block["counts"].items() if k.startswith(prefix)}
     out = dict(
         status=block["status"],
         markets=block["markets"],
         windows=block["windows"],
-        counts=counts,
     )
+    if "counts" in block:
+        out["counts"] = {
+            k: v for k, v in block["counts"].items() if k.startswith(prefix)
+        }
     if "window_equal_means" in block:
         out["window_equal_means"] = {
             k: v for k, v in block["window_equal_means"].items() if k.startswith(prefix)
@@ -1421,6 +1563,18 @@ def run_study(
         primary_activated[direction] = False
         for outcome, spec in order:
             cells = []
+            # Decision 2026-12-11 rule 2: the placebo uses exactly the windows
+            # that contribute to the main contrast of the same direction and
+            # outcome (main is always evaluated before placebo in ``order``).
+            main_windows = (
+                {
+                    r["window_id"]
+                    for r in estimates[direction][outcome]["main"]["window_contrasts"]
+                    if r["contributing"]
+                }
+                if spec == "placebo"
+                else None
+            )
             for window in windows:
                 if not window.dispatched:
                     cells.append(
@@ -1430,6 +1584,13 @@ def run_study(
                 if spec == "excluding_legacy" and window.legacy_generic_roster:
                     cells.append(
                         WindowCell(window.window_id, (), (), True, "legacy_excluded")
+                    )
+                    continue
+                if main_windows is not None and window.window_id not in main_windows:
+                    cells.append(
+                        WindowCell(
+                            window.window_id, (), (), True, "not_in_main_contrast"
+                        )
                     )
                     continue
                 treated, comparators = [], []
@@ -1468,7 +1629,12 @@ def run_study(
                 by_window, result["window_contrasts"], direction, spec
             )
             if spec == "placebo":
-                result["placebo_interpretation"] = "requires_decision_record"
+                main_result = estimates[direction][outcome]["main"]
+                result["placebo_check"] = placebo_check(result, main_result)
+                # The downgrade acts on the main contrast, so it carries the flag.
+                main_result["placebo_status"] = result["placebo_check"][
+                    "interpretation"
+                ]
             estimates[direction][outcome][spec] = result
             reasons = Counter(
                 r["reason"] for r in result["window_contrasts"] if r["reason"]
@@ -1481,8 +1647,12 @@ def run_study(
                 ],
                 non_contributing_by_reason=dict(sorted(reasons.items())),
             )
+        if not primary_activated[direction]:
+            for outcome, specs in estimates[direction].items():
+                for spec, result in specs.items():
+                    specs[spec] = _suppressed_cell(result)
 
-    token_acct = _token_accounting(records)
+    token_acct = _token_accounting(records, primary_activated)
     contamination = [
         t["baseline"]["contamination_seconds"]
         for r in records
@@ -1559,8 +1729,31 @@ def _cost_support(by_window, rows, direction, spec="main"):
     return {p: t[0] / t[1] if t[1] else None for p, t in tallies.items()}
 
 
-def _token_accounting(records):
+def _token_accounting(records, primary_activated):
+    """Token accounting. Baseline and prior snapshot availability (pre-change,
+    feeds eligibility) is pooled; every measure from post-change books or
+    fills, and every depth status or exhaustion share, is reported per group
+    and blanked while that group's direction is suppressed (decision
+    2026-12-11 owner amendment)."""
     baseline, prior = Counter(), Counter()
+    for rec in records:
+        for token in rec["tokens"]:
+            baseline[token["baseline"]["status"]] += 1
+            prior[token["prior"]["status"]] += 1
+    groups = {}
+    for name, recs in _groups(records).items():
+        reported = primary_activated[_gate(name)]
+        groups[name] = _screen_counts(recs, reported)
+        if reported:
+            groups[name].update(_token_measures(recs))
+    return dict(
+        baseline_status=dict(sorted(baseline.items())),
+        prior_status=dict(sorted(prior.items())),
+        groups=groups,
+    )
+
+
+def _token_measures(records):
     supported = unsupported = 0
     unsupported_fills = 0
     cost_status = {
@@ -1573,8 +1766,6 @@ def _token_accounting(records):
     }
     for rec in records:
         for token in rec["tokens"]:
-            baseline[token["baseline"]["status"]] += 1
-            prior[token["prior"]["status"]] += 1
             if token["baseline"]["status"] == "ok":
                 for side in ("buy", "sell"):
                     status = token["baseline"][f"status_{side}"]
@@ -1596,8 +1787,6 @@ def _token_accounting(records):
                 unsupported_fills += post["n_fills_in_window"]
     return dict(
         fills_in_unsupported_token_windows=unsupported_fills,
-        baseline_status=dict(sorted(baseline.items())),
-        prior_status=dict(sorted(prior.items())),
         post=dict(supported=supported, unsupported=unsupported),
         cost_status={
             stage: {side: dict(sorted(c.items())) for side, c in sides.items()}

@@ -1,7 +1,7 @@
 {
  "identification_card": {
   "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-  "sha256": "c13efbd7a77e4aa7b0306a20fd34adb46167e640973ad1884001f46e2f2688cd"
+  "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
  },
  "injection_plan": {
   "cells": {
@@ -212,7 +212,7 @@
    "sd": 0.000393923388
   }
  },
- "pipeline_version": "stacked-event-study-v1",
+ "pipeline_version": "stacked-event-study-v2",
  "recovery_checks": {
   "accounting_equals_injection_plan": {
    "diff": [],
@@ -257,10 +257,10 @@
     },
     "placebo": {
      "ci95": [
-      -5.4468621e-05,
-      0.000217118564
+      -4.9806234e-05,
+      0.000228289456
      ],
-     "estimate": 8.0122431e-05
+     "estimate": 8.812572e-05
     }
    },
    "null": {
@@ -273,10 +273,10 @@
     },
     "placebo": {
      "ci95": [
-      -5.4468621e-05,
-      0.000217118564
+      -4.9806234e-05,
+      0.000228289456
      ],
-     "estimate": 8.0122431e-05
+     "estimate": 8.812572e-05
     }
    },
    "pretrend": {
@@ -289,10 +289,10 @@
     },
     "placebo": {
      "ci95": [
-      0.001945531379,
-      0.002217118564
+      0.001950193766,
+      0.002228289456
      ],
-     "estimate": 0.002080122431
+     "estimate": 0.00208812572
     }
    }
   },
@@ -354,7 +354,7 @@
    "fillable_q100",
    "band_depth"
   ],
-  "pipeline_version": "stacked-event-study-v1",
+  "pipeline_version": "stacked-event-study-v2",
   "prevailing_tolerance_seconds": 30.0,
   "price_scale": 10000,
   "rate_event_dollars": 25.0,
@@ -571,12 +571,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "cut|cost_q100|excluding_legacy": {
@@ -766,12 +765,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "cut|fillable_q100|excluding_legacy": {
@@ -961,12 +959,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "cut|spread|excluding_legacy": {
@@ -1156,12 +1153,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|band_depth|excluding_legacy": {
@@ -1351,12 +1347,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|cost_q100|excluding_legacy": {
@@ -1546,12 +1541,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|fillable_q100|excluding_legacy": {
@@ -1741,12 +1735,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|spread|excluding_legacy": {
@@ -1936,12 +1929,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      }
     },
@@ -1981,47 +1973,138 @@
       "missing": 40,
       "ok": 4534
      },
-     "cost_status": {
-      "baseline": {
-       "buy": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
+     "groups": {
+      "comparator": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         },
+         "sell": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         },
+         "sell": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         }
+        }
        },
-       "sell": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
-       }
+       "fills_in_unsupported_token_windows": 631,
+       "markets": 1487,
+       "post": {
+        "supported": 2894,
+        "unsupported": 80
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.054533060668,
+         "sell": 0.054533060668
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       },
-      "post": {
-       "buy": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
+      "cut_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         },
+         "sell": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         },
+         "sell": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         }
+        }
        },
-       "sell": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
-       }
+       "fills_in_unsupported_token_windows": 1415,
+       "markets": 488,
+       "post": {
+        "supported": 870,
+        "unsupported": 106
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
+      },
+      "increase_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         },
+         "sell": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         },
+         "sell": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         }
+        }
+       },
+       "fills_in_unsupported_token_windows": 89,
+       "markets": 312,
+       "post": {
+        "supported": 610,
+        "unsupported": 14
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       }
-     },
-     "fills_in_unsupported_token_windows": 2135,
-     "post": {
-      "supported": 4374,
-      "unsupported": 200
      },
      "prior_status": {
       "ok": 4574
-     },
-     "retained_exhaustion_share": {
-      "baseline": {
-       "buy": 0.035288928099,
-       "sell": 0.035288928099
-      },
-      "post": {
-       "buy": 0.0,
-       "sell": 0.0
-      }
      }
     },
     "windows": {
@@ -2228,6 +2311,7 @@
        },
        "estimate": -42.908443038522,
        "meets_decision_target_40": true,
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -2237,7 +2321,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -2252,12 +2336,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 475
+         "value": 462
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -2266,25 +2350,33 @@
         "seed": 20261127
        },
        "ci95": [
-        3.606688987397,
-        12.229416538605
+        3.954431261857,
+        12.721693168887
        ],
-       "clusters": 41,
-       "comparator_events": 1403,
+       "clusters": 40,
+       "comparator_events": 1363,
        "comparators_per_window": {
         "median": 34.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 7.930231867965,
+       "estimate": 8.276078530048,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "fail_main_downgraded_to_descriptive",
+        "main_ci_half_width": 10.044635872921,
+        "main_significant": true,
+        "passed": false,
+        "ratio": 0.823930168774,
+        "ratio_to_estimate": 0.192877623703,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 475,
-       "treated_families": 238
+       "treated_events": 462,
+       "treated_families": 232
       }
      },
      "cost_q100": {
@@ -2443,6 +2535,7 @@
        },
        "estimate": 0.004624341089,
        "meets_decision_target_40": true,
+       "placebo_status": "pass",
        "status": "activated",
        "treated_events": 419,
        "treated_families": 228
@@ -2452,7 +2545,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -2467,12 +2560,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 472
+         "value": 459
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -2481,25 +2574,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -5.4468621e-05,
-        0.000217118564
+        -4.9806234e-05,
+        0.000228289456
        ],
-       "clusters": 41,
-       "comparator_events": 1344,
+       "clusters": 40,
+       "comparator_events": 1304,
        "comparators_per_window": {
         "median": 33.0,
         "min": 30
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 8.0122431e-05,
+       "estimate": 8.812572e-05,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "pass",
+        "main_ci_half_width": 0.000746197126,
+        "main_significant": true,
+        "passed": true,
+        "ratio": 0.118099785415,
+        "ratio_to_estimate": 0.019056924806,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 472,
-       "treated_families": 238
+       "treated_events": 459,
+       "treated_families": 232
       }
      },
      "fillable_q100": {
@@ -2658,6 +2759,7 @@
        },
        "estimate": -0.00067790474,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -2667,7 +2769,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -2682,12 +2784,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 475
+         "value": 462
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -2696,25 +2798,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.00258684405,
-        0.0029563932
+        -0.002651515152,
+        0.00303030303
        ],
-       "clusters": 41,
-       "comparator_events": 1360,
+       "clusters": 40,
+       "comparator_events": 1320,
        "comparators_per_window": {
         "median": 33.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 0.00036954915,
+       "estimate": 0.000378787879,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 0.002013116934,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 0.188159898952,
+        "ratio_to_estimate": 0.558762693802,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 475,
-       "treated_families": 238
+       "treated_events": 462,
+       "treated_families": 232
       }
      },
      "spread": {
@@ -2873,6 +2983,7 @@
        },
        "estimate": 0.009327761873,
        "meets_decision_target_40": true,
+       "placebo_status": "pass",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -2882,7 +2993,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -2897,12 +3008,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 475
+         "value": 462
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -2911,25 +3022,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.000164775367,
-        0.000363654841
+        -0.0001613796,
+        0.000384895833
        ],
-       "clusters": 41,
-       "comparator_events": 1440,
+       "clusters": 40,
+       "comparator_events": 1400,
        "comparators_per_window": {
         "median": 35.0,
         "min": 35
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 9.2210229e-05,
+       "estimate": 0.000109707792,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "pass",
+        "main_ci_half_width": 0.001481764111,
+        "main_significant": true,
+        "passed": true,
+        "ratio": 0.074038635015,
+        "ratio_to_estimate": 0.0117614272,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 475,
-       "treated_families": 238
+       "treated_events": 462,
+       "treated_families": 232
       }
      }
     },
@@ -3090,6 +3209,7 @@
        },
        "estimate": -50.983447205258,
        "meets_decision_target_40": true,
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -3099,7 +3219,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -3114,12 +3234,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 305
+         "value": 298
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 305
+         "value": 298
         }
        },
        "bootstrap": {
@@ -3128,25 +3248,33 @@
         "seed": 20261127
        },
        "ci95": [
-        3.956026293752,
-        14.39005257943
+        4.578588796175,
+        15.030654978335
        ],
-       "clusters": 41,
-       "comparator_events": 1403,
+       "clusters": 40,
+       "comparator_events": 1363,
        "comparators_per_window": {
         "median": 34.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": 9.0561833088,
+       "estimate": 9.753008427235,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "fail_main_downgraded_to_descriptive",
+        "main_ci_half_width": 11.421143010816,
+        "main_significant": true,
+        "passed": false,
+        "ratio": 0.853943289038,
+        "ratio_to_estimate": 0.19129754777,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 305,
-       "treated_families": 305
+       "treated_events": 298,
+       "treated_families": 298
       }
      },
      "cost_q100": {
@@ -3305,6 +3433,7 @@
        },
        "estimate": 0.005303862994,
        "meets_decision_target_40": true,
+       "placebo_status": "pass",
        "status": "activated",
        "treated_events": 292,
        "treated_families": 292
@@ -3314,7 +3443,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -3329,12 +3458,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 299
+         "value": 292
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 299
+         "value": 292
         }
        },
        "bootstrap": {
@@ -3343,25 +3472,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.000324577602,
-        -6.303021e-06
+        -0.000329775229,
+        -1.041065e-05
        ],
-       "clusters": 41,
-       "comparator_events": 1344,
+       "clusters": 40,
+       "comparator_events": 1304,
        "comparators_per_window": {
         "median": 33.0,
         "min": 30
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": -0.000161238876,
+       "estimate": -0.000166395361,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "pass",
+        "main_ci_half_width": 0.000762686195,
+        "main_significant": true,
+        "passed": true,
+        "ratio": 0.218170149478,
+        "ratio_to_estimate": 0.031372484798,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 299,
-       "treated_families": 299
+       "treated_events": 292,
+       "treated_families": 292
       }
      },
      "fillable_q100": {
@@ -3520,6 +3657,7 @@
        },
        "estimate": -0.000411936604,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -3529,7 +3667,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -3544,12 +3682,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 305
+         "value": 298
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 305
+         "value": 298
         }
        },
        "bootstrap": {
@@ -3558,25 +3696,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.007166613874,
-        0.0022172949
+        -0.007345779221,
+        0.002272727273
        ],
-       "clusters": 41,
-       "comparator_events": 1360,
+       "clusters": 40,
+       "comparator_events": 1320,
        "comparators_per_window": {
         "median": 33.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": -0.001788353923,
+       "estimate": -0.001833062771,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 0.003424346455,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 0.535302953274,
+        "ratio_to_estimate": 4.449866195043,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 305,
-       "treated_families": 305
+       "treated_events": 298,
+       "treated_families": 298
       }
      },
      "spread": {
@@ -3735,6 +3881,7 @@
        },
        "estimate": 0.0106128873,
        "meets_decision_target_40": true,
+       "placebo_status": "pass",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -3744,7 +3891,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -3759,12 +3906,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 305
+         "value": 298
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 305
+         "value": 298
         }
        },
        "bootstrap": {
@@ -3773,25 +3920,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.000595831882,
-        -1.4111498e-05
+        -0.000593754464,
+        -1.2665179e-05
        ],
-       "clusters": 41,
-       "comparator_events": 1440,
+       "clusters": 40,
+       "comparator_events": 1400,
        "comparators_per_window": {
         "median": 35.0,
         "min": 35
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": -0.000300174216,
+       "estimate": -0.000300178571,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "pass",
+        "main_ci_half_width": 0.001490830435,
+        "main_significant": true,
+        "passed": true,
+        "ratio": 0.201349908356,
+        "ratio_to_estimate": 0.028284345526,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 305,
-       "treated_families": 305
+       "treated_events": 298,
+       "treated_families": 298
       }
      }
     }
@@ -4058,10 +4213,10 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "c13efbd7a77e4aa7b0306a20fd34adb46167e640973ad1884001f46e2f2688cd"
+    "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
-   "pipeline_version": "stacked-event-study-v1",
+   "pipeline_version": "stacked-event-study-v2",
    "receipts": {
     "groups": {
      "comparator": {
@@ -4192,136 +4347,192 @@
     "receipt_columns_present": true
    },
    "resilience": {
-    "groups": {
-     "comparator": {
-      "counts": {
-       "resilience_by_120_indeterminate": 1019,
-       "resilience_by_120_no": 4698,
-       "resilience_by_120_yes": 26022,
-       "resilience_eligible_depleted": 39282,
-       "resilience_n_with_prevailing": 43339,
-       "resilience_outcome_censored_gap": 126,
-       "resilience_outcome_censored_new_fill": 6658,
-       "resilience_outcome_censored_window_end": 885,
-       "resilience_outcome_no_post_state_before_end": 934,
-       "resilience_outcome_no_prevailing": 250,
-       "resilience_outcome_not_depleted": 2997,
-       "resilience_outcome_recovered": 31739
-      },
-      "eligible_depleted_episodes": 39282,
-      "recovery_interval_seconds": {
-       "lower": {
-        "p25": 18.350244760513,
-        "p50": 40.415647029877,
-        "p75": 82.007284164429
+    "directions": {
+     "cut": {
+      "comparator": {
+       "counts": {
+        "resilience_by_120_indeterminate": 1019,
+        "resilience_by_120_no": 4698,
+        "resilience_by_120_yes": 26022,
+        "resilience_eligible_depleted": 39282,
+        "resilience_n_with_prevailing": 43339,
+        "resilience_outcome_censored_gap": 126,
+        "resilience_outcome_censored_new_fill": 6658,
+        "resilience_outcome_censored_window_end": 885,
+        "resilience_outcome_no_post_state_before_end": 934,
+        "resilience_outcome_no_prevailing": 250,
+        "resilience_outcome_not_depleted": 2997,
+        "resilience_outcome_recovered": 31739
        },
-       "n": 31739,
-       "upper": {
-        "p25": 33.887407541275,
-        "p50": 55.883932113647,
-        "p75": 97.779051303864
-       }
-      },
-      "status": "reported",
-      "window_equal_means": {
-       "resilience_censored_share": {
-        "value": 0.186976247619,
-        "windows": 41
+       "eligible_depleted_episodes": 39282,
+       "markets": 1487,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 18.350244760513,
+         "p50": 40.415647029877,
+         "p75": 82.007284164429
+        },
+        "n": 31739,
+        "upper": {
+         "p25": 33.887407541275,
+         "p50": 55.883932113647,
+         "p75": 97.779051303864
+        }
        },
-       "resilience_depletion_share": {
-        "value": 0.93143750477,
-        "windows": 41
-       }
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.186976247619,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.93143750477,
+         "windows": 41
+        }
+       },
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
       },
-      "windows_with_eligible_episodes": 41
+      "status": "activated",
+      "treated": {
+       "counts": {
+        "resilience_by_120_indeterminate": 338,
+        "resilience_by_120_no": 1471,
+        "resilience_by_120_yes": 7687,
+        "resilience_eligible_depleted": 11838,
+        "resilience_n_with_prevailing": 13051,
+        "resilience_outcome_censored_gap": 25,
+        "resilience_outcome_censored_new_fill": 2066,
+        "resilience_outcome_censored_window_end": 276,
+        "resilience_outcome_no_post_state_before_end": 281,
+        "resilience_outcome_no_prevailing": 76,
+        "resilience_outcome_not_depleted": 907,
+        "resilience_outcome_recovered": 9496
+       },
+       "eligible_depleted_episodes": 11838,
+       "markets": 488,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 19.27024435997,
+         "p50": 41.033957719803,
+         "p75": 83.84294629097
+        },
+        "n": 9496,
+        "upper": {
+         "p25": 34.616915583611,
+         "p50": 56.498543739319,
+         "p75": 99.638595342636
+        }
+       },
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.191799272671,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.932028664183,
+         "windows": 41
+        }
+       },
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
+      }
      },
-     "cut_treated": {
-      "counts": {
-       "resilience_by_120_indeterminate": 338,
-       "resilience_by_120_no": 1471,
-       "resilience_by_120_yes": 7687,
-       "resilience_eligible_depleted": 11838,
-       "resilience_n_with_prevailing": 13051,
-       "resilience_outcome_censored_gap": 25,
-       "resilience_outcome_censored_new_fill": 2066,
-       "resilience_outcome_censored_window_end": 276,
-       "resilience_outcome_no_post_state_before_end": 281,
-       "resilience_outcome_no_prevailing": 76,
-       "resilience_outcome_not_depleted": 907,
-       "resilience_outcome_recovered": 9496
-      },
-      "eligible_depleted_episodes": 11838,
-      "recovery_interval_seconds": {
-       "lower": {
-        "p25": 19.27024435997,
-        "p50": 41.033957719803,
-        "p75": 83.84294629097
+     "increase": {
+      "comparator": {
+       "counts": {
+        "resilience_by_120_indeterminate": 1019,
+        "resilience_by_120_no": 4698,
+        "resilience_by_120_yes": 26022,
+        "resilience_eligible_depleted": 39282,
+        "resilience_n_with_prevailing": 43339,
+        "resilience_outcome_censored_gap": 126,
+        "resilience_outcome_censored_new_fill": 6658,
+        "resilience_outcome_censored_window_end": 885,
+        "resilience_outcome_no_post_state_before_end": 934,
+        "resilience_outcome_no_prevailing": 250,
+        "resilience_outcome_not_depleted": 2997,
+        "resilience_outcome_recovered": 31739
        },
-       "n": 9496,
-       "upper": {
-        "p25": 34.616915583611,
-        "p50": 56.498543739319,
-        "p75": 99.638595342636
-       }
-      },
-      "status": "reported",
-      "window_equal_means": {
-       "resilience_censored_share": {
-        "value": 0.191799272671,
-        "windows": 41
+       "eligible_depleted_episodes": 39282,
+       "markets": 1487,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 18.350244760513,
+         "p50": 40.415647029877,
+         "p75": 82.007284164429
+        },
+        "n": 31739,
+        "upper": {
+         "p25": 33.887407541275,
+         "p50": 55.883932113647,
+         "p75": 97.779051303864
+        }
        },
-       "resilience_depletion_share": {
-        "value": 0.932028664183,
-        "windows": 41
-       }
-      },
-      "windows_with_eligible_episodes": 41
-     },
-     "increase_treated": {
-      "counts": {
-       "resilience_by_120_indeterminate": 211,
-       "resilience_by_120_no": 1003,
-       "resilience_by_120_yes": 5434,
-       "resilience_eligible_depleted": 8137,
-       "resilience_n_with_prevailing": 9020,
-       "resilience_outcome_censored_gap": 21,
-       "resilience_outcome_censored_new_fill": 1328,
-       "resilience_outcome_censored_window_end": 161,
-       "resilience_outcome_no_post_state_before_end": 196,
-       "resilience_outcome_no_prevailing": 59,
-       "resilience_outcome_not_depleted": 666,
-       "resilience_outcome_recovered": 6648
-      },
-      "eligible_depleted_episodes": 8137,
-      "recovery_interval_seconds": {
-       "lower": {
-        "p25": 18.90861594677,
-        "p50": 41.717138528824,
-        "p75": 82.448197126389
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.186976247619,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.93143750477,
+         "windows": 41
+        }
        },
-       "n": 6648,
-       "upper": {
-        "p25": 34.301213502884,
-        "p50": 57.01458978653,
-        "p75": 97.954271793365
-       }
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
       },
-      "status": "reported",
-      "window_equal_means": {
-       "resilience_censored_share": {
-        "value": 0.179055731485,
-        "windows": 41
+      "status": "activated",
+      "treated": {
+       "counts": {
+        "resilience_by_120_indeterminate": 211,
+        "resilience_by_120_no": 1003,
+        "resilience_by_120_yes": 5434,
+        "resilience_eligible_depleted": 8137,
+        "resilience_n_with_prevailing": 9020,
+        "resilience_outcome_censored_gap": 21,
+        "resilience_outcome_censored_new_fill": 1328,
+        "resilience_outcome_censored_window_end": 161,
+        "resilience_outcome_no_post_state_before_end": 196,
+        "resilience_outcome_no_prevailing": 59,
+        "resilience_outcome_not_depleted": 666,
+        "resilience_outcome_recovered": 6648
        },
-       "resilience_depletion_share": {
-        "value": 0.926824008206,
-        "windows": 41
-       }
-      },
-      "windows_with_eligible_episodes": 41
+       "eligible_depleted_episodes": 8137,
+       "markets": 312,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 18.90861594677,
+         "p50": 41.717138528824,
+         "p75": 82.448197126389
+        },
+        "n": 6648,
+        "upper": {
+         "p25": 34.301213502884,
+         "p50": 57.01458978653,
+         "p75": 97.954271793365
+        }
+       },
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.179055731485,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.926824008206,
+         "windows": 41
+        }
+       },
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
+      }
      }
     },
     "note": "post-change descriptive only; no contrast, no confidence interval",
-    "status": "activated"
+    "rule": "per direction: >= 20 eligible depleted episodes across >= 8 windows in the direction's treated group and in its comparator group, on top of the direction's primary-cost gate"
    },
    "synthetic": true
   },
@@ -4521,12 +4732,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "cut|cost_q100|excluding_legacy": {
@@ -4716,12 +4926,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "cut|fillable_q100|excluding_legacy": {
@@ -4911,12 +5120,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "cut|spread|excluding_legacy": {
@@ -5106,12 +5314,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|band_depth|excluding_legacy": {
@@ -5301,12 +5508,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|cost_q100|excluding_legacy": {
@@ -5496,12 +5702,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|fillable_q100|excluding_legacy": {
@@ -5691,12 +5896,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|spread|excluding_legacy": {
@@ -5886,12 +6090,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      }
     },
@@ -5931,47 +6134,138 @@
       "missing": 40,
       "ok": 4534
      },
-     "cost_status": {
-      "baseline": {
-       "buy": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
+     "groups": {
+      "comparator": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         },
+         "sell": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         },
+         "sell": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         }
+        }
        },
-       "sell": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
-       }
+       "fills_in_unsupported_token_windows": 631,
+       "markets": 1487,
+       "post": {
+        "supported": 2894,
+        "unsupported": 80
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.054533060668,
+         "sell": 0.054533060668
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       },
-      "post": {
-       "buy": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
+      "cut_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         },
+         "sell": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         },
+         "sell": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         }
+        }
        },
-       "sell": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
-       }
+       "fills_in_unsupported_token_windows": 1415,
+       "markets": 488,
+       "post": {
+        "supported": 870,
+        "unsupported": 106
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
+      },
+      "increase_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         },
+         "sell": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         },
+         "sell": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         }
+        }
+       },
+       "fills_in_unsupported_token_windows": 89,
+       "markets": 312,
+       "post": {
+        "supported": 610,
+        "unsupported": 14
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       }
-     },
-     "fills_in_unsupported_token_windows": 2135,
-     "post": {
-      "supported": 4374,
-      "unsupported": 200
      },
      "prior_status": {
       "ok": 4574
-     },
-     "retained_exhaustion_share": {
-      "baseline": {
-       "buy": 0.035288928099,
-       "sell": 0.035288928099
-      },
-      "post": {
-       "buy": 0.0,
-       "sell": 0.0
-      }
      }
     },
     "windows": {
@@ -6178,6 +6472,7 @@
        },
        "estimate": -7.492369532847,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -6187,7 +6482,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -6202,12 +6497,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 475
+         "value": 462
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -6216,25 +6511,33 @@
         "seed": 20261127
        },
        "ci95": [
-        3.606688987397,
-        12.229416538605
+        3.954431261857,
+        12.721693168887
        ],
-       "clusters": 41,
-       "comparator_events": 1403,
+       "clusters": 40,
+       "comparator_events": 1363,
        "comparators_per_window": {
         "median": 34.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 7.930231867965,
+       "estimate": 8.276078530048,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 7.578922179019,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 1.091986213153,
+        "ratio_to_estimate": 1.104600953512,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 475,
-       "treated_families": 238
+       "treated_events": 462,
+       "treated_families": 232
       }
      },
      "cost_q100": {
@@ -6393,6 +6696,7 @@
        },
        "estimate": -0.000375658911,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 419,
        "treated_families": 228
@@ -6402,7 +6706,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -6417,12 +6721,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 472
+         "value": 459
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -6431,25 +6735,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -5.4468621e-05,
-        0.000217118564
+        -4.9806234e-05,
+        0.000228289456
        ],
-       "clusters": 41,
-       "comparator_events": 1344,
+       "clusters": 40,
+       "comparator_events": 1304,
        "comparators_per_window": {
         "median": 33.0,
         "min": 30
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 8.0122431e-05,
+       "estimate": 8.812572e-05,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 0.000746197126,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 0.118099785415,
+        "ratio_to_estimate": 0.234589724487,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 472,
-       "treated_families": 238
+       "treated_events": 459,
+       "treated_families": 232
       }
      },
      "fillable_q100": {
@@ -6608,6 +6920,7 @@
        },
        "estimate": -0.00067790474,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -6617,7 +6930,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -6632,12 +6945,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 475
+         "value": 462
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -6646,25 +6959,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.00258684405,
-        0.0029563932
+        -0.002651515152,
+        0.00303030303
        ],
-       "clusters": 41,
-       "comparator_events": 1360,
+       "clusters": 40,
+       "comparator_events": 1320,
        "comparators_per_window": {
         "median": 33.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 0.00036954915,
+       "estimate": 0.000378787879,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 0.002013116934,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 0.188159898952,
+        "ratio_to_estimate": 0.558762693802,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 475,
-       "treated_families": 238
+       "treated_events": 462,
+       "treated_families": 232
       }
      },
      "spread": {
@@ -6823,6 +7144,7 @@
        },
        "estimate": -0.000672238127,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -6832,7 +7154,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -6847,12 +7169,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 475
+         "value": 462
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -6861,25 +7183,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.000164775367,
-        0.000363654841
+        -0.0001613796,
+        0.000384895833
        ],
-       "clusters": 41,
-       "comparator_events": 1440,
+       "clusters": 40,
+       "comparator_events": 1400,
        "comparators_per_window": {
         "median": 35.0,
         "min": 35
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 9.2210229e-05,
+       "estimate": 0.000109707792,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 0.001481764111,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 0.074038635015,
+        "ratio_to_estimate": 0.163197813041,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 475,
-       "treated_families": 238
+       "treated_events": 462,
+       "treated_families": 232
       }
      }
     },
@@ -7040,6 +7370,7 @@
        },
        "estimate": -9.854801470905,
        "meets_decision_target_40": true,
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -7049,7 +7380,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -7064,12 +7395,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 305
+         "value": 298
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 305
+         "value": 298
         }
        },
        "bootstrap": {
@@ -7078,25 +7409,33 @@
         "seed": 20261127
        },
        "ci95": [
-        3.956026293752,
-        14.39005257943
+        4.578588796175,
+        15.030654978335
        ],
-       "clusters": 41,
-       "comparator_events": 1403,
+       "clusters": 40,
+       "comparator_events": 1363,
        "comparators_per_window": {
         "median": 34.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": 9.0561833088,
+       "estimate": 9.753008427235,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "fail_main_downgraded_to_descriptive",
+        "main_ci_half_width": 8.210308622544,
+        "main_significant": true,
+        "passed": false,
+        "ratio": 1.187897906841,
+        "ratio_to_estimate": 0.989670715948,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 305,
-       "treated_families": 305
+       "treated_events": 298,
+       "treated_families": 298
       }
      },
      "cost_q100": {
@@ -7255,6 +7594,7 @@
        },
        "estimate": 0.000303862994,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 292,
        "treated_families": 292
@@ -7264,7 +7604,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -7279,12 +7619,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 299
+         "value": 292
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 299
+         "value": 292
         }
        },
        "bootstrap": {
@@ -7293,25 +7633,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.000324577602,
-        -6.303021e-06
+        -0.000329775229,
+        -1.041065e-05
        ],
-       "clusters": 41,
-       "comparator_events": 1344,
+       "clusters": 40,
+       "comparator_events": 1304,
        "comparators_per_window": {
         "median": 33.0,
         "min": 30
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": -0.000161238876,
+       "estimate": -0.000166395361,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 0.000762686195,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 0.218170149478,
+        "ratio_to_estimate": 0.547599952232,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 299,
-       "treated_families": 299
+       "treated_events": 292,
+       "treated_families": 292
       }
      },
      "fillable_q100": {
@@ -7470,6 +7818,7 @@
        },
        "estimate": -0.000411936604,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -7479,7 +7828,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -7494,12 +7843,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 305
+         "value": 298
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 305
+         "value": 298
         }
        },
        "bootstrap": {
@@ -7508,25 +7857,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.007166613874,
-        0.0022172949
+        -0.007345779221,
+        0.002272727273
        ],
-       "clusters": 41,
-       "comparator_events": 1360,
+       "clusters": 40,
+       "comparator_events": 1320,
        "comparators_per_window": {
         "median": 33.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": -0.001788353923,
+       "estimate": -0.001833062771,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 0.003424346455,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 0.535302953274,
+        "ratio_to_estimate": 4.449866195043,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 305,
-       "treated_families": 305
+       "treated_events": 298,
+       "treated_families": 298
       }
      },
      "spread": {
@@ -7685,6 +8042,7 @@
        },
        "estimate": 0.0006128873,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -7694,7 +8052,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -7709,12 +8067,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 305
+         "value": 298
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 305
+         "value": 298
         }
        },
        "bootstrap": {
@@ -7723,25 +8081,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.000595831882,
-        -1.4111498e-05
+        -0.000593754464,
+        -1.2665179e-05
        ],
-       "clusters": 41,
-       "comparator_events": 1440,
+       "clusters": 40,
+       "comparator_events": 1400,
        "comparators_per_window": {
         "median": 35.0,
         "min": 35
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": -0.000300174216,
+       "estimate": -0.000300178571,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 0.001490830435,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 0.201349908356,
+        "ratio_to_estimate": 0.489777763774,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 305,
-       "treated_families": 305
+       "treated_events": 298,
+       "treated_families": 298
       }
      }
     }
@@ -8008,10 +8374,10 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "c13efbd7a77e4aa7b0306a20fd34adb46167e640973ad1884001f46e2f2688cd"
+    "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
-   "pipeline_version": "stacked-event-study-v1",
+   "pipeline_version": "stacked-event-study-v2",
    "receipts": {
     "groups": {
      "comparator": {
@@ -8142,136 +8508,192 @@
     "receipt_columns_present": true
    },
    "resilience": {
-    "groups": {
-     "comparator": {
-      "counts": {
-       "resilience_by_120_indeterminate": 1019,
-       "resilience_by_120_no": 4698,
-       "resilience_by_120_yes": 26022,
-       "resilience_eligible_depleted": 39282,
-       "resilience_n_with_prevailing": 43339,
-       "resilience_outcome_censored_gap": 126,
-       "resilience_outcome_censored_new_fill": 6658,
-       "resilience_outcome_censored_window_end": 885,
-       "resilience_outcome_no_post_state_before_end": 934,
-       "resilience_outcome_no_prevailing": 250,
-       "resilience_outcome_not_depleted": 2997,
-       "resilience_outcome_recovered": 31739
-      },
-      "eligible_depleted_episodes": 39282,
-      "recovery_interval_seconds": {
-       "lower": {
-        "p25": 18.350244760513,
-        "p50": 40.415647029877,
-        "p75": 82.007284164429
+    "directions": {
+     "cut": {
+      "comparator": {
+       "counts": {
+        "resilience_by_120_indeterminate": 1019,
+        "resilience_by_120_no": 4698,
+        "resilience_by_120_yes": 26022,
+        "resilience_eligible_depleted": 39282,
+        "resilience_n_with_prevailing": 43339,
+        "resilience_outcome_censored_gap": 126,
+        "resilience_outcome_censored_new_fill": 6658,
+        "resilience_outcome_censored_window_end": 885,
+        "resilience_outcome_no_post_state_before_end": 934,
+        "resilience_outcome_no_prevailing": 250,
+        "resilience_outcome_not_depleted": 2997,
+        "resilience_outcome_recovered": 31739
        },
-       "n": 31739,
-       "upper": {
-        "p25": 33.887407541275,
-        "p50": 55.883932113647,
-        "p75": 97.779051303864
-       }
-      },
-      "status": "reported",
-      "window_equal_means": {
-       "resilience_censored_share": {
-        "value": 0.186976247619,
-        "windows": 41
+       "eligible_depleted_episodes": 39282,
+       "markets": 1487,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 18.350244760513,
+         "p50": 40.415647029877,
+         "p75": 82.007284164429
+        },
+        "n": 31739,
+        "upper": {
+         "p25": 33.887407541275,
+         "p50": 55.883932113647,
+         "p75": 97.779051303864
+        }
        },
-       "resilience_depletion_share": {
-        "value": 0.93143750477,
-        "windows": 41
-       }
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.186976247619,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.93143750477,
+         "windows": 41
+        }
+       },
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
       },
-      "windows_with_eligible_episodes": 41
+      "status": "activated",
+      "treated": {
+       "counts": {
+        "resilience_by_120_indeterminate": 338,
+        "resilience_by_120_no": 1471,
+        "resilience_by_120_yes": 7687,
+        "resilience_eligible_depleted": 11838,
+        "resilience_n_with_prevailing": 13051,
+        "resilience_outcome_censored_gap": 25,
+        "resilience_outcome_censored_new_fill": 2066,
+        "resilience_outcome_censored_window_end": 276,
+        "resilience_outcome_no_post_state_before_end": 281,
+        "resilience_outcome_no_prevailing": 76,
+        "resilience_outcome_not_depleted": 907,
+        "resilience_outcome_recovered": 9496
+       },
+       "eligible_depleted_episodes": 11838,
+       "markets": 488,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 19.27024435997,
+         "p50": 41.033957719803,
+         "p75": 83.84294629097
+        },
+        "n": 9496,
+        "upper": {
+         "p25": 34.616915583611,
+         "p50": 56.498543739319,
+         "p75": 99.638595342636
+        }
+       },
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.191799272671,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.932028664183,
+         "windows": 41
+        }
+       },
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
+      }
      },
-     "cut_treated": {
-      "counts": {
-       "resilience_by_120_indeterminate": 338,
-       "resilience_by_120_no": 1471,
-       "resilience_by_120_yes": 7687,
-       "resilience_eligible_depleted": 11838,
-       "resilience_n_with_prevailing": 13051,
-       "resilience_outcome_censored_gap": 25,
-       "resilience_outcome_censored_new_fill": 2066,
-       "resilience_outcome_censored_window_end": 276,
-       "resilience_outcome_no_post_state_before_end": 281,
-       "resilience_outcome_no_prevailing": 76,
-       "resilience_outcome_not_depleted": 907,
-       "resilience_outcome_recovered": 9496
-      },
-      "eligible_depleted_episodes": 11838,
-      "recovery_interval_seconds": {
-       "lower": {
-        "p25": 19.27024435997,
-        "p50": 41.033957719803,
-        "p75": 83.84294629097
+     "increase": {
+      "comparator": {
+       "counts": {
+        "resilience_by_120_indeterminate": 1019,
+        "resilience_by_120_no": 4698,
+        "resilience_by_120_yes": 26022,
+        "resilience_eligible_depleted": 39282,
+        "resilience_n_with_prevailing": 43339,
+        "resilience_outcome_censored_gap": 126,
+        "resilience_outcome_censored_new_fill": 6658,
+        "resilience_outcome_censored_window_end": 885,
+        "resilience_outcome_no_post_state_before_end": 934,
+        "resilience_outcome_no_prevailing": 250,
+        "resilience_outcome_not_depleted": 2997,
+        "resilience_outcome_recovered": 31739
        },
-       "n": 9496,
-       "upper": {
-        "p25": 34.616915583611,
-        "p50": 56.498543739319,
-        "p75": 99.638595342636
-       }
-      },
-      "status": "reported",
-      "window_equal_means": {
-       "resilience_censored_share": {
-        "value": 0.191799272671,
-        "windows": 41
+       "eligible_depleted_episodes": 39282,
+       "markets": 1487,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 18.350244760513,
+         "p50": 40.415647029877,
+         "p75": 82.007284164429
+        },
+        "n": 31739,
+        "upper": {
+         "p25": 33.887407541275,
+         "p50": 55.883932113647,
+         "p75": 97.779051303864
+        }
        },
-       "resilience_depletion_share": {
-        "value": 0.932028664183,
-        "windows": 41
-       }
-      },
-      "windows_with_eligible_episodes": 41
-     },
-     "increase_treated": {
-      "counts": {
-       "resilience_by_120_indeterminate": 211,
-       "resilience_by_120_no": 1003,
-       "resilience_by_120_yes": 5434,
-       "resilience_eligible_depleted": 8137,
-       "resilience_n_with_prevailing": 9020,
-       "resilience_outcome_censored_gap": 21,
-       "resilience_outcome_censored_new_fill": 1328,
-       "resilience_outcome_censored_window_end": 161,
-       "resilience_outcome_no_post_state_before_end": 196,
-       "resilience_outcome_no_prevailing": 59,
-       "resilience_outcome_not_depleted": 666,
-       "resilience_outcome_recovered": 6648
-      },
-      "eligible_depleted_episodes": 8137,
-      "recovery_interval_seconds": {
-       "lower": {
-        "p25": 18.90861594677,
-        "p50": 41.717138528824,
-        "p75": 82.448197126389
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.186976247619,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.93143750477,
+         "windows": 41
+        }
        },
-       "n": 6648,
-       "upper": {
-        "p25": 34.301213502884,
-        "p50": 57.01458978653,
-        "p75": 97.954271793365
-       }
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
       },
-      "status": "reported",
-      "window_equal_means": {
-       "resilience_censored_share": {
-        "value": 0.179055731485,
-        "windows": 41
+      "status": "activated",
+      "treated": {
+       "counts": {
+        "resilience_by_120_indeterminate": 211,
+        "resilience_by_120_no": 1003,
+        "resilience_by_120_yes": 5434,
+        "resilience_eligible_depleted": 8137,
+        "resilience_n_with_prevailing": 9020,
+        "resilience_outcome_censored_gap": 21,
+        "resilience_outcome_censored_new_fill": 1328,
+        "resilience_outcome_censored_window_end": 161,
+        "resilience_outcome_no_post_state_before_end": 196,
+        "resilience_outcome_no_prevailing": 59,
+        "resilience_outcome_not_depleted": 666,
+        "resilience_outcome_recovered": 6648
        },
-       "resilience_depletion_share": {
-        "value": 0.926824008206,
-        "windows": 41
-       }
-      },
-      "windows_with_eligible_episodes": 41
+       "eligible_depleted_episodes": 8137,
+       "markets": 312,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 18.90861594677,
+         "p50": 41.717138528824,
+         "p75": 82.448197126389
+        },
+        "n": 6648,
+        "upper": {
+         "p25": 34.301213502884,
+         "p50": 57.01458978653,
+         "p75": 97.954271793365
+        }
+       },
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.179055731485,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.926824008206,
+         "windows": 41
+        }
+       },
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
+      }
      }
     },
     "note": "post-change descriptive only; no contrast, no confidence interval",
-    "status": "activated"
+    "rule": "per direction: >= 20 eligible depleted episodes across >= 8 windows in the direction's treated group and in its comparator group, on top of the direction's primary-cost gate"
    },
    "synthetic": true
   },
@@ -8471,12 +8893,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "cut|cost_q100|excluding_legacy": {
@@ -8666,12 +9087,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "cut|fillable_q100|excluding_legacy": {
@@ -8861,12 +9281,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "cut|spread|excluding_legacy": {
@@ -9056,12 +9475,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|band_depth|excluding_legacy": {
@@ -9251,12 +9669,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|cost_q100|excluding_legacy": {
@@ -9446,12 +9863,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|fillable_q100|excluding_legacy": {
@@ -9641,12 +10057,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      },
      "increase|spread|excluding_legacy": {
@@ -9836,12 +10251,11 @@
        "SYN-W36",
        "SYN-W37",
        "SYN-W38",
-       "SYN-W39",
-       "SYN-W40"
+       "SYN-W39"
       ],
       "non_contributing_by_reason": {
-       "fewer_than_8_comparators": 1,
-       "not_dispatched": 1
+       "not_dispatched": 1,
+       "not_in_main_contrast": 2
       }
      }
     },
@@ -9881,47 +10295,138 @@
       "missing": 40,
       "ok": 4534
      },
-     "cost_status": {
-      "baseline": {
-       "buy": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
+     "groups": {
+      "comparator": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         },
+         "sell": {
+          "fillable": 2747,
+          "insufficient_displayed_depth": 27,
+          "insufficient_retained_depth": 160
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         },
+         "sell": {
+          "fillable": 659771,
+          "insufficient_displayed_depth": 7223
+         }
+        }
        },
-       "sell": {
-        "fillable": 4332,
-        "insufficient_displayed_depth": 42,
-        "insufficient_retained_depth": 160
-       }
+       "fills_in_unsupported_token_windows": 631,
+       "markets": 1487,
+       "post": {
+        "supported": 2894,
+        "unsupported": 80
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.054533060668,
+         "sell": 0.054533060668
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       },
-      "post": {
-       "buy": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
+      "cut_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         },
+         "sell": {
+          "fillable": 971,
+          "insufficient_displayed_depth": 5
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         },
+         "sell": {
+          "fillable": 199155,
+          "insufficient_displayed_depth": 1383
+         }
+        }
        },
-       "sell": {
-        "fillable": 997062,
-        "insufficient_displayed_depth": 11008
-       }
+       "fills_in_unsupported_token_windows": 1415,
+       "markets": 488,
+       "post": {
+        "supported": 870,
+        "unsupported": 106
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
+      },
+      "increase_treated": {
+       "cost_status": {
+        "baseline": {
+         "buy": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         },
+         "sell": {
+          "fillable": 614,
+          "insufficient_displayed_depth": 10
+         }
+        },
+        "post": {
+         "buy": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         },
+         "sell": {
+          "fillable": 138136,
+          "insufficient_displayed_depth": 2402
+         }
+        }
+       },
+       "fills_in_unsupported_token_windows": 89,
+       "markets": 312,
+       "post": {
+        "supported": 610,
+        "unsupported": 14
+       },
+       "retained_exhaustion_share": {
+        "baseline": {
+         "buy": 0.0,
+         "sell": 0.0
+        },
+        "post": {
+         "buy": 0.0,
+         "sell": 0.0
+        }
+       },
+       "status": "reported",
+       "windows": 42
       }
-     },
-     "fills_in_unsupported_token_windows": 2135,
-     "post": {
-      "supported": 4374,
-      "unsupported": 200
      },
      "prior_status": {
       "ok": 4574
-     },
-     "retained_exhaustion_share": {
-      "baseline": {
-       "buy": 0.035288928099,
-       "sell": 0.035288928099
-      },
-      "post": {
-       "buy": 0.0,
-       "sell": 0.0
-      }
      }
     },
     "windows": {
@@ -10128,6 +10633,7 @@
        },
        "estimate": -20.962669189165,
        "meets_decision_target_40": true,
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -10137,7 +10643,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -10152,12 +10658,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 475
+         "value": 462
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -10166,25 +10672,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -11.801104949755,
-        -2.068277917963
+        -11.645639044516,
+        -1.720017580413
        ],
-       "clusters": 41,
-       "comparator_events": 1403,
+       "clusters": 40,
+       "comparator_events": 1363,
        "comparators_per_window": {
         "median": 34.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": -6.96062920186,
+       "estimate": -6.663034835752,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "fail_main_downgraded_to_descriptive",
+        "main_ci_half_width": 8.523569999076,
+        "main_significant": true,
+        "passed": false,
+        "ratio": 0.781718791126,
+        "ratio_to_estimate": 0.317852405895,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 475,
-       "treated_families": 238
+       "treated_events": 462,
+       "treated_families": 232
       }
      },
      "cost_q100": {
@@ -10343,6 +10857,7 @@
        },
        "estimate": 0.001624341089,
        "meets_decision_target_40": true,
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 419,
        "treated_families": 228
@@ -10352,7 +10867,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -10367,12 +10882,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 472
+         "value": 459
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -10381,25 +10896,33 @@
         "seed": 20261127
        },
        "ci95": [
-        0.001945531379,
-        0.002217118564
+        0.001950193766,
+        0.002228289456
        ],
-       "clusters": 41,
-       "comparator_events": 1344,
+       "clusters": 40,
+       "comparator_events": 1304,
        "comparators_per_window": {
         "median": 33.0,
         "min": 30
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 0.002080122431,
+       "estimate": 0.00208812572,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "fail_main_downgraded_to_descriptive",
+        "main_ci_half_width": 0.000746197126,
+        "main_significant": true,
+        "passed": false,
+        "ratio": 2.7983566925,
+        "ratio_to_estimate": 1.285521701354,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 472,
-       "treated_families": 238
+       "treated_events": 459,
+       "treated_families": 232
       }
      },
      "fillable_q100": {
@@ -10558,6 +11081,7 @@
        },
        "estimate": -0.00067790474,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -10567,7 +11091,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -10582,12 +11106,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 475
+         "value": 462
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -10596,25 +11120,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.00258684405,
-        0.0029563932
+        -0.002651515152,
+        0.00303030303
        ],
-       "clusters": 41,
-       "comparator_events": 1360,
+       "clusters": 40,
+       "comparator_events": 1320,
        "comparators_per_window": {
         "median": 33.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 0.00036954915,
+       "estimate": 0.000378787879,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 0.002013116934,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 0.188159898952,
+        "ratio_to_estimate": 0.558762693802,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 475,
-       "treated_families": 238
+       "treated_events": 462,
+       "treated_families": 232
       }
      },
      "spread": {
@@ -10773,6 +11305,7 @@
        },
        "estimate": 0.003327761873,
        "meets_decision_target_40": true,
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -10782,7 +11315,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -10797,12 +11330,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 475
+         "value": 462
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 238
+         "value": 232
         }
        },
        "bootstrap": {
@@ -10811,25 +11344,33 @@
         "seed": 20261127
        },
        "ci95": [
-        0.003835224633,
-        0.004363654841
+        0.0038386204,
+        0.004384895833
        ],
-       "clusters": 41,
-       "comparator_events": 1440,
+       "clusters": 40,
+       "comparator_events": 1400,
        "comparators_per_window": {
         "median": 35.0,
         "min": 35
        },
        "conditional_cost_support": {
-        "baseline": 0.939130434783,
-        "prior": 0.990792838875
+        "baseline": 0.937434279706,
+        "prior": 0.990536277603
        },
-       "estimate": 0.004092210229,
+       "estimate": 0.004109707792,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "fail_main_downgraded_to_descriptive",
+        "main_ci_half_width": 0.001481764111,
+        "main_significant": true,
+        "passed": false,
+        "ratio": 2.773523640609,
+        "ratio_to_estimate": 1.234976524565,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 475,
-       "treated_families": 238
+       "treated_events": 462,
+       "treated_families": 232
       }
      }
     },
@@ -10990,6 +11531,7 @@
        },
        "estimate": -28.286149574398,
        "meets_decision_target_40": true,
+       "placebo_status": "pass",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -10999,7 +11541,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -11014,12 +11556,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 305
+         "value": 298
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 305
+         "value": 298
         }
        },
        "bootstrap": {
@@ -11028,25 +11570,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -10.305710044536,
-        1.523534286766
+        -9.980570118252,
+        2.077662555883
        ],
-       "clusters": 41,
-       "comparator_events": 1403,
+       "clusters": 40,
+       "comparator_events": 1363,
        "comparators_per_window": {
         "median": 34.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": -4.511603276566,
+       "estimate": -3.942240679908,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "pass",
+        "main_ci_half_width": 10.268363428356,
+        "main_significant": true,
+        "passed": true,
+        "ratio": 0.383921031566,
+        "ratio_to_estimate": 0.139370000485,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 305,
-       "treated_families": 305
+       "treated_events": 298,
+       "treated_families": 298
       }
      },
      "cost_q100": {
@@ -11205,6 +11755,7 @@
        },
        "estimate": 0.002303862994,
        "meets_decision_target_40": true,
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 292,
        "treated_families": 292
@@ -11214,7 +11765,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -11229,12 +11780,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 299
+         "value": 292
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 299
+         "value": 292
         }
        },
        "bootstrap": {
@@ -11243,25 +11794,33 @@
         "seed": 20261127
        },
        "ci95": [
-        0.001675422398,
-        0.001993696979
+        0.001670224771,
+        0.00198958935
        ],
-       "clusters": 41,
-       "comparator_events": 1344,
+       "clusters": 40,
+       "comparator_events": 1304,
        "comparators_per_window": {
         "median": 33.0,
         "min": 30
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": 0.001838761124,
+       "estimate": 0.001833604639,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "fail_main_downgraded_to_descriptive",
+        "main_ci_half_width": 0.000762686195,
+        "main_significant": true,
+        "passed": false,
+        "ratio": 2.404140327877,
+        "ratio_to_estimate": 0.79588267331,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 299,
-       "treated_families": 299
+       "treated_events": 292,
+       "treated_families": 292
       }
      },
      "fillable_q100": {
@@ -11420,6 +11979,7 @@
        },
        "estimate": -0.000411936604,
        "meets_decision_target_40": true,
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -11429,7 +11989,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -11444,12 +12004,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 305
+         "value": 298
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 305
+         "value": 298
         }
        },
        "bootstrap": {
@@ -11458,25 +12018,33 @@
         "seed": 20261127
        },
        "ci95": [
-        -0.007166613874,
-        0.0022172949
+        -0.007345779221,
+        0.002272727273
        ],
-       "clusters": 41,
-       "comparator_events": 1360,
+       "clusters": 40,
+       "comparator_events": 1320,
        "comparators_per_window": {
         "median": 33.0,
         "min": 33
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": -0.001788353923,
+       "estimate": -0.001833062771,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "uninformative",
+        "main_ci_half_width": 0.003424346455,
+        "main_significant": false,
+        "passed": null,
+        "ratio": 0.535302953274,
+        "ratio_to_estimate": 4.449866195043,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 305,
-       "treated_families": 305
+       "treated_events": 298,
+       "treated_families": 298
       }
      },
      "spread": {
@@ -11635,6 +12203,7 @@
        },
        "estimate": 0.0046128873,
        "meets_decision_target_40": true,
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -11644,7 +12213,7 @@
         "clusters": {
          "minimum": 24,
          "pass": true,
-         "value": 41
+         "value": 40
         },
         "comparators_per_window": {
          "minimum": 8,
@@ -11659,12 +12228,12 @@
         "treated_events": {
          "minimum": 60,
          "pass": true,
-         "value": 305
+         "value": 298
         },
         "treated_families": {
          "minimum": 12,
          "pass": true,
-         "value": 305
+         "value": 298
         }
        },
        "bootstrap": {
@@ -11673,25 +12242,33 @@
         "seed": 20261127
        },
        "ci95": [
-        0.003404168118,
-        0.003985888502
+        0.003406245536,
+        0.003987334821
        ],
-       "clusters": 41,
-       "comparator_events": 1440,
+       "clusters": 40,
+       "comparator_events": 1400,
        "comparators_per_window": {
         "median": 35.0,
         "min": 35
        },
        "conditional_cost_support": {
-        "baseline": 0.931652661064,
-        "prior": 0.988235294118
+        "baseline": 0.929804372842,
+        "prior": 0.987917146145
        },
-       "estimate": 0.003699825784,
+       "estimate": 0.003699821429,
        "meets_decision_target_40": true,
-       "placebo_interpretation": "requires_decision_record",
+       "placebo_check": {
+        "interpretation": "fail_main_downgraded_to_descriptive",
+        "main_ci_half_width": 0.001490830435,
+        "main_significant": true,
+        "passed": false,
+        "ratio": 2.481718471879,
+        "ratio_to_estimate": 0.802061959819,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+       },
        "status": "activated",
-       "treated_events": 305,
-       "treated_families": 305
+       "treated_events": 298,
+       "treated_families": 298
       }
      }
     }
@@ -11958,10 +12535,10 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "c13efbd7a77e4aa7b0306a20fd34adb46167e640973ad1884001f46e2f2688cd"
+    "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
-   "pipeline_version": "stacked-event-study-v1",
+   "pipeline_version": "stacked-event-study-v2",
    "receipts": {
     "groups": {
      "comparator": {
@@ -12092,136 +12669,192 @@
     "receipt_columns_present": true
    },
    "resilience": {
-    "groups": {
-     "comparator": {
-      "counts": {
-       "resilience_by_120_indeterminate": 1019,
-       "resilience_by_120_no": 4698,
-       "resilience_by_120_yes": 26022,
-       "resilience_eligible_depleted": 39282,
-       "resilience_n_with_prevailing": 43339,
-       "resilience_outcome_censored_gap": 126,
-       "resilience_outcome_censored_new_fill": 6658,
-       "resilience_outcome_censored_window_end": 885,
-       "resilience_outcome_no_post_state_before_end": 934,
-       "resilience_outcome_no_prevailing": 250,
-       "resilience_outcome_not_depleted": 2997,
-       "resilience_outcome_recovered": 31739
-      },
-      "eligible_depleted_episodes": 39282,
-      "recovery_interval_seconds": {
-       "lower": {
-        "p25": 18.350244760513,
-        "p50": 40.415647029877,
-        "p75": 82.007284164429
+    "directions": {
+     "cut": {
+      "comparator": {
+       "counts": {
+        "resilience_by_120_indeterminate": 1019,
+        "resilience_by_120_no": 4698,
+        "resilience_by_120_yes": 26022,
+        "resilience_eligible_depleted": 39282,
+        "resilience_n_with_prevailing": 43339,
+        "resilience_outcome_censored_gap": 126,
+        "resilience_outcome_censored_new_fill": 6658,
+        "resilience_outcome_censored_window_end": 885,
+        "resilience_outcome_no_post_state_before_end": 934,
+        "resilience_outcome_no_prevailing": 250,
+        "resilience_outcome_not_depleted": 2997,
+        "resilience_outcome_recovered": 31739
        },
-       "n": 31739,
-       "upper": {
-        "p25": 33.887407541275,
-        "p50": 55.883932113647,
-        "p75": 97.779051303864
-       }
-      },
-      "status": "reported",
-      "window_equal_means": {
-       "resilience_censored_share": {
-        "value": 0.186976247619,
-        "windows": 41
+       "eligible_depleted_episodes": 39282,
+       "markets": 1487,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 18.350244760513,
+         "p50": 40.415647029877,
+         "p75": 82.007284164429
+        },
+        "n": 31739,
+        "upper": {
+         "p25": 33.887407541275,
+         "p50": 55.883932113647,
+         "p75": 97.779051303864
+        }
        },
-       "resilience_depletion_share": {
-        "value": 0.93143750477,
-        "windows": 41
-       }
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.186976247619,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.93143750477,
+         "windows": 41
+        }
+       },
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
       },
-      "windows_with_eligible_episodes": 41
+      "status": "activated",
+      "treated": {
+       "counts": {
+        "resilience_by_120_indeterminate": 338,
+        "resilience_by_120_no": 1471,
+        "resilience_by_120_yes": 7687,
+        "resilience_eligible_depleted": 11838,
+        "resilience_n_with_prevailing": 13051,
+        "resilience_outcome_censored_gap": 25,
+        "resilience_outcome_censored_new_fill": 2066,
+        "resilience_outcome_censored_window_end": 276,
+        "resilience_outcome_no_post_state_before_end": 281,
+        "resilience_outcome_no_prevailing": 76,
+        "resilience_outcome_not_depleted": 907,
+        "resilience_outcome_recovered": 9496
+       },
+       "eligible_depleted_episodes": 11838,
+       "markets": 488,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 19.27024435997,
+         "p50": 41.033957719803,
+         "p75": 83.84294629097
+        },
+        "n": 9496,
+        "upper": {
+         "p25": 34.616915583611,
+         "p50": 56.498543739319,
+         "p75": 99.638595342636
+        }
+       },
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.191799272671,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.932028664183,
+         "windows": 41
+        }
+       },
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
+      }
      },
-     "cut_treated": {
-      "counts": {
-       "resilience_by_120_indeterminate": 338,
-       "resilience_by_120_no": 1471,
-       "resilience_by_120_yes": 7687,
-       "resilience_eligible_depleted": 11838,
-       "resilience_n_with_prevailing": 13051,
-       "resilience_outcome_censored_gap": 25,
-       "resilience_outcome_censored_new_fill": 2066,
-       "resilience_outcome_censored_window_end": 276,
-       "resilience_outcome_no_post_state_before_end": 281,
-       "resilience_outcome_no_prevailing": 76,
-       "resilience_outcome_not_depleted": 907,
-       "resilience_outcome_recovered": 9496
-      },
-      "eligible_depleted_episodes": 11838,
-      "recovery_interval_seconds": {
-       "lower": {
-        "p25": 19.27024435997,
-        "p50": 41.033957719803,
-        "p75": 83.84294629097
+     "increase": {
+      "comparator": {
+       "counts": {
+        "resilience_by_120_indeterminate": 1019,
+        "resilience_by_120_no": 4698,
+        "resilience_by_120_yes": 26022,
+        "resilience_eligible_depleted": 39282,
+        "resilience_n_with_prevailing": 43339,
+        "resilience_outcome_censored_gap": 126,
+        "resilience_outcome_censored_new_fill": 6658,
+        "resilience_outcome_censored_window_end": 885,
+        "resilience_outcome_no_post_state_before_end": 934,
+        "resilience_outcome_no_prevailing": 250,
+        "resilience_outcome_not_depleted": 2997,
+        "resilience_outcome_recovered": 31739
        },
-       "n": 9496,
-       "upper": {
-        "p25": 34.616915583611,
-        "p50": 56.498543739319,
-        "p75": 99.638595342636
-       }
-      },
-      "status": "reported",
-      "window_equal_means": {
-       "resilience_censored_share": {
-        "value": 0.191799272671,
-        "windows": 41
+       "eligible_depleted_episodes": 39282,
+       "markets": 1487,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 18.350244760513,
+         "p50": 40.415647029877,
+         "p75": 82.007284164429
+        },
+        "n": 31739,
+        "upper": {
+         "p25": 33.887407541275,
+         "p50": 55.883932113647,
+         "p75": 97.779051303864
+        }
        },
-       "resilience_depletion_share": {
-        "value": 0.932028664183,
-        "windows": 41
-       }
-      },
-      "windows_with_eligible_episodes": 41
-     },
-     "increase_treated": {
-      "counts": {
-       "resilience_by_120_indeterminate": 211,
-       "resilience_by_120_no": 1003,
-       "resilience_by_120_yes": 5434,
-       "resilience_eligible_depleted": 8137,
-       "resilience_n_with_prevailing": 9020,
-       "resilience_outcome_censored_gap": 21,
-       "resilience_outcome_censored_new_fill": 1328,
-       "resilience_outcome_censored_window_end": 161,
-       "resilience_outcome_no_post_state_before_end": 196,
-       "resilience_outcome_no_prevailing": 59,
-       "resilience_outcome_not_depleted": 666,
-       "resilience_outcome_recovered": 6648
-      },
-      "eligible_depleted_episodes": 8137,
-      "recovery_interval_seconds": {
-       "lower": {
-        "p25": 18.90861594677,
-        "p50": 41.717138528824,
-        "p75": 82.448197126389
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.186976247619,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.93143750477,
+         "windows": 41
+        }
        },
-       "n": 6648,
-       "upper": {
-        "p25": 34.301213502884,
-        "p50": 57.01458978653,
-        "p75": 97.954271793365
-       }
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
       },
-      "status": "reported",
-      "window_equal_means": {
-       "resilience_censored_share": {
-        "value": 0.179055731485,
-        "windows": 41
+      "status": "activated",
+      "treated": {
+       "counts": {
+        "resilience_by_120_indeterminate": 211,
+        "resilience_by_120_no": 1003,
+        "resilience_by_120_yes": 5434,
+        "resilience_eligible_depleted": 8137,
+        "resilience_n_with_prevailing": 9020,
+        "resilience_outcome_censored_gap": 21,
+        "resilience_outcome_censored_new_fill": 1328,
+        "resilience_outcome_censored_window_end": 161,
+        "resilience_outcome_no_post_state_before_end": 196,
+        "resilience_outcome_no_prevailing": 59,
+        "resilience_outcome_not_depleted": 666,
+        "resilience_outcome_recovered": 6648
        },
-       "resilience_depletion_share": {
-        "value": 0.926824008206,
-        "windows": 41
-       }
-      },
-      "windows_with_eligible_episodes": 41
+       "eligible_depleted_episodes": 8137,
+       "markets": 312,
+       "recovery_interval_seconds": {
+        "lower": {
+         "p25": 18.90861594677,
+         "p50": 41.717138528824,
+         "p75": 82.448197126389
+        },
+        "n": 6648,
+        "upper": {
+         "p25": 34.301213502884,
+         "p50": 57.01458978653,
+         "p75": 97.954271793365
+        }
+       },
+       "status": "reported",
+       "window_equal_means": {
+        "resilience_censored_share": {
+         "value": 0.179055731485,
+         "windows": 41
+        },
+        "resilience_depletion_share": {
+         "value": 0.926824008206,
+         "windows": 41
+        }
+       },
+       "windows": 42,
+       "windows_with_eligible_episodes": 41
+      }
      }
     },
     "note": "post-change descriptive only; no contrast, no confidence interval",
-    "status": "activated"
+    "rule": "per direction: >= 20 eligible depleted episodes across >= 8 windows in the direction's treated group and in its comparator group, on top of the direction's primary-cost gate"
    },
    "synthetic": true
   }

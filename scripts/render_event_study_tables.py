@@ -28,6 +28,12 @@ OUTCOME_NAMES = {
     "band_depth": "Band depth",
 }
 DIRECTION_NAMES = {"cut": "Cuts (primary)", "increase": "Increases (secondary)"}
+PLACEBO_FLAGS = {
+    "pass": "pass",
+    "fail_main_downgraded_to_descriptive": "fail",
+    "uninformative": "uninf.",
+    "not_evaluable": "n/e",
+}
 MAIN_ROWS = (
     ("cost_q100", "main", "Main (primary)"),
     ("spread", "main", "Main"),
@@ -97,18 +103,22 @@ def render_main(scenario, data):
     body = []
     for direction in ("cut", "increase"):
         body.append(
-            f"\\multicolumn{{8}}{{@{{}}l}}{{\\emph{{{DIRECTION_NAMES[direction]}}}}}\\\\"
+            f"\\multicolumn{{9}}{{@{{}}l}}{{\\emph{{{DIRECTION_NAMES[direction]}}}}}\\\\"
         )
         for outcome, spec, label in MAIN_ROWS:
             result = estimates[direction][outcome][spec]
             est, ci = estimate_cells(result)
             if direction == "increase":
                 label = label.replace(" (primary)", "")
+            status = result.get("placebo_status")
+            flag = PLACEBO_FLAGS[status] if spec == "main" and status else ""
+            counts = [
+                intfmt(result[k]) if k in result else "---"
+                for k in ("treated_events", "treated_families", "comparator_events")
+            ]
             body.append(
                 f"{OUTCOME_NAMES[outcome]} & {label} & {est} & {ci} & "
-                f"{intfmt(result['clusters'])} & {intfmt(result['treated_events'])} & "
-                f"{intfmt(result['treated_families'])} & "
-                f"{intfmt(result['comparator_events'])}\\\\"
+                f"{intfmt(result['clusters'])} & {' & '.join(counts)} & {flag}\\\\"
             )
     caption = (
         "Costs and spread are in price units per share, band depth in shares and "
@@ -117,39 +127,49 @@ def render_main(scenario, data):
         "snapshot to the 60-minute post-detection capture. Inference: 95\\% "
         f"percentile cluster bootstrap over windows, {intfmt(params['bootstrap_replicates'])} "
         f"replicates, seed {params['bootstrap_seed']}. Rows below the registered "
-        "minimum report counts only. Descriptive association, not a causal effect."
+        "minimum report window counts only. Placebo: pre-poll placebo check of the same "
+        "direction and outcome; a fail downgrades that main row to descriptive "
+        "evidence, and uninf. (main estimate zero or its CI includes zero) and "
+        "n/e (not evaluable) are never a pass. Descriptive association, not a "
+        "causal effect."
     )
     return table(
-        "llrcrrrr",
-        "Outcome & Spec & Estimate & 95\\% CI & Windows & Treated & Families & Comparators",
+        "llrcrrrrl",
+        "Outcome & Spec & Estimate & 95\\% CI & Windows & Treated & Families & "
+        "Comparators & Placebo",
         body,
         caption,
         "stacked-main",
         scenario,
-        8,
+        9,
     )
 
 
 def render_balance(scenario, data):
     estimates = data["estimates"]
     body = [
-        "\\multicolumn{5}{@{}l}{\\emph{Pre-poll placebo (L-1 to L)}}\\\\",
+        "\\multicolumn{8}{@{}l}{\\emph{Pre-poll placebo (L-1 to L)}}\\\\",
     ]
     for direction in ("cut", "increase"):
         for outcome in ("cost_q100", "spread", "fillable_q100", "band_depth"):
             result = estimates[direction][outcome]["placebo"]
             est, ci = estimate_cells(result)
+            check = result.get("placebo_check") or dict(
+                ratio=None, ratio_to_estimate=None, interpretation="not_evaluable"
+            )
             body.append(
                 f"{OUTCOME_NAMES[outcome]} & {direction} & {est} & {ci} & "
-                f"{intfmt(result['clusters'])}\\\\"
+                f"{intfmt(result['clusters'])} & {fmt(check['ratio'], 2)} & "
+                f"{fmt(check['ratio_to_estimate'], 2)} & "
+                f"{PLACEBO_FLAGS[check['interpretation']]}\\\\"
             )
     body.append("\\midrule")
     body.append(
-        "\\multicolumn{5}{@{}l}{\\emph{Balance, cut direction (treated, comparator, difference)}}\\\\"
+        "\\multicolumn{8}{@{}l}{\\emph{Balance, cut direction (treated, comparator, difference)}}\\\\"
     )
     balance = data["balance"]
     if balance["status"] != "descriptive_no_tests":
-        body.append("\\multicolumn{5}{@{}l}{below minimum}\\\\")
+        body.append("\\multicolumn{8}{@{}l}{below minimum}\\\\")
     else:
         names = dict(
             log_rate_before="$\\log$ rate before",
@@ -163,22 +183,29 @@ def render_balance(scenario, data):
             row = balance["rows"][key]
             body.append(
                 f"{label} & cut & {fmt(row['treated'])} & {fmt(row['comparator'])} & "
-                f"{fmt(row['difference'])}\\\\"
+                f"{fmt(row['difference'])} & & & \\\\"
             )
     caption = (
         "The placebo repeats the contrast from the second-last to the last "
-        "pre-change watcher snapshot; no divergence threshold is registered, so "
-        "interpretation requires a decision record. Balance rows are window-equal "
+        "pre-change watcher snapshot over the windows of the main contrast for "
+        "the same direction and outcome. Ratio (CI) is $|$placebo$|$ over the "
+        "half-width of that main 95\\% CI; ratio (est.) is $|$placebo$|$ over "
+        "$|$main estimate$|$. The placebo passes only if the main CI excludes "
+        "zero and both ratios are below 0.5; otherwise it fails, which downgrades "
+        "the main contrast to descriptive evidence (pre-unblinding decision of "
+        "11 December 2026). uninf.\\ (main estimate zero or its CI includes zero) "
+        "and n/e (not evaluable) are never a pass. Balance rows are window-equal "
         "means over markets in the main cost contrast, with no tests or intervals."
     )
     return table(
-        "llrrr",
-        "Item & Direction & Estimate / treated & CI / comparator & Windows / difference",
+        "llrrrrrl",
+        "Item & Direction & Estimate / treated & CI / comparator & "
+        "Windows / difference & Ratio (CI) & Ratio (est.) & Placebo",
         body,
         caption,
         "stacked-pretrend-balance",
         scenario,
-        5,
+        8,
     )
 
 
@@ -213,13 +240,18 @@ def render_accounting(scenario, data):
         for reason, count in block["excluded_by_first_reason"].items():
             rows.append((f"Excluded {role}, first reason {tex(reason)}", intfmt(count)))
     tokens = acct["tokens"]
-    total = tokens["post"]["supported"] + tokens["post"]["unsupported"]
-    rows.append(
-        (
-            "Token-windows book-supported / total",
-            f"{intfmt(tokens['post']['supported'])} / {intfmt(total)}",
+    for name, group in tokens["groups"].items():
+        if "post" not in group:
+            rows.append((f"Token-windows, {tex(name)}", "suppressed"))
+            continue
+        post = group["post"]
+        rows.append(
+            (
+                f"Token-windows book-supported / total, {tex(name)}",
+                f"{intfmt(post['supported'])} / "
+                f"{intfmt(post['supported'] + post['unsupported'])}",
+            )
         )
-    )
     for stage in ("baseline_status", "prior_status"):
         rows.append(
             (
@@ -234,19 +266,23 @@ def render_accounting(scenario, data):
             f"{intfmt(stats['n'])}; {fmt(stats['min'], 1)} / {fmt(stats['median'], 1)} / {fmt(stats['max'], 1)}",
         )
     )
-    for stage in ("baseline", "post"):
-        share = tokens["retained_exhaustion_share"][stage]
-        rows.append(
-            (
-                f"Retained-depth exhaustion, {stage} (buy / sell)",
-                f"{fmt(share['buy'])} / {fmt(share['sell'])}",
+    for name, group in tokens["groups"].items():
+        if "retained_exhaustion_share" not in group:
+            continue
+        for stage in ("baseline", "post"):
+            share = group["retained_exhaustion_share"][stage]
+            rows.append(
+                (
+                    f"Retained-depth exhaustion, {stage}, {tex(name)} (buy / sell)",
+                    f"{fmt(share['buy'])} / {fmt(share['sell'])}",
+                )
             )
-        )
     body = [f"{label} & {value}\\\\" for label, value in rows]
     caption = (
         "Sample accounting for the synthetic run. Exclusions are counted by the "
         "first failing screen in the registered order; token-window support "
-        "follows the 75\\% scheduled-checkpoint rule."
+        "follows the 75\\% scheduled-checkpoint rule. Token measures of a "
+        "suppressed direction are not printed."
     )
     return table(
         "lr",

@@ -3,31 +3,31 @@
 \begin{table}[htbp]
 \centering
 \footnotesize
-\begin{tabular}{@{}llrrr@{}}
+\begin{tabular}{@{}llrrrrrl@{}}
 \toprule
-Item & Direction & Estimate / treated & CI / comparator & Windows / difference\\
+Item & Direction & Estimate / treated & CI / comparator & Windows / difference & Ratio (CI) & Ratio (est.) & Placebo\\
 \midrule
-\multicolumn{5}{@{}l}{\textbf{SYNTHETIC DRY RUN --- NOT REAL RESULTS}}\\
+\multicolumn{8}{@{}l}{\textbf{SYNTHETIC DRY RUN --- NOT REAL RESULTS}}\\
 \midrule
-\multicolumn{5}{@{}l}{\emph{Pre-poll placebo (L-1 to L)}}\\
-Cost $C(100)$ & cut & 0.0021 & [0.0019, 0.0022] & 41\\
-Spread & cut & 0.0041 & [0.0038, 0.0044] & 41\\
-Fillable share & cut & 0.0004 & [-0.0026, 0.0030] & 41\\
-Band depth & cut & -6.9606 & [-11.8011, -2.0683] & 41\\
-Cost $C(100)$ & increase & 0.0018 & [0.0017, 0.0020] & 41\\
-Spread & increase & 0.0037 & [0.0034, 0.0040] & 41\\
-Fillable share & increase & -0.0018 & [-0.0072, 0.0022] & 41\\
-Band depth & increase & -4.5116 & [-10.3057, 1.5235] & 41\\
+\multicolumn{8}{@{}l}{\emph{Pre-poll placebo (L-1 to L)}}\\
+Cost $C(100)$ & cut & 0.0021 & [0.0020, 0.0022] & 40 & 2.80 & 1.29 & fail\\
+Spread & cut & 0.0041 & [0.0038, 0.0044] & 40 & 2.77 & 1.23 & fail\\
+Fillable share & cut & 0.0004 & [-0.0027, 0.0030] & 40 & 0.19 & 0.56 & uninf.\\
+Band depth & cut & -6.6630 & [-11.6456, -1.7200] & 40 & 0.78 & 0.32 & fail\\
+Cost $C(100)$ & increase & 0.0018 & [0.0017, 0.0020] & 40 & 2.40 & 0.80 & fail\\
+Spread & increase & 0.0037 & [0.0034, 0.0040] & 40 & 2.48 & 0.80 & fail\\
+Fillable share & increase & -0.0018 & [-0.0073, 0.0023] & 40 & 0.54 & 4.45 & uninf.\\
+Band depth & increase & -3.9422 & [-9.9806, 2.0777] & 40 & 0.38 & 0.14 & pass\\
 \midrule
-\multicolumn{5}{@{}l}{\emph{Balance, cut direction (treated, comparator, difference)}}\\
-$\log$ rate before & cut & 6.2437 & 6.1752 & 0.0684\\
-$\log$ 24h volume & cut & 10.2005 & 10.2096 & -0.0091\\
-Fee-enabled share & cut & 0.4871 & 0.3889 & 0.0982\\
-Interior share & cut & 0.9143 & 0.8771 & 0.0372\\
-Baseline $C(100)$ & cut & 0.0197 & 0.0172 & 0.0025\\
-Baseline spread & cut & 0.0357 & 0.0310 & 0.0046\\
+\multicolumn{8}{@{}l}{\emph{Balance, cut direction (treated, comparator, difference)}}\\
+$\log$ rate before & cut & 6.2437 & 6.1752 & 0.0684 & & & \\
+$\log$ 24h volume & cut & 10.2005 & 10.2096 & -0.0091 & & & \\
+Fee-enabled share & cut & 0.4871 & 0.3889 & 0.0982 & & & \\
+Interior share & cut & 0.9143 & 0.8771 & 0.0372 & & & \\
+Baseline $C(100)$ & cut & 0.0197 & 0.0172 & 0.0025 & & & \\
+Baseline spread & cut & 0.0357 & 0.0310 & 0.0046 & & & \\
 \bottomrule
 \end{tabular}
-\caption{SYNTHETIC DRY RUN (scenario: pretrend) --- not real results. The placebo repeats the contrast from the second-last to the last pre-change watcher snapshot; no divergence threshold is registered, so interpretation requires a decision record. Balance rows are window-equal means over markets in the main cost contrast, with no tests or intervals.}
+\caption{SYNTHETIC DRY RUN (scenario: pretrend) --- not real results. The placebo repeats the contrast from the second-last to the last pre-change watcher snapshot over the windows of the main contrast for the same direction and outcome. Ratio (CI) is $|$placebo$|$ over the half-width of that main 95\% CI; ratio (est.) is $|$placebo$|$ over $|$main estimate$|$. The placebo passes only if the main CI excludes zero and both ratios are below 0.5; otherwise it fails, which downgrades the main contrast to descriptive evidence (pre-unblinding decision of 11 December 2026). uninf.\ (main estimate zero or its CI includes zero) and n/e (not evaluable) are never a pass. Balance rows are window-equal means over markets in the main cost contrast, with no tests or intervals.}
 \label{tab:synthetic-stacked-pretrend-balance-pretrend}
 \end{table}
