@@ -1,7 +1,7 @@
 {
  "identification_card": {
   "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-  "sha256": "dcabf5c46466625c61e4fbf7a46d475c8308793a63729ea47628824076fa5668"
+  "sha256": "11f72d080b93d308192cd02abb0f792c04e0ec325936de6e031ddb418352672d"
  },
  "injection_plan": {
   "cells": {
@@ -2220,7 +2220,7 @@
        },
        "estimate": -42.908443038522,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -2275,11 +2275,13 @@
        "estimate": 8.276078530048,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "fail_main_downgraded_to_descriptive",
         "main_ci_half_width": 10.044635872921,
-        "passed": true,
+        "main_significant": true,
+        "passed": false,
         "ratio": 0.823930168774,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.192877623703,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
@@ -2499,9 +2501,11 @@
        "placebo_check": {
         "interpretation": "pass",
         "main_ci_half_width": 0.000746197126,
+        "main_significant": true,
         "passed": true,
         "ratio": 0.118099785415,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.019056924806,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 459,
@@ -2664,7 +2668,7 @@
        },
        "estimate": -0.00067790474,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -2719,11 +2723,13 @@
        "estimate": 0.000378787879,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "uninformative",
         "main_ci_half_width": 0.002013116934,
-        "passed": true,
+        "main_significant": false,
+        "passed": null,
         "ratio": 0.188159898952,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.558762693802,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
@@ -2943,9 +2949,11 @@
        "placebo_check": {
         "interpretation": "pass",
         "main_ci_half_width": 0.001481764111,
+        "main_significant": true,
         "passed": true,
         "ratio": 0.074038635015,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.0117614272,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
@@ -3110,7 +3118,7 @@
        },
        "estimate": -50.983447205258,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -3165,11 +3173,13 @@
        "estimate": 9.753008427235,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "fail_main_downgraded_to_descriptive",
         "main_ci_half_width": 11.421143010816,
-        "passed": true,
+        "main_significant": true,
+        "passed": false,
         "ratio": 0.853943289038,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.19129754777,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
@@ -3389,9 +3399,11 @@
        "placebo_check": {
         "interpretation": "pass",
         "main_ci_half_width": 0.000762686195,
+        "main_significant": true,
         "passed": true,
         "ratio": 0.218170149478,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.031372484798,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 292,
@@ -3554,7 +3566,7 @@
        },
        "estimate": -0.000411936604,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -3609,11 +3621,13 @@
        "estimate": -0.001833062771,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "uninformative",
         "main_ci_half_width": 0.003424346455,
-        "passed": true,
+        "main_significant": false,
+        "passed": null,
         "ratio": 0.535302953274,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 4.449866195043,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
@@ -3833,9 +3847,11 @@
        "placebo_check": {
         "interpretation": "pass",
         "main_ci_half_width": 0.001490830435,
+        "main_significant": true,
         "passed": true,
         "ratio": 0.201349908356,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.028284345526,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
@@ -4106,7 +4122,7 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "dcabf5c46466625c61e4fbf7a46d475c8308793a63729ea47628824076fa5668"
+    "sha256": "11f72d080b93d308192cd02abb0f792c04e0ec325936de6e031ddb418352672d"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
    "pipeline_version": "stacked-event-study-v2",
@@ -6274,7 +6290,7 @@
        },
        "estimate": -7.492369532847,
        "meets_decision_target_40": true,
-       "placebo_status": "fail_main_downgraded_to_descriptive",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -6329,11 +6345,13 @@
        "estimate": 8.276078530048,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "fail_main_downgraded_to_descriptive",
+        "interpretation": "uninformative",
         "main_ci_half_width": 7.578922179019,
-        "passed": false,
+        "main_significant": false,
+        "passed": null,
         "ratio": 1.091986213153,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 1.104600953512,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
@@ -6496,7 +6514,7 @@
        },
        "estimate": -0.000375658911,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 419,
        "treated_families": 228
@@ -6551,11 +6569,13 @@
        "estimate": 8.812572e-05,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "uninformative",
         "main_ci_half_width": 0.000746197126,
-        "passed": true,
+        "main_significant": false,
+        "passed": null,
         "ratio": 0.118099785415,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.234589724487,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 459,
@@ -6718,7 +6738,7 @@
        },
        "estimate": -0.00067790474,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -6773,11 +6793,13 @@
        "estimate": 0.000378787879,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "uninformative",
         "main_ci_half_width": 0.002013116934,
-        "passed": true,
+        "main_significant": false,
+        "passed": null,
         "ratio": 0.188159898952,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.558762693802,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
@@ -6940,7 +6962,7 @@
        },
        "estimate": -0.000672238127,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -6995,11 +7017,13 @@
        "estimate": 0.000109707792,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "uninformative",
         "main_ci_half_width": 0.001481764111,
-        "passed": true,
+        "main_significant": false,
+        "passed": null,
         "ratio": 0.074038635015,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.163197813041,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
@@ -7221,9 +7245,11 @@
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
         "main_ci_half_width": 8.210308622544,
+        "main_significant": true,
         "passed": false,
         "ratio": 1.187897906841,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.989670715948,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
@@ -7386,7 +7412,7 @@
        },
        "estimate": 0.000303862994,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 292,
        "treated_families": 292
@@ -7441,11 +7467,13 @@
        "estimate": -0.000166395361,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "uninformative",
         "main_ci_half_width": 0.000762686195,
-        "passed": true,
+        "main_significant": false,
+        "passed": null,
         "ratio": 0.218170149478,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.547599952232,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 292,
@@ -7608,7 +7636,7 @@
        },
        "estimate": -0.000411936604,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -7663,11 +7691,13 @@
        "estimate": -0.001833062771,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "uninformative",
         "main_ci_half_width": 0.003424346455,
-        "passed": true,
+        "main_significant": false,
+        "passed": null,
         "ratio": 0.535302953274,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 4.449866195043,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
@@ -7830,7 +7860,7 @@
        },
        "estimate": 0.0006128873,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -7885,11 +7915,13 @@
        "estimate": -0.000300178571,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "uninformative",
         "main_ci_half_width": 0.001490830435,
-        "passed": true,
+        "main_significant": false,
+        "passed": null,
         "ratio": 0.201349908356,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.489777763774,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
@@ -8160,7 +8192,7 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "dcabf5c46466625c61e4fbf7a46d475c8308793a63729ea47628824076fa5668"
+    "sha256": "11f72d080b93d308192cd02abb0f792c04e0ec325936de6e031ddb418352672d"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
    "pipeline_version": "stacked-event-study-v2",
@@ -10328,7 +10360,7 @@
        },
        "estimate": -20.962669189165,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "fail_main_downgraded_to_descriptive",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -10383,11 +10415,13 @@
        "estimate": -6.663034835752,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "fail_main_downgraded_to_descriptive",
         "main_ci_half_width": 8.523569999076,
-        "passed": true,
+        "main_significant": true,
+        "passed": false,
         "ratio": 0.781718791126,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.317852405895,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
@@ -10607,9 +10641,11 @@
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
         "main_ci_half_width": 0.000746197126,
+        "main_significant": true,
         "passed": false,
         "ratio": 2.7983566925,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 1.285521701354,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 459,
@@ -10772,7 +10808,7 @@
        },
        "estimate": -0.00067790474,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 422,
        "treated_families": 228
@@ -10827,11 +10863,13 @@
        "estimate": 0.000378787879,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "uninformative",
         "main_ci_half_width": 0.002013116934,
-        "passed": true,
+        "main_significant": false,
+        "passed": null,
         "ratio": 0.188159898952,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.558762693802,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
@@ -11051,9 +11089,11 @@
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
         "main_ci_half_width": 0.001481764111,
+        "main_significant": true,
         "passed": false,
         "ratio": 2.773523640609,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 1.234976524565,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
@@ -11275,9 +11315,11 @@
        "placebo_check": {
         "interpretation": "pass",
         "main_ci_half_width": 10.268363428356,
+        "main_significant": true,
         "passed": true,
         "ratio": 0.383921031566,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.139370000485,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
@@ -11497,9 +11539,11 @@
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
         "main_ci_half_width": 0.000762686195,
+        "main_significant": true,
         "passed": false,
         "ratio": 2.404140327877,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.79588267331,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 292,
@@ -11662,7 +11706,7 @@
        },
        "estimate": -0.000411936604,
        "meets_decision_target_40": true,
-       "placebo_status": "pass",
+       "placebo_status": "uninformative",
        "status": "activated",
        "treated_events": 298,
        "treated_families": 298
@@ -11717,11 +11761,13 @@
        "estimate": -0.001833062771,
        "meets_decision_target_40": true,
        "placebo_check": {
-        "interpretation": "pass",
+        "interpretation": "uninformative",
         "main_ci_half_width": 0.003424346455,
-        "passed": true,
+        "main_significant": false,
+        "passed": null,
         "ratio": 0.535302953274,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 4.449866195043,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
@@ -11941,9 +11987,11 @@
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
         "main_ci_half_width": 0.001490830435,
+        "main_significant": true,
         "passed": false,
         "ratio": 2.481718471879,
-        "rule": "fail if |placebo estimate| > half the width of the main 95% CI (same direction and outcome)"
+        "ratio_to_estimate": 0.802061959819,
+        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
@@ -12214,7 +12262,7 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "dcabf5c46466625c61e4fbf7a46d475c8308793a63729ea47628824076fa5668"
+    "sha256": "11f72d080b93d308192cd02abb0f792c04e0ec325936de6e031ddb418352672d"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
    "pipeline_version": "stacked-event-study-v2",

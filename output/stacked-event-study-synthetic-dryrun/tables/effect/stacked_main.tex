@@ -12,19 +12,19 @@ Outcome & Spec & Estimate & 95\% CI & Windows & Treated & Families & Comparators
 \multicolumn{9}{@{}l}{\emph{Cuts (primary)}}\\
 Cost $C(100)$ & Main (primary) & 0.0046 & [0.0039, 0.0054] & 40 & 419 & 228 & 1{,}304 & pass\\
 Spread & Main & 0.0093 & [0.0079, 0.0108] & 40 & 422 & 228 & 1{,}400 & pass\\
-Fillable share & Main & -0.0007 & [-0.0028, 0.0012] & 40 & 422 & 228 & 1{,}320 & pass\\
-Band depth & Main & -42.9084 & [-53.2082, -33.1189] & 40 & 422 & 228 & 1{,}363 & pass\\
+Fillable share & Main & -0.0007 & [-0.0028, 0.0012] & 40 & 422 & 228 & 1{,}320 & uninf.\\
+Band depth & Main & -42.9084 & [-53.2082, -33.1189] & 40 & 422 & 228 & 1{,}363 & fail\\
 Cost $C(100)$ & Interior mids & 0.0047 & [0.0039, 0.0054] & 40 & 383 & 222 & 1{,}144 & \\
 Cost $C(100)$ & Excl.\ legacy & 0.0045 & [0.0037, 0.0052] & 38 & 400 & 217 & 1{,}239 & \\
 \multicolumn{9}{@{}l}{\emph{Increases (secondary)}}\\
 Cost $C(100)$ & Main & 0.0053 & [0.0045, 0.0061] & 40 & 292 & 292 & 1{,}304 & pass\\
 Spread & Main & 0.0106 & [0.0091, 0.0121] & 40 & 298 & 298 & 1{,}400 & pass\\
-Fillable share & Main & -0.0004 & [-0.0045, 0.0023] & 40 & 298 & 298 & 1{,}320 & pass\\
-Band depth & Main & -50.9834 & [-62.9361, -40.0938] & 40 & 298 & 298 & 1{,}363 & pass\\
+Fillable share & Main & -0.0004 & [-0.0045, 0.0023] & 40 & 298 & 298 & 1{,}320 & uninf.\\
+Band depth & Main & -50.9834 & [-62.9361, -40.0938] & 40 & 298 & 298 & 1{,}363 & fail\\
 Cost $C(100)$ & Interior mids & 0.0053 & [0.0045, 0.0061] & 40 & 263 & 263 & 1{,}144 & \\
 Cost $C(100)$ & Excl.\ legacy & 0.0051 & [0.0044, 0.0058] & 38 & 276 & 276 & 1{,}239 & \\
 \bottomrule
 \end{tabular}
-\caption{SYNTHETIC DRY RUN (scenario: effect) --- not real results. Costs and spread are in price units per share, band depth in shares and fillability is a share. Estimand: unweighted mean over event windows of treated-minus-comparator mean changes from the last pre-change watcher snapshot to the 60-minute post-detection capture. Inference: 95\% percentile cluster bootstrap over windows, 10{,}000 replicates, seed 20261127. Rows below the registered minimum report counts only. Placebo: pre-poll placebo check of the same direction and outcome; a fail downgrades that main row to descriptive evidence and n/e (not evaluable) is never a pass. Descriptive association, not a causal effect.}
+\caption{SYNTHETIC DRY RUN (scenario: effect) --- not real results. Costs and spread are in price units per share, band depth in shares and fillability is a share. Estimand: unweighted mean over event windows of treated-minus-comparator mean changes from the last pre-change watcher snapshot to the 60-minute post-detection capture. Inference: 95\% percentile cluster bootstrap over windows, 10{,}000 replicates, seed 20261127. Rows below the registered minimum report counts only. Placebo: pre-poll placebo check of the same direction and outcome; a fail downgrades that main row to descriptive evidence, and uninf. (main estimate zero or its CI includes zero) and n/e (not evaluable) are never a pass. Descriptive association, not a causal effect.}
 \label{tab:synthetic-stacked-main-effect}
 \end{table}
