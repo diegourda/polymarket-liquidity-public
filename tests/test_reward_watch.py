@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from pmliq import actions_minutes, reward_watch
+from pmliq import reward_watch
 
 
 def row(condition, rate=10.0, spread=3.5, size=50, config_id=1, start="2026-11-25"):
@@ -170,33 +170,6 @@ def test_raw_snapshots_record_reward_to_book_fetch_times(tmp_path, monkeypatch):
     assert books["books_fetch_started_at"] <= books["books_fetch_finished_at"]
 
 
-def test_job_minutes_rounds_up_per_job_and_reserves_running_jobs():
-    jobs = [
-        dict(
-            run_id=1,
-            started_at="2026-11-01T00:00:00Z",
-            completed_at="2026-11-01T00:00:05Z",
-        ),
-        dict(
-            run_id=1,
-            started_at="2026-11-01T00:00:00Z",
-            completed_at="2026-11-01T00:30:01Z",
-        ),
-        dict(run_id=2, started_at="2026-11-01T01:00:00Z", completed_at=None),
-        dict(run_id=3, started_at=None, completed_at=None),
-        dict(run_id=9, started_at="2026-11-01T01:00:00Z", completed_at=None),
-    ]
-    assert (
-        actions_minutes.job_minutes(jobs, current_run_id=9, running_job_minutes=360)
-        == 1 + 31 + 360
-    )
-
-
-def test_minutes_gate_blocks_when_segment_would_cross_ceiling():
-    assert actions_minutes.decide(1400, 350, 1800)["allowed"] is True
-    assert actions_minutes.decide(1451, 350, 1800)["allowed"] is False
-
-
 def test_material_ignores_drift_but_keeps_small_real_rate_changes():
     t = lambda rate, **kw: reward_watch.terms(row("a", rate=rate, **kw))  # noqa: E731
     for a, b in ((28, 27), (64, 66), (2, 5)):
@@ -330,18 +303,6 @@ def test_books_snapshot_batches_tokens_and_reports_gaps(monkeypatch):
     assert snap["conditions_without_tokens"] == ["c"]
     assert snap["tokens_without_book"] == ["b2"]
     assert len(snap["books"]) == 3
-
-
-def test_paced_ceiling_spreads_capture_budget_over_the_month():
-    from datetime import datetime, timezone
-
-    at = lambda d: datetime(2026, 12, d, tzinfo=timezone.utc).timestamp()  # noqa: E731
-    assert actions_minutes.paced_ceiling(1240, at(1), 140) == 140
-    assert actions_minutes.paced_ceiling(1240, at(16), 140) == 600 + 140
-    assert actions_minutes.paced_ceiling(1240, at(31), 140) == 1240
-    assert not actions_minutes.decide(
-        141, 140, actions_minutes.paced_ceiling(1240, at(1), 140)
-    )["allowed"]
 
 
 def test_watch_schedule_latest_slot_is_hourly_all_day_and_crosses_midnight():
