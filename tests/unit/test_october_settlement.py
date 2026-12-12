@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -23,18 +24,35 @@ PUBLIC_SPLIT_LINK_REWRITES = {
 }
 
 
+def _reverse_windows_autocrlf(raw):
+    """Reverse Git's pure LF -> CRLF working-tree translation on Windows.
+
+    The Git index stores LF for both ``october_settlement.tex`` and the
+    21 November audit, which are not marked ``-text`` in ``.gitattributes``.
+    Only reverses when ``os.name == 'nt'`` and every newline is strictly CRLF
+    with no bare CR, so mixed line endings or any content edit still fail
+    SHA-256 verification.
+    """
+    if os.name != "nt" or b"\r\n" not in raw:
+        return raw
+    lf = raw.replace(b"\r\n", b"\n")
+    if b"\r" not in lf and lf.replace(b"\n", b"\r\n") == raw:
+        return lf
+    return raw
+
+
 def manifest_artifact_bytes(path):
-    raw = (ROOT / path).read_bytes()
+    raw = _reverse_windows_autocrlf((ROOT / path).read_bytes())
     if Path(path) != PUBLIC_SPLIT_AUDIT:
         return raw
     # The public split rewrote exactly these two links. Reverse that publication-only
     # rewrite so the immutable pre-split manifest is checked against its original bytes.
-    text = raw.decode()
+    text = raw.decode("utf-8")
     for public_url, original_url in PUBLIC_SPLIT_LINK_REWRITES.items():
         if text.count(public_url) != 1:
             raise AssertionError(f"Expected one public-split link rewrite for {public_url}")
         text = text.replace(public_url, original_url)
-    return text.encode()
+    return text.encode("utf-8")
 
 
 class OctoberSettlementTest(unittest.TestCase):
@@ -66,7 +84,7 @@ class OctoberSettlementTest(unittest.TestCase):
 
     def test_table_matches_derived_input_and_committed_output(self):
         table = render_table(self.rows)
-        self.assertEqual(table, TABLE.read_text())
+        self.assertEqual(table, TABLE.read_text(encoding="utf-8"))
         self.assertEqual(table.count(r"\texttt{0x"), 4)
         for row in compute_results(self.rows):
             self.assertIn(row["tx_hash"], table)
@@ -83,12 +101,17 @@ class OctoberSettlementTest(unittest.TestCase):
         self.assert_invalid_input(empty)
 
     def test_committed_run_input_output_hashes_and_results_remain_valid(self):
-        manifest = json.loads(MANIFEST.read_text())
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         for field in ("input_manifests", "outputs"):
             for path, digest in manifest[field].items():
                 self.assertEqual(hashlib.sha256(manifest_artifact_bytes(path)).hexdigest(), digest)
         self.assertEqual(manifest["results"], compute_results(self.rows))
         self.assertEqual(manifest["row_count"], len(self.rows))
+        # Mixed line endings or bare CR must not be silently normalized.
+        mixed = b"a\r\nb\nc\r\n"
+        self.assertEqual(_reverse_windows_autocrlf(mixed), mixed)
+        bare_cr = b"a\rb\r\n"
+        self.assertEqual(_reverse_windows_autocrlf(bare_cr), bare_cr)
 
     def test_reruns_create_unique_records_and_preserve_original(self):
         with tempfile.TemporaryDirectory() as directory:

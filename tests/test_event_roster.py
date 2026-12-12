@@ -4,11 +4,13 @@ import json
 
 from pmliq.event_roster import (
     allocate_slots,
+    binary_meta,
     build_event_roster,
     choose_comparators,
     freeze,
     rate_event,
     stable_reward_market,
+    whitelist_gamma,
 )
 
 
@@ -268,3 +270,109 @@ def test_comparator_excludes_family_of_uncaptured_rate_event(monkeypatch):
         "t1"
     ]
     assert comparator_candidates == []
+
+
+def test_whitelist_gamma_strips_outcome_fields_and_preserves_metadata(tmp_path):
+    from pmliq.pilot_collect import (
+        contract_settings,
+        frozen_roster,
+        outcome_tokens,
+        settings,
+    )
+
+    outcome_fields = {
+        "bestBid": 0.49,
+        "bestAsk": 0.51,
+        "spread": 0.02,
+        "lastTradePrice": 0.50,
+        "outcomePrices": '["0.50","0.50"]',
+        "oneHourPriceChange": 0.03,
+        "oneDayPriceChange": -0.05,
+        "liquidity": "50000",
+        "liquidityNum": 50000.0,
+        "liquidityClob": 48000.0,
+        "competitive": 0.99,
+        "openInterest": 12000.0,
+    }
+    raw = dict(
+        market("c-blind", fee=True, category="Politics"),
+        question="Will X happen?",
+        description="Resolution criteria",
+        resolutionSource="Official",
+        negRisk=False,
+        feeType="crypto",
+        feeSchedule={"rate": 0.25},
+        makerBaseFee=0,
+        takerBaseFee=100,
+        clobRewards=[{"id": "1"}],
+        rebateRate=0.2,
+        umaResolutionStatus="open",
+        endDate="2027-01-01T00:00:00Z",
+        acceptingOrders=True,
+        events=[
+            {
+                "id": "e1",
+                "tags": [{"label": "Politics"}],
+                "liquidity": 99999.0,
+                "liquidityClob": 88888.0,
+                "competitive": 0.95,
+                "volume24hr": 12345.0,
+            }
+        ],
+        **outcome_fields,
+    )
+    cleaned = whitelist_gamma(raw)
+    # Must not mutate caller dict.
+    assert "bestBid" in raw and "liquidityClob" in raw["events"][0]
+    # All quote/liquidity outcome fields are removed at top level and inside events.
+    for forbidden in outcome_fields:
+        assert forbidden not in cleaned
+    assert set(cleaned["events"][0]) == {"id", "tags"}
+    # Required metadata survives for binary_meta and pilot_collect helpers.
+    meta, reason = binary_meta(raw)
+    assert reason is None
+    assert meta["gamma"] == cleaned
+    tokens = outcome_tokens([meta])
+    assert set(tokens) == {"c-blind-yes", "c-blind-no"}
+    s = settings(meta["gamma"], {}, {})
+    assert s["fees_enabled"] is True and s["fee_type"] == "crypto"
+    assert s["gamma_taker_bps"] == 100 and s["rebate_rate"] == 0.2
+    cs = contract_settings(meta["gamma"], {})
+    assert cs["question"] == "Will X happen?" and cs["neg_risk"] is False
+
+    # End-to-end freeze: manifest selected gamma is stripped while raw archive
+    # stays intact and passes frozen_roster checksum validation.
+    ids = ["t"] + [f"c{i}" for i in range(8)]
+    gamma_rows = []
+    for cid in ids:
+        row = dict(market(cid, category="Politics"), **outcome_fields)
+        row["events"] = [{"id": "e" + cid, "liquidity": 5000.0}]
+        gamma_rows.append(row)
+    before = {"rows": [reward_row(cid, 100.0) for cid in ids]}
+    after = {
+        "rows": [reward_row("t", 60.0)] + [reward_row(cid, 100.0) for cid in ids[1:]]
+    }
+    report = {
+        "changed": [change("t", 100, 60)],
+        "previous_fetched_at": "before",
+        "fetched_at": "after",
+    }
+    change_path, current_path, previous_path = (
+        tmp_path / f"{name}.json.gz" for name in ("change", "current", "previous")
+    )
+    gzip_json(change_path, report)
+    gzip_json(current_path, after)
+    gzip_json(previous_path, before)
+    freeze(
+        tmp_path,
+        "blindtest",
+        change_path,
+        current_path,
+        previous_path,
+        client=FakeGammaClient(gamma_rows),
+    )
+    manifest, _ = frozen_roster(tmp_path, "blindtest")
+    for entry in manifest["selected"]:
+        for forbidden in outcome_fields:
+            assert forbidden not in entry["gamma"]
+        assert "liquidity" not in entry["gamma"]["events"][0]

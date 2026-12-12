@@ -214,6 +214,43 @@ def test_alert_counts_material_changes_only():
     assert not reward_watch.should_alert(report, 1)
 
 
+def test_sponsor_material_tracks_sponsored_component_and_diff_exposes_it():
+    def mk(native, total):
+        return dict(
+            rate_per_day=native,
+            rewards_max_spread=3.5,
+            rewards_min_size=50,
+            total_daily_rate=total,
+            reward_ids=["1"],
+        )
+
+    assert reward_watch.sponsor_material(mk(100.0, 100.0), mk(100.0, 125.0))
+    assert not reward_watch.material(mk(100.0, 100.0), mk(100.0, 125.0))
+    assert not reward_watch.sponsor_material(mk(100.0, 100.0), mk(100.0, 103.0))
+    assert not reward_watch.sponsor_material(mk(100.0, 100.0), mk(60.0, 60.0))
+    assert reward_watch.material(mk(100.0, 100.0), mk(60.0, 60.0))
+    assert reward_watch.sponsor_material(mk(100.0, 100.0), mk(102.0, 132.0))
+    assert reward_watch.sponsor_material(mk(100.0, 120.0), mk(120.0, 120.0))
+    assert not reward_watch.sponsor_material(mk(100.0, None), mk(100.0, 150.0))
+    assert not reward_watch.sponsor_material(mk(100.0, 150.0), mk(100.0, None))
+    assert not reward_watch.sponsor_material(mk(100.0, None), mk(100.0, None))
+
+    r_sponsor_before = row("sp", rate=100.0)
+    r_sponsor_after = dict(row("sp", rate=100.0), total_daily_rate=130.0)
+    r_native_before = row("nat", rate=100.0)
+    r_native_after = row("nat", rate=60.0)
+    old = reward_watch.snapshot([r_sponsor_before, r_native_before], "t0")
+    new = reward_watch.snapshot([r_sponsor_after, r_native_after], "t1")
+    report = reward_watch.diff(old, new)
+    by_id = {c["condition_id"]: c for c in report["changed"]}
+    assert by_id["sp"]["material"] is False
+    assert by_id["sp"]["sponsor_material"] is True
+    assert by_id["nat"]["material"] is True
+    assert by_id["nat"]["sponsor_material"] is False
+    assert report["material_changed"] == 1
+    assert report["sponsor_material_changed"] == 1
+
+
 def test_event_config_window_starts_at_dispatch_and_is_bounded():
     from datetime import datetime, timezone
 

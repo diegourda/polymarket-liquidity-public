@@ -323,11 +323,50 @@ def test_rate_event_and_comparator_thresholds():
     assert status == "metadata_ineligible:inactive_or_closed"
     status, reasons = screen(market("c", "comparator", lifecycle=None))
     assert status == "lifecycle_incomplete"
+    assert screen(market("c", "comparator", lifecycle="incomplete"))[0] == (
+        "lifecycle_incomplete"
+    )
     assert screen(market("c", "comparator", lifecycle="fail"))[0] == "lifecycle_fail"
+    for bad_lifecycle in ("pending", "FAIL", "PASS", ""):
+        assert screen(market("c", "comparator", lifecycle=bad_lifecycle))[0] == (
+            "lifecycle_invalid"
+        )
     gone = dataclasses.replace(market("c", "treated", terms(200.0)), terms_after=None)
     assert (
         screen(gone, polls=polls_for(["c"], terms(), terms()))[1][0] == "missing_terms"
     )
+
+
+def test_lifecycle_incomplete_or_invalid_blocks_window_lifecycle_complete(synth):
+    cfg, specs, _, _ = synth
+    for bad_status in ("incomplete", "pending", "FAIL"):
+        windows = runner.build_windows(cfg, specs, "null")
+        target = windows[0]
+        # Replace one comparator's lifecycle_screen with a non-pass/fail value;
+        # the window still has >= 8 eligible comparators, so only lifecycle_complete
+        # can block activation.
+        comp_idx = next(
+            i for i, m in enumerate(target.markets) if m.role == "comparator"
+        )
+        updated = list(target.markets)
+        updated[comp_idx] = dataclasses.replace(
+            updated[comp_idx], lifecycle_screen=bad_status
+        )
+        windows[0] = dataclasses.replace(target, markets=tuple(updated))
+        study = ses.run_study(windows, synthetic=True, replicates=50)
+        main = study["estimates"]["cut"]["cost_q100"]["main"]
+        assert main["status"] == "below_registered_minimum"
+        expected_reason = (
+            "lifecycle_incomplete"
+            if bad_status == "incomplete"
+            else "lifecycle_invalid"
+        )
+        assert (
+            study["accounting"]["markets"]["comparator"]["all_reason_counts"][
+                expected_reason
+            ]
+            == 1
+        )
 
 
 # --- 7: roster validation ----------------------------------------------------
@@ -965,6 +1004,37 @@ def test_horizon_tolerance_censoring_and_identity():
     assert horizon(near_edge)["unmatched_share"] == 1.0
 
 
+def test_fills_with_receipt_at_or_after_coverage_end_are_excluded():
+    window = window_with(())
+    states = slot_states(window, vary=True)
+    in_time = ses.Fill(int(CS + 100), CS + 105.0, "BUY", 0.52, 100.0, "ok")
+    at_cutoff = ses.Fill(
+        int(CS + 3590), window.coverage_end, "BUY", 0.52, 100.0, "at_end"
+    )
+    late_catchup = ses.Fill(
+        int(CS + 105), window.coverage_end + 10.0, "BUY", 0.52, 100.0, "late"
+    )
+    out = ses.post_token_window(states, [in_time, at_cutoff, late_catchup], window)
+    assert out["n_fills_in_window"] == 1
+    assert out["fills"]["n_fills"] == 1
+    assert out["resilience"]["n_fills"] == 1
+    # Unsupported token window must enforce the same receipt cutoff on n_fills_in_window.
+    unsupported = ses.post_token_window(
+        slot_states(window, skip=range(100)), [in_time, at_cutoff, late_catchup], window
+    )
+    assert not unsupported["book_supported"]
+    assert unsupported["n_fills_in_window"] == 1
+    # A late-received fill must not censor an earlier in-window resilience episode.
+    dep = depleted_states(window, (11, 12))
+    earlier = ses.Fill(int(CS + 160), CS + 165.0, "BUY", 0.52, 100.0, "early")
+    late_same_side = ses.Fill(
+        int(CS + 170), window.coverage_end + 5.0, "BUY", 0.52, 100.0, "late_same"
+    )
+    res = ses.post_token_window(dep, [earlier, late_same_side], window)["resilience"]
+    assert res["n_fills"] == 1
+    assert res["outcomes"] == {"recovered": 1}
+
+
 # --- 18: resilience ----------------------------------------------------------
 
 
@@ -1024,6 +1094,27 @@ def test_resilience_recovery_interval_and_censoring():
     ]
     assert unknown["outcomes"] == {"censored_unknown_retained": 1}
     assert unknown["eligible_depleted"] == 0
+
+
+def test_resilience_does_not_attribute_later_unrelated_drop_to_earlier_fill():
+    window = window_with(())
+    # Slot 11 (first post-fill state after tau=CS+160) is NOT depleted; slots
+    # 20-21 drop minutes later (unrelated cancellation) and slot 22 restores.
+    later_drop = depleted_states(window, (20, 21))
+    out = ses.post_token_window(later_drop, [fill(CS + 160)], window)["resilience"]
+    assert out["outcomes"] == {"not_depleted": 1}
+    assert out["eligible_depleted"] == 0
+    assert out["recovery_bounds"] == []
+    assert out["recovered_by_120"] == {}
+    # A pre-fill REST snapshot received just after tau (book_ts < tau) must be
+    # skipped rather than masking a real depletion on the first post-fill state.
+    dep = list(depleted_states(window, (11, 12)))
+    dep.append(
+        state([(0.48, 100.0)], [(0.52, 100.0)], CS + 160.2, CS + 159.8)
+    )
+    out_late_rx = ses.post_token_window(dep, [fill(CS + 160)], window)["resilience"]
+    assert out_late_rx["outcomes"] == {"recovered": 1}
+    assert out_late_rx["eligible_depleted"] == 1
 
 
 def test_resilience_activation_needs_twenty_episodes_in_eight_windows():

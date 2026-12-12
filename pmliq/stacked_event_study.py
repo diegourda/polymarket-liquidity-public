@@ -508,12 +508,20 @@ def _prevailing(times, entries, tau, gaps, two_clock=True):
     return None
 
 
+def _fill_in_window(fill: Fill, window: Window) -> bool:
+    """definitions.tex:163-165: a fill enters by tau only if both tau and
+    its receipt precede the window cutoff."""
+    return (
+        window.capture_start <= fill.tau < window.coverage_end
+        and fill.received_at is not None
+        and fill.received_at < window.coverage_end
+    )
+
+
 def _fill_part(fills, valid_entries, window):
     times = [e[0] for e in valid_entries]
     gaps = window.gaps
-    in_window = [
-        f for f in fills if window.capture_start <= f.tau < window.coverage_end
-    ]
+    in_window = [f for f in fills if _fill_in_window(f, window)]
     horizons = {
         h: dict(matched=0, censored=0, no_horizon=0, e=[], r=[], lam=[], w=[], ids=[])
         for h in HORIZONS_SECONDS
@@ -662,7 +670,7 @@ def _resilience_part(fills, valid_entries, later_entries, window):
     later_times = [e[0] for e in later_entries]
     gaps = window.gaps
     in_window = sorted(
-        (f for f in fills if window.capture_start <= f.tau < window.coverage_end),
+        (f for f in fills if _fill_in_window(f, window)),
         key=lambda f: f.tau,
     )
     outcomes = Counter()
@@ -699,6 +707,8 @@ def _resilience_part(fills, valid_entries, later_entries, window):
             received = entry[0]
             if received >= end:
                 break
+            if entry[1] is not None and entry[1] < fill.tau:
+                continue
             examined += 1
             later_state = entry[3]
             side_levels = later_state.asks if buy else later_state.bids
@@ -718,6 +728,12 @@ def _resilience_part(fills, valid_entries, later_entries, window):
             elif depleted:
                 outcome = "recovered"
                 recovered_at = received
+                break
+            elif examined == 1:
+                # definitions.tex:327: recovery inside the first snapshot
+                # interval is indistinguishable from no depletion; do not
+                # attribute a later unrelated drop to this fill.
+                outcome = "not_depleted"
                 break
         if outcome is None:
             if examined == 0:
@@ -785,9 +801,7 @@ def post_token_window(states, fills, window, q=REFERENCE_SHARES, band=None) -> d
         support_share=support_share,
         book_supported=supported,
         outside_window_states=outside,
-        n_fills_in_window=sum(
-            window.capture_start <= f.tau < window.coverage_end for f in fills
-        ),
+        n_fills_in_window=sum(_fill_in_window(f, window) for f in fills),
         book=None,
         fills=None,
         resilience=None,
@@ -887,8 +901,10 @@ def _screen_details(market: Market, window: Window):
         reasons.append(contamination)
     if market.lifecycle_screen == "fail":
         reasons.append("lifecycle_fail")
-    elif market.lifecycle_screen is None:
+    elif market.lifecycle_screen in (None, "incomplete"):
         reasons.append("lifecycle_incomplete")
+    elif market.lifecycle_screen != "pass":
+        reasons.append("lifecycle_invalid")
     status = reasons[0] if reasons else "eligible"
     return status, reasons, direction
 
@@ -1548,7 +1564,7 @@ def run_study(
     for rec in records:
         by_window.setdefault(rec["window_id"], []).append(rec)
     lifecycle_complete = {
-        w.window_id: all(m.lifecycle_screen is not None for m in w.markets)
+        w.window_id: all(m.lifecycle_screen in ("pass", "fail") for m in w.markets)
         for w in windows
     }
 

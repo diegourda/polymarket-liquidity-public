@@ -107,7 +107,7 @@ def render_trade():
     lines += [
         "\\bottomrule",
         "\\end{tabular}",
-        "\\caption{Exploratory PMData matched-trade means, 5--6 November 2026. Means are market-equal within each sampling frame, in price units per share. The effective-spread, realized-spread and impact columns use the same 60-second horizon-matched trades, so effective spread equals realized spread plus impact before rounding; trade side is the public aggressor proxy. These descriptive frames are not treatments.}",
+        "\\caption{Exploratory PMData matched-trade means, 5--6 November 2026. Means are market-equal within each sampling frame, in price units per share. Eff.\\ 60s, Realized 60s and Impact 60s are full-spread measures ($2e_i$, $2r_i(h)$ and $2\\lambda_i(h)$ per \\S\\ref{sec:definitions}), twice the half-spread scale of $C(100)$ in Table~\\ref{tab:pmdata-book}. The three columns use the same 60-second horizon-matched trades, so effective spread equals realized spread plus impact before rounding; trade side is the public aggressor proxy. These descriptive frames are not treatments.}",
         "\\label{tab:pmdata-trade}",
         "\\end{table}",
     ]
