@@ -128,12 +128,19 @@ def snapshot_measures(book: Book, q: float = 100.0, band: float = 0.05) -> dict:
         out["best_ask"] = ba / SCALE
     if bb is None or ba is None or out["crossed"]:
         return out
-    mid = (bb + ba) / 2 / SCALE
+    mid2 = bb + ba
+    mid = mid2 / 2 / SCALE
     out["mid"] = mid
     out["spread"] = (ba - bb) / SCALE
-    lo, hi = to_tick(mid - band), to_tick(mid + band)
-    out["depth_bid_band"] = sum(s for t, s in book.bids.items() if t >= lo)
-    out["depth_ask_band"] = sum(s for t, s in book.asks.items() if t <= hi)
+    # Compare exactly in doubled ticks to avoid banker's rounding asymmetry on
+    # half-tick midpoints (matches pmliq/stacked_event_study.py).
+    delta2 = 2 * to_tick(band)
+    out["depth_bid_band"] = sum(
+        s for t, s in book.bids.items() if 2 * t >= mid2 - delta2
+    )
+    out["depth_ask_band"] = sum(
+        s for t, s in book.asks.items() if 2 * t <= mid2 + delta2
+    )
     buy = walk_cost(sorted(book.asks.items()), q)
     sell = walk_cost(sorted(book.bids.items(), reverse=True), q)
     out["c_buy_q"] = None if buy is None else buy - mid

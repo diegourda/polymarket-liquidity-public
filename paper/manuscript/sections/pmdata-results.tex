@@ -45,15 +45,26 @@ liquidity\claim{PMD-02}.
 market-equal means of matched-trade measures. The fee-enabled frame has
 169{,}061 public trades across 11 markets with any trades, against 1{,}153 across
 11 no-fee-frame markets; the market-equal means use the 8 and 11 markets,
-respectively, with non-missing matched-trade measures. On the 60-second horizon-matched sample, its market-equal effective spread is
-0.0012 price units per share, with a realized component of 0.0009 and impact of
-0.0003. The no-fee frame's corresponding values are 0.0048, 0.0039 and 0.0008.
-At 10 and 300~s the same qualitative decomposition holds in the committed
-aggregate table: most of the effective spread is realized rather than
+respectively, with non-missing matched-trade measures. Following the
+conventional full-spread scaling in \S\ref{sec:definitions} ($2e_i$,
+$2r_i(h)$ and $2\lambda_i(h)$), these columns are on twice the half-spread
+scale of $C(100)$ in Table~\ref{tab:pmdata-book}. On the 60-second
+horizon-matched sample, the fee-enabled frame's market-equal full effective
+spread is 0.0012 price units per share, with a realized component of 0.0009 and
+impact of 0.0003. The no-fee frame's corresponding values are 0.0048, 0.0039
+and 0.0008. At 10 and 300~s the same qualitative decomposition holds in the
+committed aggregate table: most of the effective spread is realized rather than
 impact in both frames\claim{PMD-04}. One fee-frame market, the Shakhtar Donetsk
 Champions League market, accounts for 168{,}518 of the 170{,}214 trades
 (99.0\%), so trade-count-weighted means would describe that one market rather
-than the frame. Market-equal means are reported instead\claim{PMD-04}.
+than the frame. Market-equal means are reported instead\claim{PMD-04}. A
+stronger boundary caveat also applies: all 8 two-sided fee-frame markets in
+this sample are near-boundary long-shots with median \textsc{yes} midpoints
+below 0.04. As \S\ref{sec:definitions} notes, the price floor truncates
+post-trade midpoint moves and drives $\lambda(h)$ toward zero (Shakhtar
+Donetsk, for example, has exact 0.0 price impact across all 168{,}518 trades at
+10, 60 and 300~s). The near-zero impact in this exploratory sample therefore
+cannot be extrapolated to interior-price markets.
 
 \paragraph{What the exploratory sample establishes.} The pipeline shows that
 PMData's historical level-2 files can be replayed into mostly valid book states

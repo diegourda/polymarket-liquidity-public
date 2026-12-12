@@ -24,6 +24,7 @@ from pmliq.pilot_io import (
     PublicClient,
     StopPilot,
     Store,
+    _allocated_bytes,
     utc_seconds,
 )
 from pmliq.pilot_ws import MarketSocket
@@ -2299,9 +2300,7 @@ def test_buffered_store_compresses_and_counts_existing_disk_bytes(tmp_path):
     store.save()
     restored = Store(tmp_path, "p")
     assert restored.state["raw_bytes"] == sum(
-        max(p.stat().st_size, p.stat().st_blocks * 512)
-        for p in tmp_path.rglob("*")
-        if p.is_file()
+        _allocated_bytes(p) for p in tmp_path.rglob("*") if p.is_file()
     )
 
 
@@ -2487,12 +2486,7 @@ def test_budget_counts_old_and_repaired_logger_versions(monkeypatch):
 def test_cap_failure_does_not_publish_buffered_references_or_counts(tmp_path):
     client, config = prepare(tmp_path)
     config["raw_cap_bytes"] = (
-        sum(
-            max(p.stat().st_size, p.stat().st_blocks * 512)
-            for p in tmp_path.rglob("*")
-            if p.is_file()
-        )
-        + 16384
+        sum(_allocated_bytes(p) for p in tmp_path.rglob("*") if p.is_file()) + 16384
     )
     config_path = tmp_path / "cap-config.json"
     config_path.write_text(json.dumps(config))

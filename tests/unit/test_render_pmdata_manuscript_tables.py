@@ -21,6 +21,8 @@ def test_manuscript_tables_render_deterministically():
     assert "No-fee frame & 12 & 178{,}616 & 0.0020" in after["pmdata_book_summary.tex"]
     assert "\\begin{tabular}{@{}lrrrrrr@{}}" in after["pmdata_book_summary.tex"]
     assert "\\begin{tabular}{@{}lrrrrrrr@{}}" in after["pmdata_trade_summary.tex"]
+    assert "full-spread measures" in after["pmdata_trade_summary.tex"]
+    assert "2e_i" in after["pmdata_trade_summary.tex"]
 
 
 def test_60s_decomposition_uses_one_trade_sample():

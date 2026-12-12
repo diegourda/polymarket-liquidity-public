@@ -98,8 +98,9 @@ def trade_measures(raw, sample, states):
     normalised to the L2 file names. d = +1 for BUY aggressor, -1 for SELL.
     effective = 2 d (p - m0); impact_h = 2 d (m_h - m0); realized_h = 2 d (p - m_h).
     The prevailing and horizon states must be valid, not stale (no L2 row for
-    over 600 s) and two-sided;
-    otherwise the measure is missing (censored), never zero.
+    over 600 s) and two-sided, and every 10 s grid step between them must be
+    valid and not stale within the same day's replay; otherwise the measure is
+    missing (censored), never zero.
     """
     frames = []
     for day in sample["dates"]:
@@ -122,22 +123,37 @@ def trade_measures(raw, sample, states):
     g0 = (tr.t_ns // GRID_NS) * GRID_NS
     tr["g0"] = np.where(g0 == tr.t_ns, g0 - GRID_NS, g0)
     d = np.where(tr.side == "BUY", 1.0, -1.0)
-    ok = states[states.valid & ~states.stale & states.mid.notna()][
-        ["market_slug", "outcome", "t_ns", "mid"]
-    ]
-    mid = ok.set_index(["market_slug", "outcome", "t_ns"]).mid
+    key_cols = (
+        ["market_slug", "outcome", "date"]
+        if "date" in states.columns
+        else ["market_slug", "outcome"]
+    )
+    fresh = states[states.valid & ~states.stale][key_cols + ["t_ns", "mid"]].sort_values(
+        key_cols + ["t_ns"]
+    )
+    fresh["pos"] = fresh.groupby(key_cols, sort=False).cumcount()
+    indexed = fresh.set_index(key_cols + ["t_ns"])
+    mid = indexed["mid"]
+    pos = indexed["pos"]
 
-    def look(grid_ns):
-        idx = pd.MultiIndex.from_arrays([tr.market_slug, tr.outcome, grid_ns])
-        return mid.reindex(idx).to_numpy()
+    def look(series, grid_ns):
+        idx = pd.MultiIndex.from_arrays([tr[c] for c in key_cols] + [grid_ns])
+        return series.reindex(idx).to_numpy()
 
-    tr["m0"] = look(tr.g0)
+    tr["m0"] = look(mid, tr.g0)
+    pos0 = look(pos, tr.g0)
     tr["eff_spread"] = 2 * d * (tr.price - tr.m0)
     for h in HORIZONS_S:
         # Horizon clock starts at the trade: first grid state at or after t + h.
-        mh = look(-((-(tr.t_ns + h * 1_000_000_000)) // GRID_NS) * GRID_NS)
-        # Both states required, so realized and impact share one sample.
-        both = tr.m0.notna().to_numpy() & ~np.isnan(mh)
+        gh = -((-(tr.t_ns + h * 1_000_000_000)) // GRID_NS) * GRID_NS
+        mh = look(mid, gh)
+        posh = look(pos, gh)
+        expected_steps = (gh - tr.g0).to_numpy() // GRID_NS
+        contiguous = (posh - pos0) == expected_steps
+        # Both states required with unbroken valid non-stale grid coverage
+        # between g0 and gh, so realized and impact share one sample and never
+        # bridge an invalid, stale, missing or cross-day break.
+        both = tr.m0.notna().to_numpy() & ~np.isnan(mh) & contiguous
         tr[f"impact_{h}s"] = np.where(both, 2 * d * (mh - tr.m0), np.nan)
         tr[f"realized_{h}s"] = np.where(both, 2 * d * (tr.price - mh), np.nan)
         # Same-sample effective spread for the exact decomposition at horizon h.
@@ -178,7 +194,9 @@ def figures(states, trades, sample, outdir):
     fee = {
         m["market_slug"]: m["fees_enabled_gamma_20261129"] for m in sample["markets"]
     }
-    v = states[states.valid & states.spread.notna() & (states.outcome == "Yes")].copy()
+    v = states[
+        states.valid & ~states.stale & states.spread.notna() & (states.outcome == "Yes")
+    ].copy()
     v["fees"] = v.market_slug.map(fee)
     v["hour"] = pd.to_datetime(v.t_ns).dt.hour
     lab = {True: "feesEnabled=true frame", False: "feesEnabled=false frame"}
@@ -296,7 +314,7 @@ def main(argv=None):
     trades = trade_measures(raw, sample, states)
     trades.to_parquet(proc / "trade_measures.parquet", index=False)
     figs = figures(states, trades, sample, out / "figures")
-    v = states[states.valid & states.spread.notna()]
+    v = states[states.valid & ~states.stale & states.spread.notna()]
     fee = {
         m["market_slug"]: m["fees_enabled_gamma_20261129"] for m in sample["markets"]
     }

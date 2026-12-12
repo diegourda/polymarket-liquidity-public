@@ -15,7 +15,13 @@ from pmliq.pilot_collect import frozen_roster, outcome_tokens, pilot, stamp
 from pmliq.pilot_continuous import ContinuousPilot, MANIFEST_ONLY, Session, continuous
 from pmliq.pilot_continuous_store import ContinuousStore, RunStore
 from pmliq.pilot_evidence import CLOCK_ID, uid
-from pmliq.pilot_io import JobStorageLimit, PublicClient, StopPilot, utc_seconds
+from pmliq.pilot_io import (
+    JobStorageLimit,
+    PublicClient,
+    StopPilot,
+    _allocated_bytes,
+    utc_seconds,
+)
 from pmliq.pilot_ws import MarketSocket
 from pmliq.roster import roster
 from test_pilot import Clock, Client, prepare
@@ -1046,7 +1052,7 @@ def test_continuous_manifest_legacy_key_set_and_per_run_meanings(tmp_path):
             0
             < manifest["raw_bytes"]
             <= sum(
-                max(path.stat().st_size, path.stat().st_blocks * 512)
+                _allocated_bytes(path)
                 for path in root.rglob("*")
                 if path.is_file()
             )

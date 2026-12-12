@@ -15,6 +15,7 @@ large-rate rule decides whether a poll may dispatch an event-study capture.
 import argparse
 import gzip
 import json
+import math
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -147,6 +148,25 @@ def material(before, after):
     return abs(b - a) >= MATERIAL_RATE_DOLLARS
 
 
+def sponsor_material(before, after):
+    """Whether the sponsored daily-rate component moved by >= MATERIAL_RATE_DOLLARS.
+
+    In the CLOB rewards table, ``total_daily_rate`` equals native
+    ``rate_per_day`` plus the sponsored daily rate. Null ``total_daily_rate``
+    values stay unknown (return False) and are never coerced to zero.
+    """
+    tb, ta = before.get("total_daily_rate"), after.get("total_daily_rate")
+    if tb is None or ta is None:
+        return False
+    try:
+        sb = float(tb) - float(before.get("rate_per_day") or 0.0)
+        sa = float(ta) - float(after.get("rate_per_day") or 0.0)
+    except (TypeError, ValueError):
+        return False
+    delta = abs(sa - sb)
+    return math.isfinite(delta) and delta >= MATERIAL_RATE_DOLLARS
+
+
 def large_rate(before, after):
     if any(
         before.get(k) != after.get(k)
@@ -175,6 +195,7 @@ def diff(old, new, watchlist=()):
                     after={k: b.get(k) for k in TERMS},
                     watched=condition in watchlist,
                     material=material(a, b),
+                    sponsor_material=sponsor_material(a, b),
                     large_rate=large_rate(a, b),
                 )
             )
@@ -188,6 +209,7 @@ def diff(old, new, watchlist=()):
         changed=changed,
         watched_changed=sum(c["watched"] for c in changed),
         material_changed=sum(c["material"] for c in changed),
+        sponsor_material_changed=sum(c["sponsor_material"] for c in changed),
         watched_material_changed=sum(c["watched"] and c["material"] for c in changed),
         large_rate_changed=sum(c["large_rate"] for c in changed),
     )
