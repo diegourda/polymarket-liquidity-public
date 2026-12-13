@@ -20,4 +20,5 @@ __pycache__/
 .venv/
 .ruff_cache/
 data/
+tmp/
 collect-run*.log

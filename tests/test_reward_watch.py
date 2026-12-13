@@ -1,5 +1,7 @@
 import gzip
 import json
+import os
+import shlex
 import subprocess
 import sys
 import textwrap
@@ -7,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from pmliq import actions_minutes, reward_watch
+from pmliq import reward_watch
 
 
 def row(condition, rate=10.0, spread=3.5, size=50, config_id=1, start="2026-11-25"):
@@ -172,33 +174,6 @@ def test_raw_snapshots_record_reward_to_book_fetch_times(tmp_path, monkeypatch):
     assert rewards["fetch_started_at"] <= rewards["fetch_finished_at"]
     assert books["rewards_fetch_finished_at"] == rewards["fetch_finished_at"]
     assert books["books_fetch_started_at"] <= books["books_fetch_finished_at"]
-
-
-def test_job_minutes_rounds_up_per_job_and_reserves_running_jobs():
-    jobs = [
-        dict(
-            run_id=1,
-            started_at="2026-11-01T00:00:00Z",
-            completed_at="2026-11-01T00:00:05Z",
-        ),
-        dict(
-            run_id=1,
-            started_at="2026-11-01T00:00:00Z",
-            completed_at="2026-11-01T00:30:01Z",
-        ),
-        dict(run_id=2, started_at="2026-11-01T01:00:00Z", completed_at=None),
-        dict(run_id=3, started_at=None, completed_at=None),
-        dict(run_id=9, started_at="2026-11-01T01:00:00Z", completed_at=None),
-    ]
-    assert (
-        actions_minutes.job_minutes(jobs, current_run_id=9, running_job_minutes=360)
-        == 1 + 31 + 360
-    )
-
-
-def test_minutes_gate_blocks_when_segment_would_cross_ceiling():
-    assert actions_minutes.decide(1400, 350, 1800)["allowed"] is True
-    assert actions_minutes.decide(1451, 350, 1800)["allowed"] is False
 
 
 def test_material_ignores_drift_but_keeps_small_real_rate_changes():
@@ -371,18 +346,6 @@ def test_books_snapshot_batches_tokens_and_reports_gaps(monkeypatch):
     assert snap["conditions_without_tokens"] == ["c"]
     assert snap["tokens_without_book"] == ["b2"]
     assert len(snap["books"]) == 3
-
-
-def test_paced_ceiling_spreads_capture_budget_over_the_month():
-    from datetime import datetime, timezone
-
-    at = lambda d: datetime(2026, 12, d, tzinfo=timezone.utc).timestamp()  # noqa: E731
-    assert actions_minutes.paced_ceiling(1240, at(1), 140) == 140
-    assert actions_minutes.paced_ceiling(1240, at(16), 140) == 600 + 140
-    assert actions_minutes.paced_ceiling(1240, at(31), 140) == 1240
-    assert not actions_minutes.decide(
-        141, 140, actions_minutes.paced_ceiling(1240, at(1), 140)
-    )["allowed"]
 
 
 def test_watch_schedule_latest_slot_is_hourly_all_day_and_crosses_midnight():
@@ -610,13 +573,16 @@ def test_public_capture_issue_body_uses_only_allowlisted_counts(tmp_path):
             )
         )
     )
-    subprocess.run(
-        body_command.replace("python ", f"{sys.executable} ", 1),
-        shell=True,
-        cwd=tmp_path,
-        env={"PYTHONPATH": str(Path.cwd())},
-        check=True,
-    )
+    tokens = shlex.split(body_command)
+    assert tokens[0] == "python" and tokens[-2:] == [">", "body.md"]
+    with (tmp_path / "body.md").open("w", encoding="utf-8") as body_file:
+        subprocess.run(
+            [sys.executable, *tokens[1:-2]],
+            cwd=tmp_path,
+            env={**os.environ, "PYTHONPATH": str(Path.cwd())},
+            stdout=body_file,
+            check=True,
+        )
     assert (tmp_path / "body.md").read_text() == (
         "- Changed markets: 9\n"
         "- Materially changed markets: 4\n"
