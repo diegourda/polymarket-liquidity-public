@@ -1,5 +1,7 @@
 import gzip
 import json
+import os
+import shlex
 import subprocess
 import sys
 import textwrap
@@ -571,13 +573,16 @@ def test_public_capture_issue_body_uses_only_allowlisted_counts(tmp_path):
             )
         )
     )
-    subprocess.run(
-        body_command.replace("python ", f"{sys.executable} ", 1),
-        shell=True,
-        cwd=tmp_path,
-        env={"PYTHONPATH": str(Path.cwd())},
-        check=True,
-    )
+    tokens = shlex.split(body_command)
+    assert tokens[0] == "python" and tokens[-2:] == [">", "body.md"]
+    with (tmp_path / "body.md").open("w", encoding="utf-8") as body_file:
+        subprocess.run(
+            [sys.executable, *tokens[1:-2]],
+            cwd=tmp_path,
+            env={**os.environ, "PYTHONPATH": str(Path.cwd())},
+            stdout=body_file,
+            check=True,
+        )
     assert (tmp_path / "body.md").read_text() == (
         "- Changed markets: 9\n"
         "- Materially changed markets: 4\n"
