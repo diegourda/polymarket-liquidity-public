@@ -20,7 +20,7 @@ FORMULA_CONFIG = {"coefficient": "0.05", "exponent": 1,
 
 
 def load_receipts(path):
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     if data["schema_version"] != 1 or not data["receipts"]:
         raise ValueError("Expected a nonempty version-1 receipt summary")
     seen = set()
@@ -105,10 +105,10 @@ def sha256(path):
 
 def preserve_table(path, contents):
     if path.exists():
-        if path.read_bytes() != contents.encode():
+        if path.read_bytes() != contents.encode("utf-8"):
             raise ValueError("Generated table differs from the committed run; review new output and provenance explicitly")
         return
-    with path.open("x") as output:
+    with path.open("x", encoding="utf-8", newline="\n") as output:
         output.write(contents)
 
 
@@ -117,7 +117,7 @@ def record_run(manifest, directory):
     run_id = f"october-settlement-{stamp.strftime('%Y%m%dT%H%M%S%fZ')}-{uuid4().hex[:8]}"
     path = directory / (run_id + ".json")
     record = {**manifest, "run_id": run_id, "created_at_utc": stamp.isoformat()}
-    with path.open("x") as output:
+    with path.open("x", encoding="utf-8", newline="\n") as output:
         output.write(json.dumps(record, indent=2) + "\n")
     return path
 

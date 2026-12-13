@@ -56,6 +56,14 @@ def atomic_json(path, value):
     temporary.replace(path)
 
 
+def _allocated_bytes(path):
+    st = path.stat()
+    blocks = getattr(st, "st_blocks", None)
+    if blocks is not None:
+        return max(st.st_size, blocks * 512)
+    return ((st.st_size + 4095) // 4096) * 4096
+
+
 class Store:
     def __init__(self, root, pilot_id, cap=RAW_CAP, flush_seconds=0, job_cap=None):
         self.root, self.pilot_id, self.cap = Path(root), pilot_id, cap
@@ -80,22 +88,16 @@ class Store:
         self.discard_started_at = {}
         self.cap_error = StopPilot("raw_size_cap_2GB")
         self.state["raw_bytes"] = sum(
-            max(p.stat().st_size, p.stat().st_blocks * 512)
-            for p in self.root.rglob("*")
-            if p.is_file()
+            _allocated_bytes(p) for p in self.root.rglob("*") if p.is_file()
         )
         self.initial_bytes = self.state["raw_bytes"]
         self.job_cap = job_cap
 
     def save(self):
         with self.lock:
-            old = (
-                max(self.path.stat().st_size, self.path.stat().st_blocks * 512)
-                if self.path.exists()
-                else 0
-            )
+            old = _allocated_bytes(self.path) if self.path.exists() else 0
             atomic_json(self.path, self.state)
-            new = max(self.path.stat().st_size, self.path.stat().st_blocks * 512)
+            new = _allocated_bytes(self.path)
             if new != old:
                 self.state["raw_bytes"] += new - old
                 atomic_json(self.path, self.state)
@@ -107,9 +109,7 @@ class Store:
                 atomic_json(
                     path, dict(pilot_id=self.pilot_id, stopped_at=now(), reason=reason)
                 )
-                self.state["raw_bytes"] += max(
-                    path.stat().st_size, path.stat().st_blocks * 512
-                )
+                self.state["raw_bytes"] += _allocated_bytes(path)
                 self.save()
 
     def write(self, table, rows, run_id, control=False):

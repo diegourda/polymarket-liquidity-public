@@ -84,7 +84,7 @@ def test_storage_and_empty_analysis(tmp_path):
         write_rows(tmp_path, "example", rows, "one")
     output = tmp_path / "report.md"
     analyze(tmp_path, output)
-    assert "deduplicated fills=0" in output.read_text()
+    assert "deduplicated fills=0" in output.read_text(encoding="utf-8")
     assert regime({}) == "unknown"
 
 
@@ -163,7 +163,7 @@ def test_analysis_join_and_dedup(tmp_path):
     write_rows(tmp_path, "fills", [trade, trade], "one")
     output = tmp_path / "report.md"
     analyze(tmp_path, output)
-    report = output.read_text()
+    report = output.read_text(encoding="utf-8")
     assert "deduplicated fills=1" in report
     assert "| fee-enabled | 1 | 1 | 0.020000 | 30.000000 | 1 | 5.000000 |" in report
     assert "| fee-enabled | 1 | 0.010000 | 0 | NA | NA |" in report

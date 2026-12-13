@@ -141,5 +141,5 @@ def analyze(root="data", output="reports/first_read.md", horizon_minutes=2):
         "",
     ]
     Path(output).parent.mkdir(parents=True, exist_ok=True)
-    Path(output).write_text("\n".join(lines))
+    Path(output).write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))

@@ -37,6 +37,92 @@ RULE = (
     "Selection uses reward terms and market metadata only, never post-change outcomes."
 )
 
+# Non-outcome Gamma metadata kept in frozen rosters and blind panel builders.
+# Quote, price-change and liquidity outcome fields (bestBid, bestAsk, spread,
+# lastTradePrice, outcomePrices, oneHourPriceChange, liquidity*, competitive,
+# etc.) are excluded by omission so post-t0 outcomes cannot leak via gamma.
+GAMMA_METADATA_FIELDS = frozenset(
+    {
+        "id",
+        "conditionId",
+        "slug",
+        "question",
+        "description",
+        "resolutionSource",
+        "outcomes",
+        "clobTokenIds",
+        "category",
+        "groupItemTitle",
+        "marketType",
+        "version",
+        "negRisk",
+        "negRiskMarketID",
+        "negRiskRequestID",
+        "active",
+        "closed",
+        "archived",
+        "restricted",
+        "acceptingOrders",
+        "acceptingOrdersTimestamp",
+        "enableOrderBook",
+        "startDate",
+        "endDate",
+        "createdAt",
+        "closedTime",
+        "umaResolutionStatus",
+        "umaResolutionTime",
+        "volume24hr",
+        "feesEnabled",
+        "feeType",
+        "feeSchedule",
+        "makerBaseFee",
+        "takerBaseFee",
+        "rebateRate",
+        "clobRewards",
+        "rewardsMinSize",
+        "rewardsMaxSpread",
+        "orderPriceMinTickSize",
+        "orderMinSize",
+        "events",
+    }
+)
+GAMMA_EVENT_FIELDS = frozenset(
+    {
+        "id",
+        "slug",
+        "title",
+        "category",
+        "tags",
+        "series",
+        "startDate",
+        "endDate",
+        "active",
+        "closed",
+        "negRisk",
+    }
+)
+
+
+def whitelist_gamma(market):
+    """Return a copy of Gamma metadata stripped of quote/liquidity outcome fields.
+
+    Preserves all fields required by ``binary_meta``,
+    ``pilot_collect.outcome_tokens``, ``pilot_collect.settings``,
+    ``pilot_collect.contract_settings``, lifecycle screening, and
+    ``stacked_event_study``.
+    """
+    if not isinstance(market, dict):
+        return {}
+    out = {k: v for k, v in market.items() if k in GAMMA_METADATA_FIELDS}
+    if isinstance(out.get("events"), list):
+        out["events"] = [
+            {k: v for k, v in event.items() if k in GAMMA_EVENT_FIELDS}
+            if isinstance(event, dict)
+            else event
+            for event in out["events"]
+        ]
+    return out
+
 
 def rate_event(change):
     before, after = change["before"], change["after"]
@@ -108,7 +194,7 @@ def binary_meta(market):
             category_unknown=market_category(market) is None,
             volume24hr=volume,
             stratum="fee" if market["feesEnabled"] else "no-fee",
-            gamma=market,
+            gamma=whitelist_gamma(market),
             event_family=str(
                 (market.get("events") or [{}])[0].get("id") or market.get("conditionId")
             ),
