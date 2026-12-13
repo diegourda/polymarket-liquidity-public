@@ -40,9 +40,10 @@ A **primary rate event** needs all of the following, each taken unchanged from t
 - no material reward change in the 24 hours before `L` or the 24 hours after `t0`, by the registered function `contamination_screen`;
 - the market is an active, non-closed binary YES/NO market with a known fee flag and a 24-hour volume of at least 5,000.
 
-Two rules differ from the stacked card:
+The draft differs from the stacked card as follows:
 
 - **Metadata source.** The stacked card reads market metadata from the roster frozen for the capture. Here it comes from the Gamma archive of the capture shard frozen at the same `t0`. If none exists, it comes from the last archive finished before `L`, provided that archive is at most 24 hours older than `L`. Otherwise the market is ineligible: unknown is never eligible.
+- **Whitelisted theme metadata.** In addition to the five eligibility fields already approved, the owner approves the Gamma event/series ID for theme assignment. The theme is the Gamma event family, falling back to the first Gamma tag if the family is unavailable. See the [post-merge owner decision](../decisions/2026-12-11-post-all-day-capture-owner-decisions.md#sample-and-metadata). This is not approval to open any watcher book.
 - **No roster cap.** Every eligible primary rate event of a bracket is used. The cap of 20 treated markets and of 3 per family belongs to capture slots and does not apply.
 
 Cuts are the primary direction. Increases are reported apart and are never sign-flipped into cuts. A bracket that is venue-wide under the owner's 25% rule of 11 December 2026 is excluded.
@@ -55,7 +56,7 @@ Every such market is used, with equal weight. A bracket with fewer than 8 compar
 
 ## Polls and measurement
 
-- **Hourly period only.** The primary sample holds events whose `t0` lies after the watcher began polling every hour (pull request #40). Before that, polls were one to six hours apart, and irregular before 6 December. Events of that earlier period form a separate, labelled **sparse-poll sample** and never enter the primary contrast.
+- **Hourly period only.** The study sample holds events whose `t0` lies after the watcher began polling every hour (pull request #40). Before that, polls were one to six hours apart, and irregular before 6 December. The already-observed batches may be described separately as **sparse-poll** but are not pooled with the hourly sample.
 - **Pre polls.** The polls taken in the 2.5 hours up to and including `L`: three polls on the hourly schedule.
 - **Post polls.** The polls taken from 0.5 to 3.5 hours after `t0`: three polls on the hourly schedule. The snapshot at `t0` itself is not used, because the change may have happened seconds before it.
 - **Support.** A token is supported in a window when at least 2 of its 3 polls hold a valid, two-sided, uncrossed state. A market needs both tokens supported in both windows. Unsupported is missing, never zero, and nothing is carried forward.
@@ -88,12 +89,12 @@ A book that thins out leaves the cost sample. For every estimate the treated-min
 ## Open choices for the owner before registration
 
 1. **Role.** Secondary to the stacked study, as drafted, or a replacement for it.
-2. **Period.** Hourly period only, as drafted, or the sparse-poll period pooled with it. Pooling adds the batches already observed (about 38 eligible clean cuts in three brackets of 6–10 December, on the metadata rule above) and mixes horizons of one to six hours.
+2. **Period (resolved).** The hourly period alone is the sample; the already-observed batches are not pooled.
 3. **Windows.** Three-poll means, as drafted, or single snapshots at `L` and at the first poll at least one hour after `t0`.
 4. **Population.** The metadata rule of the stacked card, as drafted, or every rewarded market with supported books. The second needs no Gamma archive and uses no volume figure that may postdate the change.
 5. **Outcomes.** Whether to add costs at 500 and 1,000 shares and a depth measure outside the reward band. The review argues that at 100 shares the cost is close to the quoted half-spread, which the reward formula pays for.
 6. **Minimums, target and stop date** for this design.
-7. **Metadata fields.** Family assignment needs the Gamma event id from the archives. The approved read of 11 December covers five other fields only.
+7. **Metadata fields (resolved).** The Gamma event/series ID is approved for theme assignment, with the first Gamma tag as fallback.
 8. **A coverage-only read.** Whether to count, before registration, how many tokens have a snapshot at each poll. Such a count must print presence and timing fields only, never a price or a size.
 
 ## Limits

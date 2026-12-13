@@ -1,7 +1,7 @@
 {
  "identification_card": {
   "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-  "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
+  "sha256": "3e813c2eb61124f21d1f7e7720e973270ebe51caa1efeaf14ef5902cd74775cb"
  },
  "injection_plan": {
   "cells": {
@@ -212,7 +212,7 @@
    "sd": 0.000393923388
   }
  },
- "pipeline_version": "stacked-event-study-v2",
+ "pipeline_version": "stacked-event-study-v3",
  "recovery_checks": {
   "accounting_equals_injection_plan": {
    "diff": [],
@@ -323,6 +323,8 @@
   "comparator_limit": 40,
   "comparator_rate_dollars": 5.0,
   "contamination_seconds": 86400,
+  "day_bootstrap_replicates": 10000,
+  "day_bootstrap_seed": 20261211,
   "decision_target_clusters": 40,
   "directions": [
    "cut",
@@ -354,7 +356,7 @@
    "fillable_q100",
    "band_depth"
   ],
-  "pipeline_version": "stacked-event-study-v2",
+  "pipeline_version": "stacked-event-study-v3",
   "prevailing_tolerance_seconds": 30.0,
   "price_scale": 10000,
   "rate_event_dollars": 25.0,
@@ -364,6 +366,9 @@
   "resilience_min_episodes": 20,
   "resilience_recovery_seconds": 120,
   "scheduled_checkpoints": 240,
+  "sign_flip_draws": 100000,
+  "sign_flip_exact_max_days": 20,
+  "sign_flip_seed": 20261212,
   "specs": [
    "main",
    "placebo",
@@ -2203,11 +2208,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        -47.433426644499,
+        -30.348606220723
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": -38.706199962228,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 402,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -2256,11 +2272,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        -58.542587452157,
+        -36.520995732047
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -47.343144457876,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 386,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -2309,12 +2336,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        -53.039779103058,
+        -32.991215784498
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -42.908443038522,
        "meets_decision_target_40": true,
        "placebo_status": "fail_main_downgraded_to_descriptive",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 9.9999e-06
+       },
        "status": "activated",
        "treated_events": 422,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -2363,20 +2409,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        3.90790984192,
+        12.711839170088
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 8.276078530048,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
-        "main_ci_half_width": 10.044635872921,
+        "main_ci_half_width": 10.02428165928,
         "main_significant": true,
         "passed": false,
-        "ratio": 0.823930168774,
+        "ratio": 0.825603151562,
         "ratio_to_estimate": 0.192877623703,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "cost_q100": {
@@ -2427,11 +2484,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        0.00374646522,
+        0.005203543392
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": 0.004463903829,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 400,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -2480,11 +2548,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        0.003895033502,
+        0.005433348292
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.004663833305,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 383,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -2533,12 +2612,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        0.003879297023,
+        0.005369338225
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.004624341089,
        "meets_decision_target_40": true,
        "placebo_status": "pass",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 9.9999e-06
+       },
        "status": "activated",
        "treated_events": 419,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -2587,20 +2685,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        -5.0825756e-05,
+        0.000230359155
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 8.812572e-05,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "pass",
-        "main_ci_half_width": 0.000746197126,
+        "main_ci_half_width": 0.000745020601,
         "main_significant": true,
         "passed": true,
-        "ratio": 0.118099785415,
+        "ratio": 0.11828628668,
         "ratio_to_estimate": 0.019056924806,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 459,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "fillable_q100": {
@@ -2651,11 +2760,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        -0.003021072416,
+        0.00117151174
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": -0.000833722751,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 402,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -2704,11 +2824,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        -0.003629813269,
+        0.000929641713
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.001195283548,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 386,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -2757,12 +2888,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        -0.002792130571,
+        0.001198734709
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.00067790474,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.533844661553
+       },
        "status": "activated",
        "treated_events": 422,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -2811,20 +2961,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        -0.002651515152,
+        0.00303030303
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000378787879,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 0.002013116934,
+        "main_ci_half_width": 0.00199543264,
         "main_significant": false,
         "passed": null,
-        "ratio": 0.188159898952,
+        "ratio": 0.189827444563,
         "ratio_to_estimate": 0.558762693802,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "spread": {
@@ -2875,11 +3036,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        0.007568531478,
+        0.010449181938
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": 0.00899383037,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 402,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -2928,11 +3100,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        0.007879524386,
+        0.010971456479
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.009424643828,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 386,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -2981,12 +3164,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        0.007842898082,
+        0.01081522694
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.009327761873,
        "meets_decision_target_40": true,
        "placebo_status": "pass",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 9.9999e-06
+       },
        "status": "activated",
        "treated_events": 422,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -3035,20 +3237,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        -0.000160181818,
+        0.000392057359
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000109707792,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "pass",
-        "main_ci_half_width": 0.001481764111,
+        "main_ci_half_width": 0.001486164429,
         "main_significant": true,
         "passed": true,
-        "ratio": 0.074038635015,
+        "ratio": 0.073819417343,
         "ratio_to_estimate": 0.0117614272,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      }
     },
@@ -3101,11 +3314,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        -57.85988833199,
+        -37.145262782901
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": -47.135334364709,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 282,
-       "treated_families": 282
+       "treated_families": 282,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -3154,11 +3378,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        -69.756808279845,
+        -44.267777383991
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -56.617069260342,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 268,
-       "treated_families": 268
+       "treated_families": 268,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -3207,12 +3442,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        -62.659697385648,
+        -40.045265009079
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -50.983447205258,
        "meets_decision_target_40": true,
        "placebo_status": "fail_main_downgraded_to_descriptive",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 9.9999e-06
+       },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -3261,20 +3515,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        4.690133762136,
+        14.997929863983
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 9.753008427235,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
-        "main_ci_half_width": 11.421143010816,
+        "main_ci_half_width": 11.307216188285,
         "main_significant": true,
         "passed": false,
-        "ratio": 0.853943289038,
+        "ratio": 0.862547267588,
         "ratio_to_estimate": 0.19129754777,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "cost_q100": {
@@ -3325,11 +3590,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        0.004342090342,
+        0.005849080358
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": 0.005112250734,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 276,
-       "treated_families": 276
+       "treated_families": 276,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -3378,11 +3654,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        0.004527645385,
+        0.006057411175
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.005306033723,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 263,
-       "treated_families": 263
+       "treated_families": 263,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -3431,12 +3718,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        0.004529170908,
+        0.006045935962
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.005303862994,
        "meets_decision_target_40": true,
        "placebo_status": "pass",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 9.9999e-06
+       },
        "status": "activated",
        "treated_events": 292,
-       "treated_families": 292
+       "treated_families": 292,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -3485,20 +3791,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        -0.00033060289,
+        -8.77666e-06
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -0.000166395361,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "pass",
-        "main_ci_half_width": 0.000762686195,
+        "main_ci_half_width": 0.000758382527,
         "main_significant": true,
         "passed": true,
-        "ratio": 0.218170149478,
+        "ratio": 0.219408221125,
         "ratio_to_estimate": 0.031372484798,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 292,
-       "treated_families": 292
+       "treated_families": 292,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "fillable_q100": {
@@ -3549,11 +3866,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        -0.004729190822,
+        0.002439316774
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": -0.000513710526,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 282,
-       "treated_families": 282
+       "treated_families": 282,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -3602,11 +3930,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        -0.001659913511,
+        0.002070902259
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000293063334,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 268,
-       "treated_families": 268
+       "treated_families": 268,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -3655,12 +3994,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        -0.004543350616,
+        0.00235388712
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.000411936604,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.948430515695
+       },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -3709,20 +4067,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        -0.007393127706,
+        0.002272727273
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.001833062771,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 0.003424346455,
+        "main_ci_half_width": 0.003448618868,
         "main_significant": false,
         "passed": null,
-        "ratio": 0.535302953274,
+        "ratio": 0.531535330698,
         "ratio_to_estimate": 4.449866195043,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "spread": {
@@ -3773,11 +4142,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        0.008757475042,
+        0.011665639757
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": 0.010235602723,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 282,
-       "treated_families": 282
+       "treated_families": 282,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -3826,11 +4206,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        0.009121295584,
+        0.012111237658
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.010648721953,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 268,
-       "treated_families": 268
+       "treated_families": 268,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -3879,12 +4270,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        0.00910054723,
+        0.012059664369
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.0106128873,
        "meets_decision_target_40": true,
        "placebo_status": "pass",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 9.9999e-06
+       },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -3933,20 +4343,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        -0.000598959821,
+        -3.035714e-06
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -0.000300178571,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "pass",
-        "main_ci_half_width": 0.001490830435,
+        "main_ci_half_width": 0.00147955857,
         "main_significant": true,
         "passed": true,
-        "ratio": 0.201349908356,
+        "ratio": 0.20288387199,
         "ratio_to_estimate": 0.028284345526,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      }
     }
@@ -4213,10 +4634,10 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
+    "sha256": "3e813c2eb61124f21d1f7e7720e973270ebe51caa1efeaf14ef5902cd74775cb"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
-   "pipeline_version": "stacked-event-study-v2",
+   "pipeline_version": "stacked-event-study-v3",
    "receipts": {
     "groups": {
      "comparator": {
@@ -6364,11 +6785,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        -11.779222672006,
+        2.044994610851
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": -4.835292169091,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 402,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -6417,11 +6849,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        -16.821543218063,
+        -0.708329799325
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -8.706827214278,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 386,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -6470,12 +6913,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        -15.148215567514,
+        0.005527539029
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -7.492369532847,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.060449395506
+       },
        "status": "activated",
        "treated_events": 422,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -6524,20 +6986,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        3.90790984192,
+        12.711839170088
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 8.276078530048,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 7.578922179019,
+        "main_ci_half_width": 7.576871553271,
         "main_significant": false,
         "passed": null,
-        "ratio": 1.091986213153,
+        "ratio": 1.092281751362,
         "ratio_to_estimate": 1.104600953512,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "cost_q100": {
@@ -6588,11 +7061,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        -0.00125353478,
+        0.000203543392
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": -0.000536096171,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 400,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -6641,11 +7125,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        -0.001104966498,
+        0.000433348292
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.000336166695,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 383,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -6694,12 +7189,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        -0.001120702977,
+        0.000369338225
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.000375658911,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.329226707733
+       },
        "status": "activated",
        "treated_events": 419,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -6748,20 +7262,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        -5.0825756e-05,
+        0.000230359155
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 8.812572e-05,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 0.000746197126,
+        "main_ci_half_width": 0.000745020601,
         "main_significant": false,
         "passed": null,
-        "ratio": 0.118099785415,
+        "ratio": 0.11828628668,
         "ratio_to_estimate": 0.234589724487,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 459,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "fillable_q100": {
@@ -6812,11 +7337,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        -0.003021072416,
+        0.00117151174
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": -0.000833722751,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 402,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -6865,11 +7401,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        -0.003629813269,
+        0.000929641713
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.001195283548,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 386,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -6918,12 +7465,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        -0.002792130571,
+        0.001198734709
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.00067790474,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.533844661553
+       },
        "status": "activated",
        "treated_events": 422,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -6972,20 +7538,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        -0.002651515152,
+        0.00303030303
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000378787879,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 0.002013116934,
+        "main_ci_half_width": 0.00199543264,
         "main_significant": false,
         "passed": null,
-        "ratio": 0.188159898952,
+        "ratio": 0.189827444563,
         "ratio_to_estimate": 0.558762693802,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "spread": {
@@ -7036,11 +7613,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        -0.002431468522,
+        0.000449181938
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": -0.00100616963,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 402,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -7089,11 +7677,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        -0.002120475614,
+        0.000971456479
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.000575356172,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 386,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -7142,12 +7741,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        -0.002157101918,
+        0.00081522694
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.000672238127,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.380696193038
+       },
        "status": "activated",
        "treated_events": 422,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -7196,20 +7814,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        -0.000160181818,
+        0.000392057359
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000109707792,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 0.001481764111,
+        "main_ci_half_width": 0.001486164429,
         "main_significant": false,
         "passed": null,
-        "ratio": 0.074038635015,
+        "ratio": 0.073819417343,
         "ratio_to_estimate": 0.163197813041,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      }
     },
@@ -7262,11 +7891,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        -14.528597090488,
+        0.278973704825
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": -6.832373876615,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 282,
-       "treated_families": 282
+       "treated_families": 282,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -7315,11 +7955,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        -19.901561902925,
+        -1.661545232183
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -10.622662216832,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 268,
-       "treated_families": 268
+       "treated_families": 268,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -7368,12 +8019,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        -18.187407334558,
+        -1.83311876006
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -9.854801470905,
        "meets_decision_target_40": true,
        "placebo_status": "fail_main_downgraded_to_descriptive",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.023349766502
+       },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -7422,20 +8092,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        4.690133762136,
+        14.997929863983
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 9.753008427235,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
-        "main_ci_half_width": 8.210308622544,
+        "main_ci_half_width": 8.177144287249,
         "main_significant": true,
         "passed": false,
-        "ratio": 1.187897906841,
+        "ratio": 1.192715706685,
         "ratio_to_estimate": 0.989670715948,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "cost_q100": {
@@ -7486,11 +8167,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        -0.000657909658,
+        0.000849080358
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": 0.000112250734,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 276,
-       "treated_families": 276
+       "treated_families": 276,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -7539,11 +8231,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        -0.000472354615,
+        0.001057411175
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000306033723,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 263,
-       "treated_families": 263
+       "treated_families": 263,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -7592,12 +8295,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        -0.000470829092,
+        0.001045935962
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000303862994,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.441265587344
+       },
        "status": "activated",
        "treated_events": 292,
-       "treated_families": 292
+       "treated_families": 292,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -7646,20 +8368,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        -0.00033060289,
+        -8.77666e-06
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -0.000166395361,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 0.000762686195,
+        "main_ci_half_width": 0.000758382527,
         "main_significant": false,
         "passed": null,
-        "ratio": 0.218170149478,
+        "ratio": 0.219408221125,
         "ratio_to_estimate": 0.547599952232,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 292,
-       "treated_families": 292
+       "treated_families": 292,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "fillable_q100": {
@@ -7710,11 +8443,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        -0.004729190822,
+        0.002439316774
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": -0.000513710526,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 282,
-       "treated_families": 282
+       "treated_families": 282,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -7763,11 +8507,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        -0.001659913511,
+        0.002070902259
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000293063334,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 268,
-       "treated_families": 268
+       "treated_families": 268,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -7816,12 +8571,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        -0.004543350616,
+        0.00235388712
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.000411936604,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.948430515695
+       },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -7870,20 +8644,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        -0.007393127706,
+        0.002272727273
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.001833062771,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 0.003424346455,
+        "main_ci_half_width": 0.003448618868,
         "main_significant": false,
         "passed": null,
-        "ratio": 0.535302953274,
+        "ratio": 0.531535330698,
         "ratio_to_estimate": 4.449866195043,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "spread": {
@@ -7934,11 +8719,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        -0.001242524958,
+        0.001665639757
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": 0.000235602723,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 282,
-       "treated_families": 282
+       "treated_families": 282,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -7987,11 +8783,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        -0.000878704416,
+        0.002111237658
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000648721953,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 268,
-       "treated_families": 268
+       "treated_families": 268,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -8040,12 +8847,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        -0.00089945277,
+        0.002059664369
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.0006128873,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.425795742043
+       },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -8094,20 +8920,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        -0.000598959821,
+        -3.035714e-06
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -0.000300178571,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 0.001490830435,
+        "main_ci_half_width": 0.00147955857,
         "main_significant": false,
         "passed": null,
-        "ratio": 0.201349908356,
+        "ratio": 0.20288387199,
         "ratio_to_estimate": 0.489777763774,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      }
     }
@@ -8374,10 +9211,10 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
+    "sha256": "3e813c2eb61124f21d1f7e7720e973270ebe51caa1efeaf14ef5902cd74775cb"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
-   "pipeline_version": "stacked-event-study-v2",
+   "pipeline_version": "stacked-event-study-v3",
    "receipts": {
     "groups": {
      "comparator": {
@@ -10525,11 +11362,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        -24.867992991762,
+        -10.128115197343
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": -17.43838437689,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 402,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -10578,11 +11426,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        -32.623256801954,
+        -14.092048968271
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -23.306528845302,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 386,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -10631,12 +11490,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        -29.462470377293,
+        -12.461026943504
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -20.962669189165,
        "meets_decision_target_40": true,
        "placebo_status": "fail_main_downgraded_to_descriptive",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 2.99997e-05
+       },
        "status": "activated",
        "treated_events": 422,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -10685,20 +11563,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        -11.669271315015,
+        -1.669214667128
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -6.663034835752,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
-        "main_ci_half_width": 8.523569999076,
+        "main_ci_half_width": 8.500721716894,
         "main_significant": true,
         "passed": false,
-        "ratio": 0.781718791126,
+        "ratio": 0.783819898787,
         "ratio_to_estimate": 0.317852405895,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "cost_q100": {
@@ -10749,11 +11638,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        0.00074646522,
+        0.002203543392
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": 0.001463903829,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 400,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -10802,11 +11702,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        0.000895033502,
+        0.002433348292
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.001663833305,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 383,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -10855,12 +11766,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        0.000879297023,
+        0.002369338225
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.001624341089,
        "meets_decision_target_40": true,
        "placebo_status": "fail_main_downgraded_to_descriptive",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 8.99991e-05
+       },
        "status": "activated",
        "treated_events": 419,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -10909,20 +11839,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        0.001949174244,
+        0.002230359155
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.00208812572,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
-        "main_ci_half_width": 0.000746197126,
+        "main_ci_half_width": 0.000745020601,
         "main_significant": true,
         "passed": false,
-        "ratio": 2.7983566925,
+        "ratio": 2.802775811973,
         "ratio_to_estimate": 1.285521701354,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 459,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "fillable_q100": {
@@ -10973,11 +11914,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        -0.003021072416,
+        0.00117151174
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": -0.000833722751,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 402,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -11026,11 +11978,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        -0.003629813269,
+        0.000929641713
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.001195283548,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 386,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -11079,12 +12042,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        -0.002792130571,
+        0.001198734709
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.00067790474,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.533844661553
+       },
        "status": "activated",
        "treated_events": 422,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -11133,20 +12115,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        -0.002651515152,
+        0.00303030303
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000378787879,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 0.002013116934,
+        "main_ci_half_width": 0.00199543264,
         "main_significant": false,
         "passed": null,
-        "ratio": 0.188159898952,
+        "ratio": 0.189827444563,
         "ratio_to_estimate": 0.558762693802,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "spread": {
@@ -11197,11 +12190,22 @@
         "baseline": 0.938053097345,
         "post": 0.974557522124
        },
+       "day_ci95": [
+        0.001568531478,
+        0.004449181938
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": 0.00299383037,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 402,
-       "treated_families": 217
+       "treated_families": 217,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -11250,11 +12254,22 @@
         "baseline": 0.943305186972,
         "post": 0.972858866104
        },
+       "day_ci95": [
+        0.001879524386,
+        0.004971456479
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.003424643828,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 386,
-       "treated_families": 222
+       "treated_families": 222,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -11303,12 +12318,31 @@
         "baseline": 0.937434279706,
         "post": 0.97476340694
        },
+       "day_ci95": [
+        0.001842898082,
+        0.00481522694
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.003327761873,
        "meets_decision_target_40": true,
        "placebo_status": "fail_main_downgraded_to_descriptive",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 5.99994e-05
+       },
        "status": "activated",
        "treated_events": 422,
-       "treated_families": 228
+       "treated_families": 228,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -11357,20 +12391,31 @@
         "baseline": 0.937434279706,
         "prior": 0.990536277603
        },
+       "day_ci95": [
+        0.003839818182,
+        0.004392057359
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.004109707792,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
-        "main_ci_half_width": 0.001481764111,
+        "main_ci_half_width": 0.001486164429,
         "main_significant": true,
         "passed": false,
-        "ratio": 2.773523640609,
+        "ratio": 2.765311638895,
         "ratio_to_estimate": 1.234976524565,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 462,
-       "treated_families": 232
+       "treated_families": 232,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      }
     },
@@ -11423,11 +12468,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        -35.185252034649,
+        -15.7921297286
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": -25.183306453517,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 282,
-       "treated_families": 282
+       "treated_families": 282,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -11476,11 +12532,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        -43.302706407161,
+        -19.823372249622
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -31.357360661521,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 268,
-       "treated_families": 268
+       "treated_families": 268,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -11529,12 +12596,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        -38.614189069732,
+        -18.311254072211
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": -28.286149574398,
        "meets_decision_target_40": true,
        "placebo_status": "pass",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 9.9999e-06
+       },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -11583,20 +12669,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        -9.799750776436,
+        2.010773634116
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -3.942240679908,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "pass",
-        "main_ci_half_width": 10.268363428356,
+        "main_ci_half_width": 10.15146749876,
         "main_significant": true,
         "passed": true,
-        "ratio": 0.383921031566,
+        "ratio": 0.388341949614,
         "ratio_to_estimate": 0.139370000485,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "cost_q100": {
@@ -11647,11 +12744,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        0.001342090342,
+        0.002849080358
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": 0.002112250734,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 276,
-       "treated_families": 276
+       "treated_families": 276,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -11700,11 +12808,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        0.001527645385,
+        0.003057411175
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.002306033723,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 263,
-       "treated_families": 263
+       "treated_families": 263,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -11753,12 +12872,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        0.001529170908,
+        0.003045935962
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.002303862994,
        "meets_decision_target_40": true,
        "placebo_status": "fail_main_downgraded_to_descriptive",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 9.9999e-06
+       },
        "status": "activated",
        "treated_events": 292,
-       "treated_families": 292
+       "treated_families": 292,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -11807,20 +12945,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        0.00166939711,
+        0.00199122334
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.001833604639,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
-        "main_ci_half_width": 0.000762686195,
+        "main_ci_half_width": 0.000758382527,
         "main_significant": true,
         "passed": false,
-        "ratio": 2.404140327877,
+        "ratio": 2.417783339913,
         "ratio_to_estimate": 0.79588267331,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 292,
-       "treated_families": 292
+       "treated_families": 292,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "fillable_q100": {
@@ -11871,11 +13020,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        -0.004729190822,
+        0.002439316774
+       ],
+       "day_clusters": 38,
+       "different_from_zero": false,
        "estimate": -0.000513710526,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 282,
-       "treated_families": 282
+       "treated_families": 282,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -11924,11 +13084,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        -0.001659913511,
+        0.002070902259
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": 0.000293063334,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 268,
-       "treated_families": 268
+       "treated_families": 268,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -11977,12 +13148,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        -0.004543350616,
+        0.00235388712
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.000411936604,
        "meets_decision_target_40": true,
        "placebo_status": "uninformative",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 0.948430515695
+       },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -12031,20 +13221,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        -0.007393127706,
+        0.002272727273
+       ],
+       "day_clusters": 40,
+       "different_from_zero": false,
        "estimate": -0.001833062771,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "uninformative",
-        "main_ci_half_width": 0.003424346455,
+        "main_ci_half_width": 0.003448618868,
         "main_significant": false,
         "passed": null,
-        "ratio": 0.535302953274,
+        "ratio": 0.531535330698,
         "ratio_to_estimate": 4.449866195043,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      },
      "spread": {
@@ -12095,11 +13296,22 @@
         "baseline": 0.929696969697,
         "post": 0.995151515152
        },
+       "day_ci95": [
+        0.002757475042,
+        0.005665639757
+       ],
+       "day_clusters": 38,
+       "different_from_zero": true,
        "estimate": 0.004235602723,
        "meets_decision_target_40": false,
        "status": "activated",
        "treated_events": 282,
-       "treated_families": 282
+       "treated_families": 282,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "interior": {
        "activation": {
@@ -12148,11 +13360,22 @@
         "baseline": 0.936127744511,
         "post": 0.994677312043
        },
+       "day_ci95": [
+        0.003121295584,
+        0.006111237658
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.004648721953,
        "meets_decision_target_40": true,
        "status": "activated",
        "treated_events": 268,
-       "treated_families": 268
+       "treated_families": 268,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "main": {
        "activation": {
@@ -12201,12 +13424,31 @@
         "baseline": 0.929804372842,
         "post": 0.995397008055
        },
+       "day_ci95": [
+        0.00310054723,
+        0.006059664369
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.0046128873,
        "meets_decision_target_40": true,
        "placebo_status": "fail_main_downgraded_to_descriptive",
+       "sign_flip": {
+        "days": 40,
+        "draws": 100000,
+        "label": "sign-flip check (secondary)",
+        "method": "monte_carlo",
+        "min_p": 9.9999e-06,
+        "p": 9.9999e-06
+       },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       },
       "placebo": {
        "activation": {
@@ -12255,20 +13497,31 @@
         "baseline": 0.929804372842,
         "prior": 0.987917146145
        },
+       "day_ci95": [
+        0.003401040179,
+        0.003996964286
+       ],
+       "day_clusters": 40,
+       "different_from_zero": true,
        "estimate": 0.003699821429,
        "meets_decision_target_40": true,
        "placebo_check": {
         "interpretation": "fail_main_downgraded_to_descriptive",
-        "main_ci_half_width": 0.001490830435,
+        "main_ci_half_width": 0.00147955857,
         "main_significant": true,
         "passed": false,
-        "ratio": 2.481718471879,
+        "ratio": 2.500625189625,
         "ratio_to_estimate": 0.802061959819,
-        "rule": "pass only if the main 95% CI excludes zero and |placebo estimate| is below both half the main CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or its CI includes zero"
+        "rule": "pass only if both co-primary main 95% CIs exclude zero and |placebo estimate| is below both half the main day-clustered CI half-width and half of |main estimate| (same direction and outcome); uninformative if the main estimate is zero or either CI includes zero"
        },
        "status": "activated",
        "treated_events": 298,
-       "treated_families": 298
+       "treated_families": 298,
+       "windows_per_day": {
+        "max": 1,
+        "median": 1.0,
+        "min": 1
+       }
       }
      }
     }
@@ -12535,10 +13788,10 @@
    },
    "identification_card": {
     "path": "research/identification_cards/2026-11-27-stacked-reward-change-event-study.md",
-    "sha256": "7203f5c27986badb43d23fa9539c82965c2d630187a9544f4eb8a61e3c7528b8"
+    "sha256": "3e813c2eb61124f21d1f7e7720e973270ebe51caa1efeaf14ef5902cd74775cb"
    },
    "label": "SYNTHETIC / BLIND DRY RUN \u2014 NOT REAL RESULTS",
-   "pipeline_version": "stacked-event-study-v2",
+   "pipeline_version": "stacked-event-study-v3",
    "receipts": {
     "groups": {
      "comparator": {

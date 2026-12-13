@@ -1,5 +1,9 @@
 import gzip
 import json
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
 
 import pytest
 
@@ -543,4 +547,42 @@ def test_raw_releases_are_per_utc_day_and_a_blocking_cap_alerts():
     assert capture.count("fetch_poll ") == 2
     assert (
         'export RELEASE_TAG="reward-change-captures-${BASH_REMATCH[1]}-raw"' in capture
+    )
+
+
+def test_public_capture_issue_body_uses_only_allowlisted_counts(tmp_path):
+    workflow = Path(".github/workflows/reward-watch.yml").read_text()
+    dispatch_step = workflow.split("- name: Record the change", 1)[1].split(
+        "- name: Store watcher state", 1
+    )[0]
+    script = textwrap.dedent(dispatch_step.split("run: |\n", 1)[1])
+    body_command = next(line for line in script.splitlines() if "> body.md" in line)
+    assert "--body-file body.md" in script and "reward-report/report.md" not in script
+    report = tmp_path / "reward-report"
+    report.mkdir()
+    (report / "report.md").write_text("0xprivate | rewards_min_size | 50 | 75")
+    (report / "result.json").write_text(
+        json.dumps(
+            dict(
+                changed=9,
+                material_changed=4,
+                watched_changed=1,
+                large_rate_changed=3,
+                condition_id="0xprivate",
+                rate_per_day=75,
+            )
+        )
+    )
+    subprocess.run(
+        body_command.replace("python ", f"{sys.executable} ", 1),
+        shell=True,
+        cwd=tmp_path,
+        env={"PYTHONPATH": str(Path.cwd())},
+        check=True,
+    )
+    assert (tmp_path / "body.md").read_text() == (
+        "- Changed markets: 9\n"
+        "- Materially changed markets: 4\n"
+        "- Watched markets changed: 1\n"
+        "- Markets with capture-eligible rate changes: 3\n"
     )

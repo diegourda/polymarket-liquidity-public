@@ -5,19 +5,19 @@
 \footnotesize
 \begin{tabular}{@{}llrrrrrl@{}}
 \toprule
-Item & Direction & Estimate / treated & CI / comparator & Windows / difference & Ratio (CI) & Ratio (est.) & Placebo\\
+Item & Direction & Estimate / treated & CIs / comparator & Windows / difference & Ratio (CI) & Ratio (est.) & Placebo\\
 \midrule
 \multicolumn{8}{@{}l}{\textbf{SYNTHETIC DRY RUN --- NOT REAL RESULTS}}\\
 \midrule
 \multicolumn{8}{@{}l}{\emph{Pre-poll placebo (L-1 to L)}}\\
-Cost $C(100)$ & cut & 0.0001 & [-0.0000, 0.0002] & 40 & 0.12 & 0.23 & uninf.\\
-Spread & cut & 0.0001 & [-0.0002, 0.0004] & 40 & 0.07 & 0.16 & uninf.\\
-Fillable share & cut & 0.0004 & [-0.0027, 0.0030] & 40 & 0.19 & 0.56 & uninf.\\
-Band depth & cut & 8.2761 & [3.9544, 12.7217] & 40 & 1.09 & 1.10 & uninf.\\
-Cost $C(100)$ & increase & -0.0002 & [-0.0003, -0.0000] & 40 & 0.22 & 0.55 & uninf.\\
-Spread & increase & -0.0003 & [-0.0006, -0.0000] & 40 & 0.20 & 0.49 & uninf.\\
-Fillable share & increase & -0.0018 & [-0.0073, 0.0023] & 40 & 0.54 & 4.45 & uninf.\\
-Band depth & increase & 9.7530 & [4.5786, 15.0307] & 40 & 1.19 & 0.99 & fail\\
+Cost $C(100)$ & cut & 0.0001 & \shortstack{W: [-0.0000, 0.0002]\\D: [-0.0001, 0.0002]\\$G=40$ (1/1/1)} & 40 & 0.12 & 0.23 & uninf.\\
+Spread & cut & 0.0001 & \shortstack{W: [-0.0002, 0.0004]\\D: [-0.0002, 0.0004]\\$G=40$ (1/1/1)} & 40 & 0.07 & 0.16 & uninf.\\
+Fillable share & cut & 0.0004 & \shortstack{W: [-0.0027, 0.0030]\\D: [-0.0027, 0.0030]\\$G=40$ (1/1/1)} & 40 & 0.19 & 0.56 & uninf.\\
+Band depth & cut & 8.2761 & \shortstack{W: [3.9544, 12.7217]\\D: [3.9079, 12.7118]\\$G=40$ (1/1/1)} & 40 & 1.09 & 1.10 & uninf.\\
+Cost $C(100)$ & increase & -0.0002 & \shortstack{W: [-0.0003, -0.0000]\\D: [-0.0003, -0.0000]\\$G=40$ (1/1/1)} & 40 & 0.22 & 0.55 & uninf.\\
+Spread & increase & -0.0003 & \shortstack{W: [-0.0006, -0.0000]\\D: [-0.0006, -0.0000]\\$G=40$ (1/1/1)} & 40 & 0.20 & 0.49 & uninf.\\
+Fillable share & increase & -0.0018 & \shortstack{W: [-0.0073, 0.0023]\\D: [-0.0074, 0.0023]\\$G=40$ (1/1/1)} & 40 & 0.53 & 4.45 & uninf.\\
+Band depth & increase & 9.7530 & \shortstack{W: [4.5786, 15.0307]\\D: [4.6901, 14.9979]\\$G=40$ (1/1/1)} & 40 & 1.19 & 0.99 & fail\\
 \midrule
 \multicolumn{8}{@{}l}{\emph{Balance, cut direction (treated, comparator, difference)}}\\
 $\log$ rate before & cut & 6.2437 & 6.1752 & 0.0684 & & & \\
@@ -28,6 +28,6 @@ Baseline $C(100)$ & cut & 0.0177 & 0.0172 & 0.0005 & & & \\
 Baseline spread & cut & 0.0317 & 0.0310 & 0.0006 & & & \\
 \bottomrule
 \end{tabular}
-\caption{SYNTHETIC DRY RUN (scenario: null) --- not real results. The placebo repeats the contrast from the second-last to the last pre-change watcher snapshot over the windows of the main contrast for the same direction and outcome. Ratio (CI) is $|$placebo$|$ over the half-width of that main 95\% CI; ratio (est.) is $|$placebo$|$ over $|$main estimate$|$. The placebo passes only if the main CI excludes zero and both ratios are below 0.5; otherwise it fails, which downgrades the main contrast to descriptive evidence (pre-unblinding decision of 11 December 2026). uninf.\ (main estimate zero or its CI includes zero) and n/e (not evaluable) are never a pass. Balance rows are window-equal means over markets in the main cost contrast, with no tests or intervals.}
+\caption{SYNTHETIC DRY RUN (scenario: null) --- not real results. The placebo repeats the contrast from the second-last to the last pre-change watcher snapshot over the windows of the main contrast for the same direction and outcome. Ratio (CI) is $|$placebo$|$ over the half-width of that main day-clustered 95\% CI; ratio (est.) is $|$placebo$|$ over $|$main estimate$|$. The placebo passes only if both main CIs exclude zero and both ratios are below 0.5; otherwise it fails, which downgrades the main contrast to descriptive evidence (pre-unblinding decision of 11 December 2026). W and D are the window and day intervals; $G$ gives the day count with min/median/max windows per day. uninf.\ (main estimate zero or either CI includes zero) and n/e (not evaluable) are never a pass. Balance rows are window-equal means over markets in the main cost contrast, with no tests or intervals.}
 \label{tab:synthetic-stacked-pretrend-balance-null}
 \end{table}

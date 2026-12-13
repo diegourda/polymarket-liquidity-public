@@ -200,6 +200,15 @@ def should_alert(report, min_changed):
     )
 
 
+def public_change_counts(result):
+    return (
+        f"- Changed markets: {int(result['changed'])}\n"
+        f"- Materially changed markets: {int(result['material_changed'])}\n"
+        f"- Watched markets changed: {int(result['watched_changed'])}\n"
+        f"- Markets with capture-eligible rate changes: {int(result['large_rate_changed'])}\n"
+    )
+
+
 def markdown(report, limit=40):
     lines = [
         f"Reward terms changed between {report['previous_fetched_at']} and "

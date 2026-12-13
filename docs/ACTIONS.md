@@ -50,8 +50,9 @@ program-rule-only changes remain stored in the change log.
 A poll alerts when at least one market changes materially (`min_changed`), or
 any market in `configs/watch/reward_watchlist.json` (optional,
 `{"condition_ids": [...]}`) does. A capture-eligible poll opens a
-`reward-change` issue with the diff and dispatches `capture.yml` with the
-change stamp. Capture runs do not share a workflow concurrency group: independent
+`reward-change` issue with aggregate counts only (no condition IDs or reward
+terms) and dispatches `capture.yml` with the change stamp. Capture runs do not
+share a workflow concurrency group: independent
 windows run independently rather than a newer dispatch replacing a pending
 capture, and no monthly Actions-minute budget suppresses them. The capture
 downloads the current and previous reward snapshots plus the full change log
