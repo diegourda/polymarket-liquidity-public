@@ -1,0 +1,56 @@
+name: Reward watcher chain watchdog
+run-name: ${{ inputs.once == true && 'Reward watcher chain watchdog (once)' || 'Reward watcher chain watchdog' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      once:
+        description: Check the polling chain once and exit without handing off
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: reward-watch-watchdog-${{ inputs.once == true && 'once' || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 320
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DATA_REPO: diegourda/polymarket-liquidity
+      DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Watch the polling chain
+        run: |
+          args="--mode watchdog --shift-minutes 290 --check-interval-minutes 15"
+          if [ "${{ inputs.once }}" = "true" ]; then
+            args="$args --once"
+          fi
+          python -m pmliq.watch_chain $args
+      - name: Report watchdog failure
+        if: failure()
+        run: |
+          python - <<'PY'
+          import json, os
+          payload = {
+              "event_type": "devin-wake",
+              "client_payload": {
+                  "title": "Reward watcher chain watchdog failing",
+                  "body": "Failed watchdog run: %s/%s/actions/runs/%s" % (
+                      os.environ["GITHUB_SERVER_URL"], os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"]
+                  ),
+                  "source": "reward-watch-watchdog",
+              },
+          }
+          open(os.environ["RUNNER_TEMP"] + "/devin-wake-payload.json", "w").write(json.dumps(payload))
+          PY
+          GH_TOKEN="$DATA_REPO_TOKEN" gh api "repos/$DATA_REPO/dispatches" -X POST --input "$RUNNER_TEMP/devin-wake-payload.json"
