@@ -923,3 +923,6 @@ def test_polling_chain_recovery_workflows_are_wired_together():
     )
     assert "reward-watch-watchdog.yml/dispatches" in backup_text
     assert "crash_loop" in backup_text
+    assert "(once)" in chain_text
+    assert "(once)" in watchdog_text
+    assert "!endsWith(github.event.workflow_run.display_title, '(once)')" in backup_text

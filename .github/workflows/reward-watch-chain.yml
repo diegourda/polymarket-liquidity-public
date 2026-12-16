@@ -1,4 +1,5 @@
 name: Reward watcher polling chain
+run-name: ${{ inputs.once == true && 'Reward watcher polling chain (once)' || 'Reward watcher polling chain' }}
 
 on:
   workflow_dispatch:
