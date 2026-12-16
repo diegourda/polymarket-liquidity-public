@@ -33,6 +33,8 @@ jobs:
           args="--shift-minutes 320"
           if [ "${{ inputs.once }}" = "true" ]; then
             args="$args --once"
+          else
+            args="$args --peer-workflow reward-watch-watchdog.yml"
           fi
           python -m pmliq.watch_chain $args
       - name: Report chain failure

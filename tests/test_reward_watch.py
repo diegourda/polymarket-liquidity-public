@@ -129,8 +129,12 @@ def test_select_newest_state_skips_missing_or_corrupt_candidates(tmp_path):
     newer = tmp_path / "newer.json.gz"
     corrupt = tmp_path / "corrupt.json.gz"
     selected = tmp_path / "state" / "snapshot.json.gz"
-    reward_watch.write_snapshot(older, reward_watch.snapshot([row("a")], "2026-12-01T04:00:00Z"))
-    reward_watch.write_snapshot(newer, reward_watch.snapshot([row("b")], "2026-12-01T05:00:00Z"))
+    reward_watch.write_snapshot(
+        older, reward_watch.snapshot([row("a")], "2026-12-01T04:00:00Z")
+    )
+    reward_watch.write_snapshot(
+        newer, reward_watch.snapshot([row("b")], "2026-12-01T05:00:00Z")
+    )
     corrupt.write_bytes(b"not gzip")
     assert reward_watch.main(
         [
@@ -439,9 +443,10 @@ def test_watch_schedule_unreadable_state_is_unknown(tmp_path):
 
     corrupt = tmp_path / "snapshot.json.gz"
     corrupt.write_bytes(b"not gzip")
-    assert watch_schedule.assess_state_file(
-        corrupt, datetime.now(timezone.utc)
-    ) == {"due": None, "reason": "unreadable_state"}
+    assert watch_schedule.assess_state_file(corrupt, datetime.now(timezone.utc)) == {
+        "due": None,
+        "reason": "unreadable_state",
+    }
 
 
 def test_backup_dispatcher_independently_retries_each_logical_watch_slot():
@@ -458,7 +463,9 @@ def test_backup_dispatcher_independently_retries_each_logical_watch_slot():
     assert "-F return_run_details=true" in backup
     assert "reward-watch-chain.yml/dispatches" in backup
     assert "id: dispatch\n        if: always()" in backup
-    assert re.search(r"force:\n\s+description:.*\n\s+type: boolean\n\s+default: true", primary)
+    assert re.search(
+        r"force:\n\s+description:.*\n\s+type: boolean\n\s+default: true", primary
+    )
 
 
 def test_watch_schedule_next_slot_rolls_within_and_across_days():
@@ -623,3 +630,260 @@ def test_public_capture_issue_body_uses_only_allowlisted_counts(tmp_path):
         "- Watched markets changed: 1\n"
         "- Markets with capture-eligible rate changes: 3\n"
     )
+
+
+def test_assess_workflow_health_detects_live_missing_and_crash_loop():
+    from datetime import datetime, timezone
+
+    from pmliq import watch_chain
+
+    now = datetime(2026, 12, 16, 10, 0, 0, tzinfo=timezone.utc)
+
+    assert watch_chain.assess_workflow_health(
+        [{"id": 7, "status": "in_progress", "conclusion": None}], now
+    ) == {"state": "live", "live_run_id": 7}
+
+    assert watch_chain.assess_workflow_health(
+        [{"id": 8, "status": "queued", "conclusion": None}], now
+    ) == {"state": "live", "live_run_id": 8}
+
+    # Single recent failure (e.g. GitHub runner internal error) must restart.
+    assert watch_chain.assess_workflow_health(
+        [
+            {
+                "id": 9,
+                "status": "completed",
+                "conclusion": "failure",
+                "updated_at": "2026-12-16T09:59:00Z",
+            },
+            {
+                "id": 8,
+                "status": "completed",
+                "conclusion": "success",
+                "updated_at": "2026-12-16T04:30:00Z",
+            },
+        ],
+        now,
+    ) == {"state": "missing", "recent_failures": 1}
+
+    # Three consecutive failures within 15 minutes trigger crash-loop backoff.
+    assert watch_chain.assess_workflow_health(
+        [
+            {
+                "id": 12,
+                "status": "completed",
+                "conclusion": "failure",
+                "updated_at": "2026-12-16T09:58:00Z",
+            },
+            {
+                "id": 11,
+                "status": "completed",
+                "conclusion": "failure",
+                "updated_at": "2026-12-16T09:55:00Z",
+            },
+            {
+                "id": 10,
+                "status": "completed",
+                "conclusion": "timed_out",
+                "updated_at": "2026-12-16T09:50:00Z",
+            },
+        ],
+        now,
+    ) == {"state": "crash_loop", "recent_failures": 3}
+
+    # Failures older than the 15-minute window allow a fresh retry.
+    assert watch_chain.assess_workflow_health(
+        [
+            {
+                "id": 12,
+                "status": "completed",
+                "conclusion": "failure",
+                "updated_at": "2026-12-16T09:40:00Z",
+            },
+            {
+                "id": 11,
+                "status": "completed",
+                "conclusion": "failure",
+                "updated_at": "2026-12-16T09:38:00Z",
+            },
+            {
+                "id": 10,
+                "status": "completed",
+                "conclusion": "failure",
+                "updated_at": "2026-12-16T09:35:00Z",
+            },
+        ],
+        now,
+    ) == {"state": "missing", "recent_failures": 0}
+
+
+def test_run_watchdog_restarts_dead_chain_and_hands_off():
+    from datetime import datetime, timezone
+
+    from pmliq import watch_chain
+
+    now = datetime(2026, 12, 16, 10, 0, 0, tzinfo=timezone.utc)
+    run_snapshots = iter(
+        [
+            [
+                {
+                    "id": 101,
+                    "status": "completed",
+                    "conclusion": "failure",
+                    "updated_at": "2026-12-16T09:55:00Z",
+                }
+            ],
+            [{"id": 201, "status": "in_progress", "conclusion": None}],
+        ]
+    )
+    dispatches = []
+    sleeps = []
+
+    def list_runs(repo, workflow, token):
+        assert workflow == watch_chain.CHAIN_WORKFLOW
+        return next(run_snapshots)
+
+    def dispatch(repo, workflow, token, ref="main", inputs=None):
+        dispatches.append(workflow)
+        return 200 + len(dispatches)
+
+    clock = iter([0.0, 900.0, 17400.0])
+    result = watch_chain.run_watchdog(
+        "owner/repo",
+        "token",
+        shift_minutes=290,
+        check_interval_minutes=15,
+        list_runs=list_runs,
+        dispatch=dispatch,
+        now=lambda: now,
+        sleep=sleeps.append,
+        monotonic=lambda: next(clock),
+    )
+    assert dispatches == [
+        watch_chain.CHAIN_WORKFLOW,
+        watch_chain.WATCHDOG_WORKFLOW,
+    ]
+    assert result["restarts"] == [201]
+    assert result["successor"] == 202
+    assert sleeps == [900]
+
+
+def test_run_watchdog_backs_off_on_crash_loop_and_alerts_once():
+    from datetime import datetime, timezone
+
+    from pmliq import watch_chain
+
+    now = datetime(2026, 12, 16, 10, 0, 0, tzinfo=timezone.utc)
+    crash_runs = [
+        {
+            "id": i,
+            "status": "completed",
+            "conclusion": "failure",
+            "updated_at": "2026-12-16T09:58:00Z",
+        }
+        for i in (3, 2, 1)
+    ]
+    dispatches = []
+    alerts = []
+
+    def dispatch(repo, workflow, token, ref="main", inputs=None):
+        dispatches.append(workflow)
+        return 500 + len(dispatches)
+
+    clock = iter([0.0, 900.0, 17400.0])
+    result = watch_chain.run_watchdog(
+        "owner/repo",
+        "token",
+        shift_minutes=290,
+        check_interval_minutes=15,
+        list_runs=lambda repo, wf, tok: crash_runs,
+        dispatch=dispatch,
+        now=lambda: now,
+        sleep=lambda _: None,
+        monotonic=lambda: next(clock),
+        alert=lambda title, body: alerts.append((title, body)),
+    )
+    assert dispatches == [watch_chain.WATCHDOG_WORKFLOW]
+    assert result["restarts"] == []
+    assert len(alerts) == 1
+    assert "crash loop" in alerts[0][0]
+
+
+def test_run_chain_ensures_peer_watchdog_without_failing_on_peer_error():
+    from datetime import datetime, timezone
+
+    from pmliq import watch_chain
+
+    now = datetime(2026, 12, 16, 10, 20, 0, tzinfo=timezone.utc)
+    dispatches = []
+
+    def dispatch(repo, workflow, token, ref="main", inputs=None):
+        dispatches.append((workflow, inputs))
+        return len(dispatches)
+
+    clock = iter([100.0, 100.0, 19300.0])
+    result = watch_chain.run_chain(
+        "owner/repo",
+        "token",
+        shift_minutes=320,
+        peer_workflow=watch_chain.WATCHDOG_WORKFLOW,
+        list_runs=lambda repo, wf, tok: [],
+        dispatch=dispatch,
+        now=lambda: now,
+        sleep=lambda _: None,
+        monotonic=lambda: next(clock),
+    )
+    assert dispatches == [
+        (watch_chain.WATCH_WORKFLOW, {"force": False}),
+        (watch_chain.WATCHDOG_WORKFLOW, None),
+        (watch_chain.CHAIN_WORKFLOW, None),
+    ]
+    assert ("peer", 2) in result["dispatches"]
+
+    # Peer lookup failure must not abort primary polling or handoff.
+    dispatches.clear()
+    clock = iter([100.0, 100.0, 19300.0])
+    result = watch_chain.run_chain(
+        "owner/repo",
+        "token",
+        shift_minutes=320,
+        peer_workflow=watch_chain.WATCHDOG_WORKFLOW,
+        list_runs=lambda repo, wf, tok: (_ for _ in ()).throw(RuntimeError("api down")),
+        dispatch=dispatch,
+        now=lambda: now,
+        sleep=lambda _: None,
+        monotonic=lambda: next(clock),
+    )
+    assert dispatches == [
+        (watch_chain.WATCH_WORKFLOW, {"force": False}),
+        (watch_chain.CHAIN_WORKFLOW, None),
+    ]
+    assert result["successor"] == 2
+
+
+def test_polling_chain_recovery_workflows_are_wired_together():
+    import re
+
+    chain_text = Path(".github/workflows/reward-watch-chain.yml").read_text()
+    watchdog_text = Path(".github/workflows/reward-watch-watchdog.yml").read_text()
+    backup_text = Path(".github/workflows/reward-watch-backup.yml").read_text()
+
+    chain_name = re.search(r"^name:\s*(.+)$", chain_text, re.M).group(1).strip()
+    watchdog_name = re.search(r"^name:\s*(.+)$", watchdog_text, re.M).group(1).strip()
+
+    wf_run_block = re.search(r"workflow_run:\n((?:\s+.*\n)+)", backup_text).group(1)
+    assert f"- {chain_name}" in wf_run_block
+    assert f"- {watchdog_name}" in wf_run_block
+    assert "types: [completed]" in wf_run_block
+
+    assert "--peer-workflow reward-watch-watchdog.yml" in chain_text
+    assert (
+        "reward-watch-watchdog-${{ inputs.once == true && 'once' || 'main' }}"
+        in watchdog_text
+    )
+    assert (
+        "--mode watchdog --shift-minutes 290 --check-interval-minutes 15"
+        in watchdog_text
+    )
+    assert "reward-watch-watchdog.yml/dispatches" in backup_text
+    assert "crash_loop" in backup_text

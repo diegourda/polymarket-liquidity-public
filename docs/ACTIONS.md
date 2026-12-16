@@ -26,8 +26,9 @@ it carries no issue payload or credential material.
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `reward-watch.yml` | cron `22,37,52,7 * * * *` (UTC), or manual | Wakes every 15 minutes because GitHub cron is best-effort, cheaply skips slots already polled, and catches up the latest missed logical poll (hourly at minute 15, all day UTC). Each real poll reads `/rewards/markets/current` (all rewarded markets, ~8,500), diffs reward terms against the previous poll, and saves the raw reward table and one public book snapshot per rewarded outcome token (~17,000 tokens, top 20 levels per side) |
-| `reward-watch-chain.yml` | manual or self-dispatch | Continuously dispatches the logical watcher polls from one public runner and hands off to a successor before GitHub's six-hour job limit, so exact poll timing no longer depends on cron. A validation run can pass `once=true`; production runs use the default self-perpetuating mode |
-| `reward-watch-backup.yml` | cron `16,21,26 * * * *` (UTC), or manual | Recovery and redundancy only: restarts the polling chain if none is active or queued, and independently retries each logical watcher slot by dispatching `reward-watch.yml` with `force=false`. If a dispatch produces no run id, it sends a private `devin-wake` alert. It cannot observe an outage in which the backup schedule itself never starts |
+| `reward-watch-chain.yml` | manual or self-dispatch | Continuously dispatches the logical watcher polls from one public runner, ensures `reward-watch-watchdog.yml` is running, and hands off to a successor before GitHub's six-hour job limit, so exact poll timing no longer depends on cron. A validation run can pass `once=true`; production runs use the default self-perpetuating mode |
+| `reward-watch-watchdog.yml` | manual or self-dispatch | Independent self-perpetuating supervisor (4h50m staggered shifts) that checks every 15 minutes whether `reward-watch-chain.yml` is active or queued and restarts it if missing (backing off after 3 failures within 15 minutes). Recovers a dead chain without relying on GitHub's throttled `schedule` triggers |
+| `reward-watch-backup.yml` | `workflow_run` on chain/watchdog completion, cron `16,21,26 * * * *` (UTC), or manual | Immediate event-driven recovery when either chain or watchdog finishes without a successor, plus scheduled redundancy: restarts `reward-watch-chain.yml` and `reward-watch-watchdog.yml` if missing (with crash-loop backoff), and independently retries each logical watcher slot by dispatching `reward-watch.yml` with `force=false`. If a dispatch produces no run id, it sends a private `devin-wake` alert |
 | `capture.yml` | dispatched by the watcher, or manual | Freezes a targeted treated/comparator roster from the triggering reward diff, then runs the continuous collector for one window of at most 60 minutes, at any hour UTC |
 | `collect.yml` | manual only | The 21-23 Nov pilot collector. Its schedule is removed; raw writes target the private data repository's `data` branch |
 
@@ -147,7 +148,7 @@ post-dispatch raw baseline from being mistaken for the watcher state.
 
 - Start a capture by hand: Actions > Capture reward-change window > Run
   workflow, with `window_minutes` 30-60. The window starts at dispatch.
-- Pause everything: cancel the active `reward-watch-chain.yml` run, then disable `reward-watch-chain.yml`, `reward-watch.yml` and `reward-watch-backup.yml` in the Actions tab.
+- Pause everything: disable `reward-watch-chain.yml`, `reward-watch-watchdog.yml`, `reward-watch-backup.yml` and `reward-watch.yml` in the Actions tab first, then cancel any active chain or watchdog runs.
 - Rotate the data credential: create a fine-grained token limited to
   `diegourda/polymarket-liquidity` with Contents read/write, then replace
   the public repository's `DATA_REPO_TOKEN` Actions secret.
