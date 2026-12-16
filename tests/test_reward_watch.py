@@ -861,6 +861,42 @@ def test_run_chain_ensures_peer_watchdog_without_failing_on_peer_error():
     assert result["successor"] == 2
 
 
+def test_run_chain_does_not_skip_slot_crossed_during_startup_peer_check():
+    from datetime import datetime, timezone
+
+    from pmliq import watch_chain
+
+    # Startup watcher runs at 10:14:55Z; peer check crosses 10:15:00Z.
+    times = iter(
+        [
+            datetime(2026, 12, 16, 10, 14, 55, tzinfo=timezone.utc),
+            datetime(2026, 12, 16, 10, 15, 5, tzinfo=timezone.utc),
+            datetime(2026, 12, 16, 10, 15, 10, tzinfo=timezone.utc),
+        ]
+    )
+    dispatches = []
+
+    def dispatch(repo, workflow, token, ref="main", inputs=None):
+        dispatches.append((workflow, inputs))
+        return len(dispatches)
+
+    clock = iter([0.0, 10.0, 19300.0])
+    result = watch_chain.run_chain(
+        "owner/repo",
+        "token",
+        shift_minutes=320,
+        peer_workflow=watch_chain.WATCHDOG_WORKFLOW,
+        list_runs=lambda repo, wf, tok: [{"id": 9, "status": "in_progress"}],
+        dispatch=dispatch,
+        now=lambda: next(times),
+        sleep=lambda _: None,
+        monotonic=lambda: next(clock),
+    )
+    watcher_calls = [c for c in dispatches if c[0] == watch_chain.WATCH_WORKFLOW]
+    assert len(watcher_calls) == 2
+    assert result["successor"] == len(dispatches)
+
+
 def test_polling_chain_recovery_workflows_are_wired_together():
     import re
 

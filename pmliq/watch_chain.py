@@ -245,6 +245,7 @@ def run_chain(
         except Exception as exc:  # peer health never blocks primary polling
             print(json.dumps({"peer_check_error": str(exc), "workflow": peer_workflow}))
 
+    startup_time = now()
     startup_error = None
     try:
         run_id = attempt("watcher dispatch", watcher, sleep=sleep)
@@ -253,8 +254,8 @@ def run_chain(
         startup_error = exc
         notify("Reward watcher chain cannot dispatch", str(exc))
 
+    last_slot_dispatched = None if startup_error else latest_slot(startup_time)
     check_peer()
-    last_slot_dispatched = None if startup_error else latest_slot(now())
     failed_slots = set()
     while True:
         if once:
